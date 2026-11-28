@@ -1,0 +1,108 @@
+#!/usr/bin/env php
+<?php
+/**
+ * Reset a control panel login password from the command line.
+ *
+ * Use this when you are locked out of the panel or do not know the current
+ * password. No panel login is required.
+ *
+ * Usage:
+ *   php bin/panel-passwd                      # reset "admin", generate a password
+ *   php bin/panel-passwd admin                # same, explicit username
+ *   php bin/panel-passwd admin 'NewPass123!'  # set an explicit password
+ *   php bin/panel-passwd --list               # show panel users
+ *
+ * On the VPS:
+ *   php /var/www/cpanel/bin/panel-passwd admin
+ */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    echo "This script can only be run from the command line.\n";
+    exit(1);
+}
+
+$root = dirname(__DIR__);
+require_once $root . '/app/env.php';
+env_load($root);
+require_once $root . '/app/model/Database.php';
+require_once $root . '/app/model/PanelUser.php';
+
+function panel_generate_password($length = 16) {
+    $chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#%^*-_';
+    $max = strlen($chars) - 1;
+    $out = '';
+    for ($i = 0; $i < $length; $i++) {
+        $out .= $chars[random_int(0, $max)];
+    }
+    return $out;
+}
+
+try {
+    PanelUser::ensureTables();
+    $pdo = Database::getInstance()->getConnection();
+} catch (Throwable $e) {
+    fwrite(STDERR, "Cannot reach the panel database: " . $e->getMessage() . "\n");
+    fwrite(STDERR, "Check DB_HOST / DB_NAME / DB_USER / DB_PASS in " . $root . "/.env\n");
+    exit(1);
+}
+
+$arg1 = $argv[1] ?? '';
+
+if ($arg1 === '--list' || $arg1 === '-l') {
+    $rows = $pdo->query("SELECT id, username, full_name, role, last_login_at FROM panel_users ORDER BY id")->fetchAll();
+    if (!$rows) {
+        echo "No panel users found.\n";
+        exit(0);
+    }
+    printf("%-4s %-20s %-12s %-24s %s\n", 'ID', 'USERNAME', 'ROLE', 'FULL NAME', 'LAST LOGIN');
+    foreach ($rows as $r) {
+        printf("%-4s %-20s %-12s %-24s %s\n", $r['id'], $r['username'], $r['role'], $r['full_name'], $r['last_login_at'] ?: 'never');
+    }
+    exit(0);
+}
+
+$username = strtolower(trim($arg1 !== '' ? $arg1 : 'admin'));
+$password = $argv[2] ?? '';
+$generated = false;
+
+if ($password === '') {
+    $password = panel_generate_password();
+    $generated = true;
+}
+
+if (strlen($password) < 8) {
+    fwrite(STDERR, "Password must be at least 8 characters long.\n");
+    exit(1);
+}
+
+$stmt = $pdo->prepare("SELECT id, username FROM panel_users WHERE username = ?");
+$stmt->execute([$username]);
+$user = $stmt->fetch();
+
+if (!$user) {
+    fwrite(STDERR, "Panel user '{$username}' does not exist.\n");
+    $names = $pdo->query("SELECT username FROM panel_users ORDER BY id")->fetchAll(PDO::FETCH_COLUMN);
+    if ($names) {
+        fwrite(STDERR, "Existing users: " . implode(', ', $names) . "\n");
+    }
+    exit(1);
+}
+
+$update = $pdo->prepare("UPDATE panel_users SET password_hash = ? WHERE id = ?");
+$update->execute([password_hash($password, PASSWORD_DEFAULT), $user['id']]);
+
+$check = $pdo->prepare("SELECT password_hash FROM panel_users WHERE id = ?");
+$check->execute([$user['id']]);
+$stored = (string)$check->fetchColumn();
+
+if (!password_verify($password, $stored)) {
+    fwrite(STDERR, "Password update failed.\n");
+    exit(1);
+}
+
+echo "Password reset for panel user '{$user['username']}'.\n";
+if ($generated) {
+    echo "New password: {$password}\n";
+    echo "Sign in at the panel and change it from the account menu.\n";
+}
+exit(0);

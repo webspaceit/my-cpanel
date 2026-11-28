@@ -1,0 +1,81 @@
+<div class="card">
+    <div class="card-header">
+        Zone: <?php echo e($zone['domain']); ?>
+        <span class="header-actions">
+            <a class="btn btn-secondary" href="<?php echo $base; ?>/dns">&#8592; Zones</a>
+            <button class="btn btn-primary" onclick="openRecordModal()">Add Record</button>
+        </span>
+    </div>
+    <div class="card-body">
+        <p class="muted">Serial <?php echo (int)$zone['serial']; ?> &mdash; cached by DNS resolvers until TTL expires.</p>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Type</th>
+                    <th>Name</th>
+                    <th>Value</th>
+                    <th>TTL</th>
+                    <th>Priority</th>
+                    <th class="right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (!$records): ?>
+                    <tr><td colspan="6" class="muted">No records.</td></tr>
+                <?php endif; ?>
+                <?php foreach ($records as $r): ?>
+                <tr>
+                    <td><span class="badge badge-primary"><?php echo e($r['type']); ?></span></td>
+                    <td><?php echo e($r['name']); ?></td>
+                    <td class="break-all"><?php echo e($r['value']); ?></td>
+                    <td><?php echo e($r['ttl']); ?></td>
+                    <td><?php echo $r['priority'] !== null ? (int)$r['priority'] : '-'; ?></td>
+                    <td class="right">
+                        <button class="btn btn-secondary btn-sm" onclick="openRecordModal(<?php echo json_encode($r); ?>)">Edit</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteRecord(<?php echo (int)$r['id']; ?>)">Delete</button>
+                    </td>
+                </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+<script>
+const ZONE_ID = <?php echo (int)$zone['id']; ?>;
+const RECORD_TYPES = <?php echo json_encode($types); ?>;
+
+function openRecordModal(rec) {
+    rec = rec || {};
+    openModal({
+        title: rec.id ? 'Edit Record' : 'Add Record',
+        fields: [
+            { id: 'rec-type', label: 'Type', type: 'select', options: RECORD_TYPES, value: rec.type || 'A' },
+            { id: 'rec-name', label: 'Name (use @ for root)', value: rec.name || '@' },
+            { id: 'rec-value', label: 'Value (IP, hostname or text)', value: rec.value || '' },
+            { id: 'rec-ttl', label: 'TTL (seconds)', type: 'number', value: rec.ttl || 3600 },
+        ],
+        submit: 'Save Record',
+        onSave: () => {
+            const payload = {
+                zone_id: ZONE_ID,
+                type: document.getElementById('rec-type').value,
+                name: document.getElementById('rec-name').value,
+                value: document.getElementById('rec-value').value,
+                ttl: document.getElementById('rec-ttl').value,
+                priority: document.getElementById('rec-type').value === 'MX' ? 10 : null
+            };
+            return rec.id
+                ? apiRequest('/dns/records/' + rec.id, 'PUT', payload)
+                : apiRequest('/dns/records', 'POST', payload);
+        }
+    });
+}
+
+function deleteRecord(id) {
+    if (!confirm('Delete this record?')) return;
+    apiRequest('/dns/records/' + id, 'DELETE', {}).then(() => {
+        toast('Record deleted');
+        setTimeout(() => location.reload(), 600);
+    }).catch(err => toast(err.message, 'err'));
+}
+</script>

@@ -1,0 +1,810 @@
+#!/usr/bin/env bash
+###############################################################################
+# cpanel-helper - privileged operations for the Web Control Panel.
+#
+# Installed to /usr/local/bin/cpanel-helper and allowed for www-data via
+# /etc/sudoers.d/cpanel. It intentionally exposes a small, validated command
+# surface rather than a general root shell.
+###############################################################################
+set -euo pipefail
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export LC_ALL=C
+
+PANEL_DOMAIN_RE='^[a-z0-9]([a-z0-9.-]*[a-z0-9])?\.[a-z]{2,}$'
+WEB_USER="${WEB_USER:-www-data}"
+MAIL_USER="${MAIL_USER:-vmail}"
+MAIL_ROOT=/var/mail/vhosts
+SSL_DIR=/etc/ssl/cpanel
+BIND_DIR=/etc/bind/cpanel
+
+log() { printf '[cpanel-helper] %s\n' "$*" >&2; }
+die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+need() { command -v "$1" >/dev/null 2>&1 || die "$1 is not installed"; }
+
+sign_zone() {
+    local domain="$1"
+    local dir="$BIND_DIR/keys/$domain"
+    local zsk ksk base
+    cd "$dir" || return 1
+    zsk="$(for k in K*.key; do grep -q 'key-signing' "$k" || { echo "$k"; break; }; done)"
+    ksk="$(for k in K*.key; do grep -q 'key-signing' "$k" && { echo "$k"; break; }; done)"
+    [[ -n "$zsk" && -n "$ksk" ]] || return 1
+    base="$BIND_DIR/db.$domain"
+    cat "$base" "$dir"/*.key > "$base.withkeys"
+    dnssec-signzone -q -o "$domain" -k "$ksk" -f "$base.signed" "$base.withkeys" "$zsk" >/dev/null 2>&1 || return 1
+    cat > "$BIND_DIR/$domain.conf" <<EOF
+zone "$domain" {
+    type master;
+    file "$BIND_DIR/db.$domain.signed";
+};
+EOF
+    chown root:bind "$base.signed" "$BIND_DIR/$domain.conf" 2>/dev/null || true
+    chmod 644 "$base.signed" "$BIND_DIR/$domain.conf"
+    rndc reload >/dev/null 2>&1 || systemctl reload named 2>/dev/null || true
+    return 0
+}
+
+valid_domain() {
+    local d="${1,,}"
+    [[ "$d" =~ $PANEL_DOMAIN_RE ]] || die "invalid domain name"
+    [[ ${#d} -le 191 ]] || die "domain name too long"
+    printf '%s' "$d"
+}
+
+valid_web_path() {
+    local domain="$1" rel="$2"
+    [[ "$rel" != *".."* && "$rel" != /* ]] || die "invalid relative path"
+    printf '/var/www/%s/%s' "$domain" "$rel"
+}
+
+read_stdin() {
+    local data
+    data="$(cat)"
+    [[ -n "$data" ]] || die "empty input"
+    printf '%s' "$data"
+}
+
+json_get() {
+    # json_get '<json>' '<python expression on d>'
+    python3 - "$1" "$2" <<'PY'
+import json,sys
+d=json.loads(sys.argv[1])
+v=eval(sys.argv[2], {"__builtins__": {}}, {"d": d})
+if isinstance(v,bool): print("1" if v else "0")
+elif v is None: print("")
+else: print(v)
+PY
+}
+
+json_dump_field() {
+    # json_dump_field '<json>' '<key>' -> prints a JSON string safely
+    python3 - "$1" "$2" <<'PY'
+import json,sys
+d=json.loads(sys.argv[1])
+print(json.dumps(d.get(sys.argv[2], "")))
+PY
+}
+
+reload_web() {
+    if systemctl is-active --quiet nginx 2>/dev/null; then
+        nginx -t >/dev/null 2>&1 || die "nginx configuration test failed"
+        systemctl reload nginx
+    elif systemctl is-active --quiet apache2 2>/dev/null; then
+        apache2ctl configtest >/dev/null 2>&1 || die "apache configuration test failed"
+        systemctl reload apache2
+    fi
+}
+
+reload_mail() {
+    if systemctl is-active --quiet postfix 2>/dev/null; then
+        if command -v postmap >/dev/null 2>&1; then
+            for f in /etc/postfix/virtual_domains /etc/postfix/virtual_mailbox_maps /etc/postfix/virtual_alias_maps /etc/postfix/transport; do
+                [[ -f "$f" ]] && postmap "$f" || true
+            done
+        fi
+        systemctl reload postfix
+    fi
+    if systemctl is-active --quiet dovecot 2>/dev/null; then
+        systemctl reload dovecot || systemctl restart dovecot
+    fi
+}
+
+###############################################################################
+# Commands
+###############################################################################
+cmd="${1:-}"
+shift || true
+
+case "$cmd" in
+
+service)
+    svc="${1:-}"; action="${2:-}"
+    case "$svc" in
+        nginx|apache2|mysql|mariadb|postfix|dovecot|vsftpd|named|bind9|spamassassin|spamass-milter|opendkim|fail2ban|php*-fpm) ;;
+        *) die "service not allowed: $svc" ;;
+    esac
+    case "$action" in
+        start|stop|restart|reload|enable|disable|status) ;;
+        *) die "action not allowed" ;;
+    esac
+    systemctl "$action" "$svc"
+    ;;
+
+site-create)
+    domain="$(valid_domain "${1:-}")"
+    root="${2:-/var/www/$domain/public_html}"
+    [[ "$root" == /var/www/"$domain"/* ]] || die "document root must be inside /var/www/$domain"
+    [[ "$root" != *".."* ]] || die "invalid root"
+    mkdir -p "$root" /var/www/"$domain"/logs /var/www/"$domain"/.well-known/acme-challenge
+    chown -R "$WEB_USER":"$WEB_USER" /var/www/"$domain"
+    chmod 755 /var/www/"$domain" "$root"
+    if [[ ! -f "$root/index.html" && ! -f "$root/index.php" ]]; then
+        cat > "$root/index.html" <<HTML
+<!doctype html><html><head><meta charset="utf-8"><title>$domain</title></head>
+<body style="font-family:system-ui;padding:3rem;max-width:40rem;margin:auto">
+<h1>$domain</h1><p>This website is hosted on this server. Upload your files with the File Manager or FTP.</p>
+</body></html>
+HTML
+        chown "$WEB_USER":"$WEB_USER" "$root/index.html"
+    fi
+    e="$root/error_docs"
+    mkdir -p "$e"
+    for code in 403 404 500; do
+        if [[ ! -f "$e/$code.html" ]]; then
+            title="Error $code"
+            [[ "$code" == 404 ]] && title="Page not found"
+            [[ "$code" == 403 ]] && title="Forbidden"
+            [[ "$code" == 500 ]] && title="Server error"
+            cat > "$e/$code.html" <<HTML
+<!doctype html><html><head><meta charset="utf-8"><title>$title</title>
+<style>body{font-family:system-ui;display:grid;place-items:center;height:100vh;margin:0;background:#f6f8fa;color:#28313b}main{text-align:center}h1{font-size:4rem;margin:0;color:#0088cc}p{color:#5b6673}</style>
+</head><body><main><h1>$code</h1><p>$title</p><p><a href="/">Return to $domain</a></p></main></body></html>
+HTML
+            chown "$WEB_USER":"$WEB_USER" "$e/$code.html"
+        fi
+    done
+    chmod -R 755 "$e"
+    echo "site ready: $root"
+    ;;
+
+site-delete)
+    domain="$(valid_domain "${1:-}")"
+    mode="${2:-config}"
+    if [[ -f "/etc/nginx/sites-available/$domain.conf" ]]; then
+        rm -f "/etc/nginx/sites-enabled/$domain.conf" "/etc/nginx/sites-available/$domain.conf"
+    fi
+    if [[ -f "/etc/apache2/sites-available/$domain.conf" ]]; then
+        a2dissite "$domain" >/dev/null 2>&1 || true
+        rm -f "/etc/apache2/sites-available/$domain.conf"
+    fi
+    if [[ "$mode" == "files" && -d "/var/www/$domain" ]]; then
+        rm -rf "/var/www/$domain"
+    fi
+    rm -f "/etc/ssl/cpanel/$domain.crt" "/etc/ssl/cpanel/$domain.key"
+    reload_web
+    echo "site removed: $domain ($mode)"
+    ;;
+
+site-mkdir)
+    domain="$(valid_domain "${1:-}")"
+    rel="${2:-}"
+    dir="$(valid_web_path "$domain" "$rel")"
+    mkdir -p "$dir"
+    chown -R "$WEB_USER":"$WEB_USER" "$dir"
+    chmod 755 "$dir"
+    echo "created: $dir"
+    ;;
+
+site-import)
+    need rsync
+    domain="$(valid_domain "${1:-}")"
+    src="$(readlink -f "${2:-}" 2>/dev/null || true)"
+    root="$(readlink -f "${IMPORT_ROOT:-/var/www/cpanel/data/imports}" 2>/dev/null || true)"
+    [[ -n "$src" && -n "$root" && "$src" == "$root"/* ]] || die "import source outside import storage"
+    [[ -d "$src" ]] || die "import source not found"
+    dest="/var/www/$domain/public_html"
+    mkdir -p "$dest"
+    rsync -a --delete "$src/" "$dest/"
+    chown -R "$WEB_USER":"$WEB_USER" "/var/www/$domain"
+    echo "files imported into $dest"
+    ;;
+
+site-write)
+    domain="$(valid_domain "${1:-}")"
+    rel="${2:-}"
+    file="$(valid_web_path "$domain" "$rel")"
+    mkdir -p "$(dirname "$file")"
+    cat > "$file"
+    chown "$WEB_USER":"$WEB_USER" "$file"
+    chmod 644 "$file"
+    echo "written: $file"
+    ;;
+
+vhost-write)
+    domain="$(valid_domain "${1:-}")"
+    server="${2:-nginx}"
+    content="$(read_stdin)"
+    case "$server" in
+        nginx)
+            need nginx
+            mkdir -p /etc/nginx/sites-available /etc/nginx/sites-enabled
+            printf '%s\n' "$content" > "/etc/nginx/sites-available/$domain.conf"
+            ln -sfn "/etc/nginx/sites-available/$domain.conf" "/etc/nginx/sites-enabled/$domain.conf"
+            nginx -t >/dev/null 2>&1 || { rm -f "/etc/nginx/sites-enabled/$domain.conf"; die "nginx rejected the configuration"; }
+            systemctl reload nginx
+            ;;
+        apache)
+            need apache2ctl
+            printf '%s\n' "$content" > "/etc/apache2/sites-available/$domain.conf"
+            a2ensite "$domain" >/dev/null
+            a2enmod proxy proxy_fcgi ssl headers rewrite >/dev/null 2>&1 || true
+            apache2ctl configtest >/dev/null 2>&1 || { a2dissite "$domain" >/dev/null 2>&1; die "apache rejected the configuration"; }
+            systemctl reload apache2
+            ;;
+        *) die "unknown web server" ;;
+    esac
+    echo "vhost written: $domain ($server)"
+    ;;
+
+git-init)
+    name="${1:-}"
+    [[ "$name" =~ ^[a-z0-9][a-z0-9._-]{1,63}$ ]] || die "invalid repository name"
+    dir="/var/www/git/$name"
+    [[ ! -e "$dir" ]] || die "repository already exists"
+    mkdir -p "$dir"
+    git init --initial-branch=main "$dir" >/dev/null
+    chown -R "$WEB_USER":"$WEB_USER" "$dir"
+    echo "repository created: $dir"
+    ;;
+
+git-delete)
+    name="${1:-}"
+    [[ "$name" =~ ^[a-z0-9][a-z0-9._-]{1,63}$ ]] || die "invalid repository name"
+    [[ -d "/var/www/git/$name" ]] || die "repository not found"
+    rm -rf "/var/www/git/$name"
+    echo "repository deleted"
+    ;;
+
+webdisk-create)
+    name="${1:-}"
+    [[ "$name" =~ ^[a-z0-9][a-z0-9._-]{2,31}$ ]] || die "invalid web disk username"
+    mkdir -p "/var/www/webdisk/$name"
+    chown -R "$WEB_USER":"$WEB_USER" "/var/www/webdisk/$name"
+    chmod 775 "/var/www/webdisk/$name"
+    echo "web disk created"
+    ;;
+
+webdisk-delete)
+    name="${1:-}"
+    [[ "$name" =~ ^[a-z0-9][a-z0-9._-]{2,31}$ ]] || die "invalid web disk username"
+    echo "web disk account removed (files kept in /var/www/webdisk/$name)"
+    ;;
+
+mail-import)
+    domain="$(valid_domain "${1:-}")"
+    src="${2:-}"
+    [[ -d "$src" ]] || die "source directory not found"
+    real="$(realpath "$src")"
+    [[ "$real" == /var/www/* || "$real" == /var/lib/cpanel/* || "$real" == /root/cpanel/* ]] || die "source path not allowed"
+    if [[ -d "$real/$domain" ]]; then real="$real/$domain"; fi
+    for userdir in "$real"/*; do
+        [[ -d "$userdir" ]] || continue
+        user="$(basename "$userdir")"
+        [[ "$user" =~ ^[a-z0-9._-]+$ ]] || continue
+        target="$MAIL_ROOT/$domain/$user/Maildir"
+        mkdir -p "$target"
+        if [[ -d "$userdir/Maildir" ]]; then
+            rsync -a "$userdir/Maildir/" "$target/"
+        else
+            rsync -a "$userdir/" "$target/"
+        fi
+        chown -R "$MAIL_USER":"$MAIL_USER" "$MAIL_ROOT/$domain/$user" 2>/dev/null || chown -R "$WEB_USER":"$WEB_USER" "$MAIL_ROOT/$domain/$user"
+    done
+    echo "mail imported for $domain"
+    ;;
+
+db-import)
+    db="${1:-}"; file="${2:-}"
+    [[ "$db" =~ ^[A-Za-z0-9_]{1,64}$ ]] || die "invalid database name"
+    [[ -f "$file" ]] || die "SQL file not found"
+    real="$(realpath "$file")"
+    [[ "$real" == /var/www/* || "$real" == /var/lib/cpanel/* || "$real" == /tmp/* ]] || die "SQL path not allowed"
+    [[ -f /etc/cpanel/mysql-admin.cnf ]] || die "MySQL admin credentials missing"
+    mysql --defaults-extra-file=/etc/cpanel/mysql-admin.cnf \
+        -e "CREATE DATABASE IF NOT EXISTS \`$db\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+    mysql --defaults-extra-file=/etc/cpanel/mysql-admin.cnf "$db" < "$real"
+    echo "database imported: $db"
+    ;;
+
+mail-tls)
+    domain="$(valid_domain "${1:-}")"
+    cert="$SSL_DIR/$domain.crt"; key="$SSL_DIR/$domain.key"
+    [[ -f "$cert" && -f "$key" ]] || die "certificate not found for $domain"
+    postconf -e "smtpd_tls_cert_file = $cert"
+    postconf -e "smtpd_tls_key_file = $key"
+    postconf -e 'smtpd_tls_security_level = may'
+    postconf -e "smtp_tls_cert_file = $cert"
+    postconf -e "smtp_tls_key_file = $key"
+    postconf -e 'smtp_tls_security_level = may'
+    mkdir -p /etc/dovecot/conf.d
+    cat > /etc/dovecot/conf.d/99-cpanel-ssl.conf <<EOF
+ssl = required
+ssl_cert = <$cert
+ssl_key = <$key
+ssl_min_protocol = TLSv1.2
+EOF
+    systemctl reload postfix 2>/dev/null || true
+    systemctl restart dovecot 2>/dev/null || true
+    echo "mail TLS configured for $domain"
+    ;;
+
+dnssec-status)
+    domain="$(valid_domain "${1:-}")"
+    ksk="$(ls -1 "$BIND_DIR/keys/$domain"/K*.key 2>/dev/null | while read -r k; do grep -q 'key-signing' "$k" && echo "$k" && break; done)"
+    signed=0
+    [[ -f "$BIND_DIR/db.$domain.signed" ]] && signed=1
+    ds=""
+    if [[ -n "$ksk" ]] && command -v dnssec-dsfromkey >/dev/null 2>&1; then
+        ds="$(dnssec-dsfromkey -2 "$ksk" 2>/dev/null | tr '\n' ' ')"
+    fi
+    printf 'signed=%s\nds=%s\n' "$signed" "$ds"
+    ;;
+
+dnssec-enable)
+    domain="$(valid_domain "${1:-}")"
+    need dnssec-keygen; need dnssec-signzone
+    [[ -f "$BIND_DIR/db.$domain" ]] || die "zone file not found; save the DNS zone first"
+    mkdir -p "$BIND_DIR/keys/$domain"
+    cd "$BIND_DIR/keys/$domain"
+    if ! compgen -G "K*.key" >/dev/null 2>&1; then
+        dnssec-keygen -q -a ECDSAP256SHA256 -n ZONE "$domain" >/dev/null
+        dnssec-keygen -q -a ECDSAP256SHA256 -n ZONE -f KSK "$domain" >/dev/null
+    fi
+    sign_zone "$domain" || die "zone signing failed"
+    ksk="$(for k in K*.key; do grep -q 'key-signing' "$k" && echo "$k" && break; done)"
+    echo "DNSSEC enabled for $domain"
+    dnssec-dsfromkey -2 "$ksk" 2>/dev/null || true
+    ;;
+
+dnssec-disable)
+    domain="$(valid_domain "${1:-}")"
+    rm -f "$BIND_DIR/db.$domain.signed"
+    cat > "$BIND_DIR/$domain.conf" <<EOF
+zone "$domain" {
+    type master;
+    file "$BIND_DIR/db.$domain";
+};
+EOF
+    rndc reload >/dev/null 2>&1 || systemctl reload named 2>/dev/null || true
+    echo "DNSSEC disabled for $domain"
+    ;;
+
+certbot-issue)
+    domain="$(valid_domain "${1:-}")"
+    email="${2:-admin@$domain}"
+    webroot="${3:-/var/www/$domain/public_html}"
+    need certbot
+    [[ -d "$webroot" ]] || die "webroot does not exist: $webroot"
+    mkdir -p "$SSL_DIR"
+    # Try both names first, then the bare domain if www is not in DNS.
+    if ! certbot certonly --webroot -w "$webroot" -d "$domain" -d "www.$domain" \
+            --non-interactive --agree-tos --keep-until-expiring -m "$email" >/tmp/cpanel-certbot.log 2>&1; then
+        certbot certonly --webroot -w "$webroot" -d "$domain" \
+            --non-interactive --agree-tos --keep-until-expiring -m "$email" >/tmp/cpanel-certbot.log 2>&1 \
+            || { cat /tmp/cpanel-certbot.log >&2; die "certbot failed"; }
+    fi
+    live="/etc/letsencrypt/live/$domain"
+    [[ -f "$live/fullchain.pem" ]] || die "certificate files not found"
+    install -m 644 "$live/fullchain.pem" "$SSL_DIR/$domain.crt"
+    install -m 640 "$live/privkey.pem" "$SSL_DIR/$domain.key"
+    chown root:"$WEB_USER" "$SSL_DIR/$domain.key" || true
+    echo "certificate installed for $domain"
+    ;;
+
+cert-export)
+    domain="$(valid_domain "${1:-}")"
+    [[ -f "$SSL_DIR/$domain.crt" && -f "$SSL_DIR/$domain.key" ]] || die "certificate not found"
+    python3 - "$SSL_DIR/$domain.crt" "$SSL_DIR/$domain.key" <<'PY'
+import json,sys
+cert=open(sys.argv[1]).read()
+key=open(sys.argv[2]).read()
+print(json.dumps({"cert":cert,"key":key}))
+PY
+    ;;
+
+cert-install)
+    domain="$(valid_domain "${1:-}")"
+    payload="$(read_stdin)"
+    cert="$(json_dump_field "$payload" cert | python3 -c 'import json,sys; print(json.load(sys.stdin))')"
+    key="$(json_dump_field "$payload" key | python3 -c 'import json,sys; print(json.load(sys.stdin))')"
+    [[ "$cert" == *"BEGIN CERTIFICATE"* ]] || die "invalid certificate"
+    [[ "$key" == *"PRIVATE KEY"* ]] || die "invalid private key"
+    mkdir -p "$SSL_DIR"
+    printf '%s\n' "$cert" > "$SSL_DIR/$domain.crt"
+    printf '%s\n' "$key"  > "$SSL_DIR/$domain.key"
+    openssl x509 -in "$SSL_DIR/$domain.crt" -noout >/dev/null || die "certificate parse failed"
+    chmod 644 "$SSL_DIR/$domain.crt"
+    chmod 640 "$SSL_DIR/$domain.key"
+    chown root:"$WEB_USER" "$SSL_DIR/$domain.key" || true
+    echo "certificate installed"
+    ;;
+
+dns-write)
+    domain="$(valid_domain "${1:-}")"
+    content="$(read_stdin)"
+    need named-checkzone
+    mkdir -p "$BIND_DIR"
+    printf '%s\n' "$content" > "$BIND_DIR/db.$domain"
+    cat > "$BIND_DIR/$domain.conf" <<EOF
+zone "$domain" {
+    type master;
+    file "$BIND_DIR/db.$domain";
+};
+EOF
+    named-checkzone "$domain" "$BIND_DIR/db.$domain" >/dev/null || die "zone validation failed"
+    # Keep an existing DNSSEC setup in sync with the edited zone.
+    if compgen -G "$BIND_DIR/keys/$domain/K*.key" >/dev/null 2>&1; then
+        sign_zone "$domain" || true
+    fi
+    chown root:bind "$BIND_DIR/db.$domain" "$BIND_DIR/$domain.conf" 2>/dev/null || true
+    chmod 644 "$BIND_DIR/db.$domain" "$BIND_DIR/$domain.conf"
+    if systemctl is-active --quiet named 2>/dev/null; then
+        rndc reload >/dev/null 2>&1 || systemctl reload named
+    elif systemctl is-active --quiet bind9 2>/dev/null; then
+        rndc reload >/dev/null 2>&1 || systemctl reload bind9
+    fi
+    echo "zone written: $domain"
+    ;;
+
+mail-sync)
+    need python3
+    payload="$(read_stdin)"
+    mkdir -p "$MAIL_ROOT" /etc/dovecot
+    CPANEL_PAYLOAD="$payload" python3 - <<'PY'
+import json,sys,os,subprocess,shutil,re
+d=json.loads(os.environ.get('CPANEL_PAYLOAD','{}'))
+MAIL_ROOT="/var/mail/vhosts"
+domains=d.get("domains",[])
+mailboxes=d.get("mailboxes",[])
+aliases=d.get("aliases",[])
+autoresponders=d.get("autoresponders",[])
+
+def safe(s):
+    return bool(re.match(r'^[A-Za-z0-9._@+-]+$', s))
+
+def chown_mail(path):
+    for user in ("vmail", "www-data"):
+        try:
+            shutil.chown(path, user=user, group=user)
+            return
+        except Exception:
+            continue
+
+open('/etc/postfix/virtual_domains','w').write("\n".join(f"{d} OK" for d in domains)+"\n")
+mb=[]; users=[]
+for m in mailboxes:
+    email=m.get("email","").lower(); dom=m.get("domain","").lower(); local=m.get("local","").lower()
+    if not safe(email) or not safe(local) or not dom: continue
+    home=f"{MAIL_ROOT}/{dom}/{local}"
+    for sub in ("Maildir/cur","Maildir/new","Maildir/tmp","sieve"):
+        os.makedirs(f"{home}/{sub}",exist_ok=True)
+    chown_mail(f"{MAIL_ROOT}/{dom}")
+    for root,dirs,files in os.walk(home):
+        chown_mail(root)
+    mb.append(f"{email} {dom}/{local}/Maildir/")
+    h=m.get("hash") or "*"
+    quota=int(m.get("quota_mb") or 1024)
+    users.append(f"{email}:{h}:5000:5000::{home}::userdb_quota_rule=*:storage={quota}M")
+open('/etc/postfix/virtual_mailbox_maps','w').write("\n".join(mb)+"\n")
+open('/etc/dovecot/cpanel-users','w').write("\n".join(users)+"\n")
+os.chmod('/etc/dovecot/cpanel-users',0o640)
+
+al=[]
+for a in aliases:
+    src=a.get("source","").lower(); dst=a.get("dest","")
+    if safe(src) and dst: al.append(f"{src} {dst}")
+for a in d.get("defaults",[]):
+    if a.get("action")=="forward" and a.get("dest"):
+        al.append(f"@{a['domain']} {a['dest']}")
+open('/etc/postfix/virtual_alias_maps','w').write("\n".join(al)+"\n")
+
+# Autoresponders -> per-user Sieve vacation rule
+for ar in autoresponders:
+    dom=ar.get("domain","").lower(); local=ar.get("local","").lower()
+    if not dom or not local: continue
+    path=f"{MAIL_ROOT}/{dom}/{local}/sieve/cpanel.sieve"
+    os.makedirs(os.path.dirname(path),exist_ok=True)
+    body=ar.get("body","Out of office").replace('\\','\\\\').replace('"','\\"')
+    subject=ar.get("subject","Out of Office").replace('"','\\"')
+    script=f'''require ["vacation"];\nvacation :days 1 :subject "{subject}" "{body}";\n'''
+    open(path,'w').write(script)
+    try:
+        subprocess.run(["sievec",path],check=False,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        chown_mail(path)
+        compiled=path+"c"
+        if os.path.exists(compiled): chown_mail(compiled)
+    except Exception:
+        pass
+print("mail maps written")
+PY
+    command -v postmap >/dev/null 2>&1 && {
+        postmap /etc/postfix/virtual_domains
+        postmap /etc/postfix/virtual_mailbox_maps
+        postmap /etc/postfix/virtual_alias_maps
+    }
+    chown root:postfix /etc/postfix/virtual_mailbox_maps /etc/postfix/virtual_alias_maps 2>/dev/null || true
+    chmod 640 /etc/postfix/virtual_mailbox_maps /etc/postfix/virtual_alias_maps 2>/dev/null || true
+    chmod 644 /etc/postfix/virtual_domains 2>/dev/null || true
+    systemctl reload postfix 2>/dev/null || true
+    systemctl reload dovecot 2>/dev/null || true
+    echo "mail configuration applied"
+    ;;
+
+ftp-sync)
+    need db_load
+    payload="$(read_stdin)"
+    mkdir -p /etc/vsftpd
+    CPANEL_PAYLOAD="$payload" python3 - <<'PY'
+import json,sys,os
+d=json.loads(os.environ.get('CPANEL_PAYLOAD','{}'))
+rows=[]
+for u in d.get("users",[]):
+    name=u.get("user",""); h=u.get("hash",""); home=u.get("home","")
+    if name and h:
+        rows.append(f"{name}\n{h}")
+open('/etc/vsftpd/virtual_users.txt','w').write("\n".join(rows)+"\n")
+PY
+    db_load -T -t hash -f /etc/vsftpd/virtual_users.txt /etc/vsftpd/virtual_users.db
+    chmod 600 /etc/vsftpd/virtual_users.txt /etc/vsftpd/virtual_users.db
+    # One config per virtual user so the chroot points at that account's folder.
+    rm -rf /etc/vsftpd/user_conf
+    mkdir -p /etc/vsftpd/user_conf
+    CPANEL_PAYLOAD="$payload" python3 - <<'PY'
+import json,sys,os,re
+rows=json.loads(os.environ.get('CPANEL_PAYLOAD','{}')).get("users",[])
+for u in rows:
+    name=u.get("user",""); home=u.get("home","")
+    if not re.match(r'^[A-Za-z0-9@._-]+$', name): continue
+    if not home.startswith('/var/www/'): continue
+    open(f'/etc/vsftpd/user_conf/{name}','w').write(
+        f"local_root={home}\nwrite_enable=YES\nchroot_local_user=YES\nallow_writeable_chroot=YES\n")
+PY
+    chmod 600 /etc/vsftpd/user_conf/* 2>/dev/null || true
+    systemctl reload vsftpd 2>/dev/null || systemctl restart vsftpd 2>/dev/null || true
+    echo "ftp users applied"
+    ;;
+
+spam-set)
+    need spamassassin || true
+    content="$(read_stdin)"
+    mkdir -p /etc/spamassassin
+    printf '%s\n' "$content" > /etc/spamassassin/local.cf
+    systemctl restart spamassassin 2>/dev/null || true
+    systemctl restart spamass-milter 2>/dev/null || true
+    echo "spamassassin configuration applied"
+    ;;
+
+spam-toggle)
+    state="${1:-off}"
+    case "$state" in
+        on)  systemctl enable --now spamassassin spamass-milter >/dev/null 2>&1 || true ;;
+        off) systemctl disable --now spamassassin spamass-milter >/dev/null 2>&1 || true ;;
+        *) die "on|off expected" ;;
+    esac
+    echo "spamassassin $state"
+    ;;
+
+postfix-transport)
+    content="$(read_stdin)"
+    printf '%s\n' "$content" > /etc/postfix/transport
+    postmap /etc/postfix/transport
+    postconf -e 'transport_maps = hash:/etc/postfix/transport'
+    systemctl reload postfix
+    echo "transport map applied"
+    ;;
+
+postfix-relay)
+    payload="$(read_stdin)"
+    host="$(json_get "$payload" 'd.get("host","")')"
+    port="$(json_get "$payload" 'd.get("port",587)')"
+    user="$(json_get "$payload" 'd.get("user","")')"
+    pass="$(json_get "$payload" 'd.get("pass","")')"
+    enabled="$(json_get "$payload" 'd.get("enabled",False)')"
+    if [[ "$enabled" == "1" ]]; then
+        [[ "$port" =~ ^[0-9]+$ ]] || die "invalid port"
+        [[ "$host" =~ ^[A-Za-z0-9._-]+$ ]] || die "invalid relay host"
+        printf '[%s]:%s %s:%s\n' "$host" "$port" "$user" "$pass" > /etc/postfix/sasl_passwd
+        chmod 600 /etc/postfix/sasl_passwd
+        postmap /etc/postfix/sasl_passwd
+        postconf -e "relayhost = [$host]:$port"
+        postconf -e 'smtp_sasl_auth_enable = yes'
+        postconf -e 'smtp_sasl_password_maps = hash:/etc/postfix/sasl_passwd'
+        postconf -e 'smtp_sasl_security_options = noanonymous'
+        postconf -e 'smtp_tls_security_level = encrypt'
+        echo "relay enabled via $host:$port"
+    else
+        rm -f /etc/postfix/sasl_passwd /etc/postfix/sasl_passwd.db
+        postconf -e 'relayhost ='
+        postconf -e 'smtp_sasl_auth_enable = no'
+        echo "relay disabled"
+    fi
+    systemctl reload postfix
+    ;;
+
+dkim-enable)
+    domain="$(valid_domain "${1:-}")"
+    need opendkim-genkey
+    mkdir -p /etc/opendkim/keys/"$domain" /etc/opendkim
+    cd /etc/opendkim/keys/"$domain"
+    opendkim-genkey -b 2048 -d "$domain" -s mail -v >/dev/null 2>&1 || die "opendkim-genkey failed"
+    chown -R opendkim:opendkim /etc/opendkim/keys/"$domain" 2>/dev/null || true
+    chmod 600 mail.private
+    grep -q "^mail._domainkey.$domain" /etc/opendkim/KeyTable 2>/dev/null || \
+        echo "mail._domainkey.$domain $domain:mail:/etc/opendkim/keys/$domain/mail.private" >> /etc/opendkim/KeyTable
+    grep -q "^mail._domainkey.$domain" /etc/opendkim/SigningTable 2>/dev/null || \
+        echo "mail._domainkey.$domain $domain" >> /etc/opendkim/SigningTable
+    grep -q "^127.0.0.1$" /etc/opendkim/TrustedHosts 2>/dev/null || echo "127.0.0.1" >> /etc/opendkim/TrustedHosts
+    systemctl restart opendkim 2>/dev/null || true
+    echo "DKIM key generated for $domain"
+    ;;
+
+dkim-show)
+    domain="$(valid_domain "${1:-}")"
+    f="/etc/opendkim/keys/$domain/mail.txt"
+    [[ -f "$f" ]] || die "no DKIM key for $domain"
+    cat "$f"
+    ;;
+
+queue)
+    action="${1:-list}"
+    case "$action" in
+        list) postqueue -p ;;
+        flush) postqueue -f; echo "queue flushed" ;;
+        delete-all) postsuper -d ALL; echo "all queued messages deleted" ;;
+        delete)
+            id="${2:-}"
+            [[ "$id" =~ ^[A-Fa-f0-9]+$ ]] || die "invalid queue id"
+            postsuper -d "$id"
+            ;;
+        hold)
+            id="${2:-}"
+            [[ "$id" =~ ^[A-Fa-f0-9]+$ ]] || die "invalid queue id"
+            postsuper -h "$id"
+            ;;
+        release)
+            id="${2:-}"
+            [[ "$id" =~ ^[A-Fa-f0-9]+$ ]] || die "invalid queue id"
+            postsuper -H "$id"
+            ;;
+        *) die "unknown queue action" ;;
+    esac
+    ;;
+
+firewall)
+    need ufw
+    action="${1:-status}"
+    case "$action" in
+        status) ufw status numbered ;;
+        allow|deny)
+            target="${2:-}"
+            [[ "$target" =~ ^([0-9]{1,5}(/(tcp|udp))?|[0-9a-fA-F:.]+(/[0-9]{1,3})?)$ ]] || die "invalid port or IP"
+            ufw --force "$action" from "$target" >/dev/null 2>&1 || ufw --force "$action" "$target"
+            echo "rule added: $action $target"
+            ;;
+        delete)
+            num="${2:-}"
+            [[ "$num" =~ ^[0-9]+$ ]] || die "rule number expected"
+            ufw --force delete "$num"
+            ;;
+        enable) ufw --force enable ;;
+        disable) ufw --force disable ;;
+        *) die "unknown firewall action" ;;
+    esac
+    ;;
+
+fail2ban)
+    need fail2ban-client
+    action="${1:-status}"
+    case "$action" in
+        status) fail2ban-client status ;;
+        jail)
+            jail="${2:-sshd}"
+            [[ "$jail" =~ ^[A-Za-z0-9_-]+$ ]] || die "invalid jail"
+            fail2ban-client status "$jail"
+            ;;
+        unban)
+            jail="${2:-sshd}"; ip="${3:-}"
+            [[ "$jail" =~ ^[A-Za-z0-9_-]+$ ]] || die "invalid jail"
+            [[ "$ip" =~ ^[0-9a-fA-F:.]+$ ]] || die "invalid IP"
+            fail2ban-client set "$jail" unbanip "$ip"
+            ;;
+        *) die "unknown fail2ban action" ;;
+    esac
+    ;;
+
+ssh-get)
+    port="$(sshd -T 2>/dev/null | awk '/^port /{print $2; exit}')"
+    pass="$(sshd -T 2>/dev/null | awk '/^passwordauthentication /{print $2; exit}')"
+    root="$(sshd -T 2>/dev/null | awk '/^permitrootlogin /{print $2; exit}')"
+    printf 'port=%s\npassword=%s\nroot=%s\n' "${port:-22}" "${pass:-yes}" "${root:-yes}"
+    ;;
+
+ssh-set)
+    payload="$(read_stdin)"
+    port="$(json_get "$payload" 'd.get("port",22)')"
+    pass="$(json_get "$payload" 'd.get("password_auth",True)')"
+    root="$(json_get "$payload" 'd.get("root_login","prohibit-password")')"
+    [[ "$port" =~ ^[0-9]+$ ]] || die "invalid port"
+    case "$pass" in 1|0) ;; *) die "invalid password_auth" ;; esac
+    case "$root" in yes|no|prohibit-password|forced-commands-only) ;; *) die "invalid root login" ;; esac
+    mkdir -p /etc/ssh/sshd_config.d
+    cat > /etc/ssh/sshd_config.d/99-cpanel.conf <<EOF
+Port $port
+PasswordAuthentication $( [[ "$pass" == "1" ]] && echo yes || echo no )
+PermitRootLogin $root
+EOF
+    sshd -t || { rm -f /etc/ssh/sshd_config.d/99-cpanel.conf; die "sshd rejected the configuration"; }
+    systemctl reload ssh 2>/dev/null || systemctl reload sshd 2>/dev/null || true
+    echo "SSH configuration applied on port $port"
+    ;;
+
+mime-read)
+    cat /etc/mime.types 2>/dev/null || true
+    ;;
+
+mime-add)
+    ext="${1:-}"; type="${2:-}"
+    [[ "$ext" =~ ^[A-Za-z0-9+_-]+$ ]] || die "invalid extension"
+    [[ "$type" =~ ^[A-Za-z0-9+._/-]+$ ]] || die "invalid mime type"
+    touch /etc/mime.types
+    if grep -qE "^[^#].*[[:space:]]$ext($|[[:space:]])" /etc/mime.types; then
+        die "extension already mapped"
+    fi
+    printf '%s\t%s\n' "$type" "$ext" >> /etc/mime.types
+    echo "mime type added"
+    ;;
+
+log-read)
+    path="${1:-}"; lines="${2:-200}"
+    [[ "$path" == /var/log/* || "$path" == /var/mail/* ]] || die "log path not allowed"
+    [[ "$path" != *".."* ]] || die "invalid path"
+    [[ "$lines" =~ ^[0-9]+$ ]] || die "invalid line count"
+    [[ -f "$path" ]] || die "log file not found"
+    tail -n "$lines" "$path"
+    ;;
+
+log-search)
+    path="${1:-}"; needle="${2:-}"; limit="${3:-300}"
+    [[ "$path" == /var/log/* || "$path" == /var/mail/* ]] || die "log path not allowed"
+    [[ "$path" != *".."* ]] || die "invalid path"
+    [[ "$limit" =~ ^[0-9]+$ ]] || die "invalid limit"
+    [[ -f "$path" ]] || die "log file not found"
+    [[ -n "$needle" ]] || die "empty search"
+    grep -F -- "$needle" "$path" 2>/dev/null | tail -n "$limit" || true
+    ;;
+
+php-ext)
+    action="${1:-}"; ext="${2:-}"
+    [[ "$ext" =~ ^[A-Za-z0-9_]+$ ]] || die "invalid extension"
+    case "$action" in
+        enable) phpenmod "$ext" ;;
+        disable) phpdismod "$ext" ;;
+        *) die "enable|disable expected" ;;
+    esac
+    systemctl reload "php$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')-fpm" 2>/dev/null || systemctl reload php-fpm 2>/dev/null || true
+    echo "PHP extension $ext $action"
+    ;;
+
+php-versions)
+    ls -1 /run/php/php*-fpm.sock 2>/dev/null | sed -E 's#.*php([0-9.]+)-fpm.sock#\1#' || true
+    ;;
+
+disk)
+    df -hP -x tmpfs -x devtmpfs 2>/dev/null || df -hP
+    ;;
+
+*)
+    echo "cpanel-helper: unknown command" >&2
+    exit 2
+    ;;
+esac

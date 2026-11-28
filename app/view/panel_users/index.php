@@ -1,0 +1,178 @@
+<div class="page-head">
+    <h1>Panel Users</h1>
+    <button class="btn btn-success" onclick="openCreatePanelUser()">+ Create Panel User</button>
+</div>
+
+<p style="color:var(--muted);font-size:13px;margin-bottom:12px;">
+    These accounts can sign in to this control panel. All panel users currently share the same server-wide view.
+</p>
+
+<div class="panel">
+    <div class="panel-body" style="padding:0;">
+        <table class="data">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Last Login</th>
+                    <th style="text-align:right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="panel-user-list">
+                <?php foreach ($users as $u): ?>
+                <tr data-id="<?php echo $u['id']; ?>">
+                    <td><?php echo $u['id']; ?></td>
+                    <td><?php echo htmlspecialchars($u['username']); ?></td>
+                    <td><?php echo htmlspecialchars($u['full_name'] ?? ''); ?></td>
+                    <td><?php echo htmlspecialchars($u['email'] ?? ''); ?></td>
+                    <td><?php echo htmlspecialchars($u['role']); ?></td>
+                    <td><?php echo htmlspecialchars($u['last_login_at'] ?? 'never'); ?></td>
+                    <td style="text-align:right; white-space:nowrap;">
+                        <button class="btn btn-secondary btn-sm" onclick="editPanelUser(<?php echo (int)$u['id']; ?>, '<?php echo htmlspecialchars($u['username'], ENT_QUOTES); ?>', '<?php echo htmlspecialchars($u['full_name'] ?? '', ENT_QUOTES); ?>', '<?php echo htmlspecialchars($u['email'] ?? '', ENT_QUOTES); ?>', '<?php echo htmlspecialchars($u['role'], ENT_QUOTES); ?>')">Edit</button>
+                        <button class="btn btn-secondary btn-sm" onclick="resetPanelUserPassword(<?php echo $u['id']; ?>, '<?php echo htmlspecialchars($u['username'], ENT_QUOTES); ?>')">Reset Password</button>
+                        <?php if ($u['role'] !== 'admin'): ?>
+                        <button class="btn btn-danger btn-sm" onclick="deletePanelUser(<?php echo $u['id']; ?>)">Delete</button>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Edit modal -->
+<div id="editPanelUserModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center;">
+    <div class="panel" style="width:460px;max-width:90vw;">
+        <div class="panel-head"><strong>Edit Panel User</strong></div>
+        <div class="panel-body">
+            <input type="hidden" id="epu-id">
+            <label>Username</label>
+            <input type="text" id="epu-username" class="form-control" required>
+            <label style="margin-top:8px;">Full Name</label>
+            <input type="text" id="epu-fullname" class="form-control">
+            <label style="margin-top:8px;">Email</label>
+            <input type="email" id="epu-email" class="form-control">
+            <label style="margin-top:8px;">Role</label>
+            <select id="epu-role" class="form-control">
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+            </select>
+            <label style="margin-top:8px;">New Password (leave blank to keep)</label>
+            <input type="password" id="epu-password" class="form-control">
+            <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+                <button class="btn btn-secondary" onclick="closeEditPanelUser()">Cancel</button>
+                <button class="btn btn-success" onclick="submitEditPanelUser()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Create modal -->
+<div id="createPanelUserModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center;">
+    <div class="panel" style="width:420px;max-width:90vw;">
+        <div class="panel-head"><strong>Create Panel User</strong></div>
+        <div class="panel-body">
+            <label>Username</label>
+            <input type="text" id="pu-username" class="form-control" required>
+            <label style="margin-top:8px;">Full Name</label>
+            <input type="text" id="pu-fullname" class="form-control">
+            <label style="margin-top:8px;">Email</label>
+            <input type="email" id="pu-email" class="form-control">
+            <label style="margin-top:8px;">Role</label>
+            <select id="pu-role" class="form-control">
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+            </select>
+            <label style="margin-top:8px;">Password (8+ chars)</label>
+            <input type="password" id="pu-password" class="form-control" required>
+            <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+                <button class="btn btn-secondary" onclick="closeCreatePanelUser()">Cancel</button>
+                <button class="btn btn-success" onclick="submitCreatePanelUser()">Create</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function csrfToken() { return document.querySelector('meta[name="csrf"]').content; }
+    function base() { return document.body.dataset.base || ''; }
+
+    function openCreatePanelUser() { document.getElementById('createPanelUserModal').style.display = 'flex'; }
+    function closeCreatePanelUser() { document.getElementById('createPanelUserModal').style.display = 'none'; }
+
+    function editPanelUser(id, username, fullName, email, role) {
+        document.getElementById('epu-id').value = id;
+        document.getElementById('epu-username').value = username || '';
+        document.getElementById('epu-fullname').value = fullName || '';
+        document.getElementById('epu-email').value = email || '';
+        document.getElementById('epu-role').value = role || 'user';
+        document.getElementById('epu-password').value = '';
+        document.getElementById('editPanelUserModal').style.display = 'flex';
+    }
+    function closeEditPanelUser() { document.getElementById('editPanelUserModal').style.display = 'none'; }
+
+    async function submitEditPanelUser() {
+        const id = document.getElementById('epu-id').value;
+        const payload = {
+            username: document.getElementById('epu-username').value.trim(),
+            full_name: document.getElementById('epu-fullname').value.trim(),
+            email: document.getElementById('epu-email').value.trim(),
+            role: document.getElementById('epu-role').value,
+            password: document.getElementById('epu-password').value
+        };
+        const r = await fetch(base() + '/api/panel-users/' + id, {
+            method: 'PUT',
+            headers: {'Content-Type':'application/json','X-CSRF':csrfToken()},
+            body: JSON.stringify(payload)
+        });
+        const j = await r.json();
+        if (j.success) { location.reload(); }
+        else { alert(j.error || 'Failed to update user'); }
+    }
+
+    async function submitCreatePanelUser() {
+        const payload = {
+            username: document.getElementById('pu-username').value.trim(),
+            full_name: document.getElementById('pu-fullname').value.trim(),
+            email: document.getElementById('pu-email').value.trim(),
+            role: document.getElementById('pu-role').value,
+            password: document.getElementById('pu-password').value
+        };
+        const r = await fetch(base() + '/api/panel-users', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json','X-CSRF':csrfToken()},
+            body: JSON.stringify(payload)
+        });
+        const j = await r.json();
+        if (j.success) { location.reload(); }
+        else { alert(j.error || 'Failed to create user'); }
+    }
+
+    async function deletePanelUser(id) {
+        if (!confirm('Delete this panel user?')) return;
+        const r = await fetch(base() + '/api/panel-users/' + id, {
+            method: 'DELETE',
+            headers: {'X-CSRF':csrfToken()}
+        });
+        const j = await r.json();
+        if (j.success) { location.reload(); }
+        else { alert(j.error || 'Failed to delete user'); }
+    }
+
+    async function resetPanelUserPassword(id, username) {
+        const pw = prompt('New password for ' + username + ' (8+ chars):');
+        if (!pw) return;
+        const r = await fetch(base() + '/api/panel-users/' + id + '/password', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json','X-CSRF':csrfToken()},
+            body: JSON.stringify({password: pw})
+        });
+        const j = await r.json();
+        if (j.success) { alert('Password updated'); }
+        else { alert(j.error || 'Failed to reset password'); }
+    }
+</script>

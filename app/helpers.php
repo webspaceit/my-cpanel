@@ -1,0 +1,23 @@
+<?php
+if (!function_exists('panel_baseurl')) {
+    function panel_baseurl() {
+        return rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+    }
+
+    function csrf_token() {
+        if (empty($_SESSION['csrf'])) {
+            $_SESSION['csrf'] = bin2hex(random_bytes(16));
+        }
+        return $_SESSION['csrf'];
+    }
+
+    function csrf_check() {
+        $t = $_SERVER['HTTP_X_CSRF'] ?? '';
+        if ($t === '' && isset($_POST['csrf'])) $t = $_POST['csrf'];
+        return $t !== '' && isset($_SESSION['csrf']) && hash_equals($_SESSION['csrf'], $t);
+    }
+
+    function e($s) {
+        return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
+    }
+}

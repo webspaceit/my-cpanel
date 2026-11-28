@@ -1,0 +1,358 @@
+<?php
+// Main application bootstrap
+session_start();
+
+require_once __DIR__ . '/app/helpers.php';
+
+// Optional .env file for Linux/VPS deployments (DB creds, paths, etc.)
+require_once __DIR__ . '/app/env.php';
+env_load(__DIR__);
+
+require_once __DIR__ . '/app/Router.php';
+require_once __DIR__ . '/app/model/Database.php';
+require_once __DIR__ . '/app/model/PanelUser.php';
+require_once __DIR__ . '/app/model/User.php';
+require_once __DIR__ . '/app/model/FileManager.php';
+require_once __DIR__ . '/app/model/Mailbox.php';
+require_once __DIR__ . '/app/model/MailClient.php';
+require_once __DIR__ . '/app/model/MailStore.php';
+require_once __DIR__ . '/app/model/Domain.php';
+require_once __DIR__ . '/app/model/DbAdmin.php';
+require_once __DIR__ . '/app/model/DnsZone.php';
+require_once __DIR__ . '/app/model/SslCert.php';
+require_once __DIR__ . '/app/model/CronJob.php';
+require_once __DIR__ . '/app/model/FtpAccount.php';
+require_once __DIR__ . '/app/model/BackupAdmin.php';
+require_once __DIR__ . '/app/model/Host.php';
+require_once __DIR__ . '/app/model/FeatureStore.php';
+require_once __DIR__ . '/app/model/Hosting.php';
+require_once __DIR__ . '/app/model/MailSystem.php';
+require_once __DIR__ . '/app/model/Security.php';
+require_once __DIR__ . '/app/model/ImportManager.php';
+require_once __DIR__ . '/app/controller/BaseController.php';
+require_once __DIR__ . '/app/controller/AuthController.php';
+require_once __DIR__ . '/app/controller/SystemController.php';
+require_once __DIR__ . '/app/controller/UserController.php';
+require_once __DIR__ . '/app/controller/PanelUserController.php';
+require_once __DIR__ . '/app/controller/FileController.php';
+require_once __DIR__ . '/app/controller/MailController.php';
+require_once __DIR__ . '/app/controller/WebmailController.php';
+require_once __DIR__ . '/app/controller/DomainController.php';
+require_once __DIR__ . '/app/controller/DatabaseController.php';
+require_once __DIR__ . '/app/controller/DnsController.php';
+require_once __DIR__ . '/app/controller/SslController.php';
+require_once __DIR__ . '/app/controller/CronController.php';
+require_once __DIR__ . '/app/controller/BackupController.php';
+require_once __DIR__ . '/app/controller/LogController.php';
+require_once __DIR__ . '/app/controller/FtpController.php';
+require_once __DIR__ . '/app/controller/ServerController.php';
+require_once __DIR__ . '/app/controller/SecurityController.php';
+require_once __DIR__ . '/app/controller/EmailToolsController.php';
+require_once __DIR__ . '/app/controller/AppsController.php';
+require_once __DIR__ . '/app/controller/McpController.php';
+require_once __DIR__ . '/app/controller/WebdavController.php';
+
+if (!defined('DATA_DIR')) {
+    define('DATA_DIR', __DIR__ . '/data');
+}
+if (!defined('PANEL_ASSET_VER')) {
+    define('PANEL_ASSET_VER', '20260913b');
+}
+$GLOBALS['panelConfig'] = require __DIR__ . '/app/config/config.php';
+
+/* Never serve panel pages from stale browser cache */
+header('Cache-Control: no-cache, no-store, must-revalidate');
+header('Pragma: no-cache');
+
+/* ---- WebDAV (Web Disk) and MCP bypass the browser session ---- */
+$earlyPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$earlyBase = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+if ($earlyBase && $earlyBase !== '/' && strpos($earlyPath, $earlyBase) === 0) {
+    $earlyPath = substr($earlyPath, strlen($earlyBase));
+}
+$earlyPath = '/' . trim($earlyPath, '/');
+if ($earlyPath === '/mcp') {
+    (new McpController())->handle();
+    exit;
+}
+if ($earlyPath === '/webdav' || str_starts_with($earlyPath, '/webdav/')) {
+    (new WebdavController())->handle();
+    exit;
+}
+
+$router = new Router();
+
+// Auth
+$router->addRoute('GET', '/login', 'AuthController', 'login');
+$router->addRoute('POST', '/login', 'AuthController', 'login');
+$router->addRoute('GET', '/logout', 'AuthController', 'logout');
+$router->addRoute('POST', '/api/account/password', 'AuthController', 'changePassword');
+
+// Pages
+$router->addRoute('GET', '/', 'SystemController', 'dashboard');
+$router->addRoute('GET', '/features', 'SystemController', 'dashboard');
+$router->addRoute('GET', '/dashboard', 'SystemController', 'dashboard');
+$router->addRoute('GET', '/users', 'UserController', 'index');
+$router->addRoute('GET', '/users/{id}', 'UserController', 'show');
+$router->addRoute('GET', '/files', 'FileController', 'list');
+$router->addRoute('GET', '/files/view', 'FileController', 'viewFile');
+$router->addRoute('GET', '/status', 'SystemController', 'status');
+$router->addRoute('GET', '/config/api-keys',       'SystemController', 'apiKeys');
+$router->addRoute('GET', '/config/mcp',            'SystemController', 'mcp');
+$router->addRoute('POST', '/api/config/mcp/tokens','SystemController', 'apiMcpTokenCreate');
+$router->addRoute('DELETE', '/api/config/mcp/tokens/{id}', 'SystemController', 'apiMcpTokenDelete');
+$router->addRoute('POST', '/api/config/php-extension', 'SystemController', 'apiPhpExtension');
+$router->addRoute('POST', '/api/config/api-keys',  'SystemController', 'apiKeySave');
+$router->addRoute('DELETE', '/api/config/api-keys/{id}', 'SystemController', 'apiKeyDelete');
+$router->addRoute('GET', '/config/multiphp',       'SystemController', 'multiPhp');
+$router->addRoute('POST', '/api/config/multiphp',  'SystemController', 'apiMultiPhpSave');
+$router->addRoute('GET', '/config/php-editor',     'SystemController', 'phpEditor');
+$router->addRoute('POST', '/api/config/php-editor','SystemController', 'apiPhpEditorSave');
+$router->addRoute('GET', '/config/pear',           'SystemController', 'pearPackages');
+$router->addRoute('GET', '/config/extensions',     'SystemController', 'phpExtensions');
+$router->addRoute('GET', '/domains', 'DomainController', 'index');
+$router->addRoute('GET', '/dns', 'DnsController', 'index');
+$router->addRoute('GET', '/dns/zone', 'DnsController', 'zone');
+$router->addRoute('GET', '/ssl', 'SslController', 'index');
+$router->addRoute('GET', '/cron', 'CronController', 'index');
+$router->addRoute('GET', '/backups', 'BackupController', 'index');
+$router->addRoute('GET', '/logs', 'LogController', 'index');
+$router->addRoute('GET', '/ftp', 'FtpController', 'index');
+$router->addRoute('GET', '/databases', 'DatabaseController', 'index');
+$router->addRoute('GET', '/mail/accounts', 'MailController', 'accounts');
+
+// Email accounts
+$router->addRoute('POST',   '/api/mailboxes',                     'MailController', 'apiCreate');
+$router->addRoute('DELETE', '/api/mailboxes/{id}',                'MailController', 'apiDelete');
+$router->addRoute('POST',   '/api/mailboxes/password',            'MailController', 'apiChangePassword');
+$router->addRoute('POST',   '/api/mailboxes/quota',               'MailController', 'apiSetQuota');
+$router->addRoute('POST',   '/api/mailboxes/enable',              'MailController', 'apiSetEnabled');
+$router->addRoute('GET',    '/api/mail/disk-usage',               'MailController', 'apiDiskUsage');
+
+// Aliases / Forwarders
+$router->addRoute('POST',   '/api/aliases',                       'MailController', 'apiAliasCreate');
+$router->addRoute('DELETE', '/api/aliases/{id}',                  'MailController', 'apiAliasDelete');
+
+// Autoresponders
+$router->addRoute('POST',   '/api/autoresponders',                'MailController', 'apiAutoresponderSave');
+$router->addRoute('DELETE', '/api/autoresponders/{id}',           'MailController', 'apiAutoresponderDelete');
+
+// Email filters
+$router->addRoute('POST',   '/api/mail-filters',                  'MailController', 'apiFilterCreate');
+$router->addRoute('DELETE', '/api/mail-filters/{id}',             'MailController', 'apiFilterDelete');
+
+// Mailing lists
+$router->addRoute('POST',   '/api/mailing-lists',                 'MailController', 'apiMailingListCreate');
+$router->addRoute('PUT',    '/api/mailing-lists/{id}',            'MailController', 'apiMailingListUpdate');
+$router->addRoute('DELETE', '/api/mailing-lists/{id}',            'MailController', 'apiMailingListDelete');
+
+// MX entries
+$router->addRoute('POST',   '/api/mx-entries',                    'MailController', 'apiMxCreate');
+$router->addRoute('DELETE', '/api/mx-entries/{id}',               'MailController', 'apiMxDelete');
+
+// Default address
+$router->addRoute('POST',   '/api/default-address',               'MailController', 'apiDefaultAddressSave');
+$router->addRoute('DELETE', '/api/default-address/{id}',          'MailController', 'apiDefaultAddressDelete');
+
+// Domains
+$router->addRoute('POST',   '/api/domains',         'DomainController', 'apiCreate');
+$router->addRoute('PUT',    '/api/domains/{id}',    'DomainController', 'apiUpdate');
+$router->addRoute('DELETE', '/api/domains/{id}',    'DomainController', 'apiDelete');
+$router->addRoute('POST',   '/api/domains/{id}/provision', 'DomainController', 'apiProvision');
+$router->addRoute('POST',   '/api/redirects',       'DomainController', 'apiRedirectCreate');
+$router->addRoute('DELETE', '/api/redirects/{id}',  'DomainController', 'apiRedirectDelete');
+$router->addRoute('GET',    '/api/network-tool',    'DomainController', 'apiNetworkTool');
+
+// DNS
+$router->addRoute('POST', '/api/dns/records', 'DnsController', 'apiCreateRecord');
+$router->addRoute('PUT', '/api/dns/records/{id}', 'DnsController', 'apiUpdateRecord');
+$router->addRoute('DELETE', '/api/dns/records/{id}', 'DnsController', 'apiDeleteRecord');
+$router->addRoute('POST', '/api/dns/sync', 'DnsController', 'apiSync');
+$router->addRoute('GET', '/dns/zonefile', 'DnsController', 'zoneFile');
+$router->addRoute('GET', '/dns/dnssec', 'DnsController', 'dnssec');
+$router->addRoute('POST', '/api/dns/dnssec', 'DnsController', 'apiDnssec');
+
+// SSL
+$router->addRoute('POST', '/api/ssl', 'SslController', 'apiGenerate');
+$router->addRoute('POST', '/api/ssl/install', 'SslController', 'apiInstall');
+$router->addRoute('POST', '/api/ssl/delete', 'SslController', 'apiDelete');
+$router->addRoute('POST', '/api/ssl/deploy', 'SslController', 'apiDeployCert');
+$router->addRoute('POST', '/api/ssl/autossl', 'SslController', 'apiAutoSsl');
+$router->addRoute('POST', '/api/ssl/disable', 'SslController', 'apiDisableSsl');
+$router->addRoute('POST', '/api/ssl/keys', 'SslController', 'apiKeyGenerate');
+$router->addRoute('DELETE', '/api/ssl/keys/{id}', 'SslController', 'apiKeyDelete');
+$router->addRoute('POST', '/api/ssl/csrs', 'SslController', 'apiCsrGenerate');
+$router->addRoute('DELETE', '/api/ssl/csrs/{id}', 'SslController', 'apiCsrDelete');
+$router->addRoute('GET', '/ssl/pem', 'SslController', 'downloadPem');
+$router->addRoute('GET', '/ssl/key', 'SslController', 'downloadKey');
+$router->addRoute('GET', '/ssl/csr', 'SslController', 'downloadCsr');
+
+// Cron
+$router->addRoute('POST', '/api/cron', 'CronController', 'apiCreate');
+$router->addRoute('PUT', '/api/cron/{id}', 'CronController', 'apiUpdate');
+$router->addRoute('DELETE', '/api/cron/{id}', 'CronController', 'apiDelete');
+$router->addRoute('POST', '/api/cron/{id}/run', 'CronController', 'apiRun');
+$router->addRoute('GET', '/cron/export', 'CronController', 'exportCrontab');
+
+// Backups
+$router->addRoute('POST', '/api/backups', 'BackupController', 'apiCreate');
+$router->addRoute('POST', '/api/backups/delete', 'BackupController', 'apiDelete');
+$router->addRoute('GET', '/backups/download', 'BackupController', 'download');
+$router->addRoute('POST', '/api/backups/restore-dbs', 'BackupController', 'apiRestoreDbs');
+$router->addRoute('POST', '/api/backups/restore-mail', 'BackupController', 'apiRestoreMail');
+
+// Logs
+$router->addRoute('GET', '/logs/view', 'LogController', 'view');
+
+// FTP
+$router->addRoute('POST', '/api/ftp', 'FtpController', 'apiCreate');
+$router->addRoute('PUT', '/api/ftp/{id}', 'FtpController', 'apiUpdate');
+$router->addRoute('DELETE', '/api/ftp/{id}', 'FtpController', 'apiDelete');
+$router->addRoute('POST', '/api/ftp/{id}/connect', 'FtpController', 'apiConnect');
+$router->addRoute('POST', '/api/ftp/disconnect', 'FtpController', 'apiDisconnect');
+
+// MySQL databases
+$router->addRoute('POST', '/api/databases',       'DatabaseController', 'apiCreateDb');
+$router->addRoute('POST', '/api/database/drop',   'DatabaseController', 'apiDropDb');
+$router->addRoute('POST', '/api/database/drop-bulk', 'DatabaseController', 'apiDropDbs');
+$router->addRoute('POST', '/api/database/repair', 'DatabaseController', 'apiRepairDb');
+$router->addRoute('GET', '/api/dbusers', 'DatabaseController', 'apiListUsers');
+$router->addRoute('POST', '/api/dbusers', 'DatabaseController', 'apiCreateUser');
+$router->addRoute('POST', '/api/dbusers/drop', 'DatabaseController', 'apiDropUser');
+$router->addRoute('POST', '/api/dbusers/password', 'DatabaseController', 'apiChangeUserPassword');
+$router->addRoute('POST', '/api/grant', 'DatabaseController', 'apiGrant');
+$router->addRoute('POST', '/api/revoke', 'DatabaseController', 'apiRevoke');
+$router->addRoute('GET',  '/api/remote-hosts', 'DatabaseController', 'apiListRemote');
+$router->addRoute('POST', '/api/remote-hosts', 'DatabaseController', 'apiAddRemote');
+$router->addRoute('POST', '/api/remote-hosts/remove', 'DatabaseController', 'apiRemoveRemote');
+
+// Panel users (logins)
+$router->addRoute('GET', '/panel-users', 'PanelUserController', 'index');
+$router->addRoute('GET', '/api/panel-users', 'PanelUserController', 'apiList');
+$router->addRoute('POST', '/api/panel-users', 'PanelUserController', 'apiCreate');
+$router->addRoute('DELETE', '/api/panel-users/{id}', 'PanelUserController', 'apiDelete');
+$router->addRoute('PUT', '/api/panel-users/{id}', 'PanelUserController', 'apiUpdate');
+$router->addRoute('POST', '/api/panel-users/{id}/password', 'PanelUserController', 'apiResetPassword');
+
+// User API (JSON)
+$router->addRoute('GET', '/api/users', 'UserController', 'apiList');
+$router->addRoute('POST', '/api/users', 'UserController', 'apiCreate');
+$router->addRoute('PUT', '/api/users/{id}', 'UserController', 'apiUpdate');
+$router->addRoute('DELETE', '/api/users/{id}', 'UserController', 'apiDelete');
+
+// File manager
+$router->addRoute('GET',  '/files',              'FileController', 'list');
+$router->addRoute('GET',  '/files/view',          'FileController', 'viewFile');
+$router->addRoute('GET',  '/files/download',      'FileController', 'download');
+$router->addRoute('POST', '/files/upload',        'FileController', 'upload');
+$router->addRoute('POST', '/files/delete',        'FileController', 'delete');
+$router->addRoute('GET',  '/api/files/list',      'FileController', 'apiList');
+$router->addRoute('GET',  '/api/files/tree',      'FileController', 'apiTree');
+$router->addRoute('GET',  '/api/files/read',      'FileController', 'apiRead');
+$router->addRoute('POST', '/api/files/mkdir',     'FileController', 'apiMkdir');
+$router->addRoute('POST', '/api/files/touch',     'FileController', 'apiTouch');
+$router->addRoute('POST', '/api/files/save',      'FileController', 'apiSave');
+$router->addRoute('POST', '/api/files/rename',    'FileController', 'apiRename');
+$router->addRoute('POST', '/api/files/copy',      'FileController', 'apiCopy');
+$router->addRoute('POST', '/api/files/move',      'FileController', 'apiMove');
+$router->addRoute('POST', '/api/files/delete',    'FileController', 'delete');
+$router->addRoute('POST', '/api/files/chmod',     'FileController', 'apiChmod');
+$router->addRoute('GET',  '/api/files/search',    'FileController', 'apiSearch');
+
+// Email tools (SpamAssassin, router, queue, delivery, importer, relay, DKIM, BoxTrapper)
+$router->addRoute('GET',  '/mail/tools',                'EmailToolsController', 'tool');
+$router->addRoute('POST', '/api/mail/spam',            'EmailToolsController', 'apiSpamSave');
+$router->addRoute('POST', '/api/mail/router',          'EmailToolsController', 'apiRouterAdd');
+$router->addRoute('DELETE', '/api/mail/router',        'EmailToolsController', 'apiRouterDelete');
+$router->addRoute('POST', '/api/mail/split',           'EmailToolsController', 'apiSplitAdd');
+$router->addRoute('DELETE', '/api/mail/split',         'EmailToolsController', 'apiSplitDelete');
+$router->addRoute('POST', '/api/mail/queue',           'EmailToolsController', 'apiQueueAction');
+$router->addRoute('POST', '/api/mail/dkim',            'EmailToolsController', 'apiDkimEnable');
+$router->addRoute('POST', '/api/mail/relay',           'EmailToolsController', 'apiRelaySave');
+$router->addRoute('POST', '/api/mail/boxtrapper',      'EmailToolsController', 'apiBoxtrapperSave');
+$router->addRoute('POST', '/api/mail/import-addresses','EmailToolsController', 'apiImportAddresses');
+
+// Applications
+$router->addRoute('GET',  '/apps',                'AppsController', 'index');
+$router->addRoute('GET',  '/apps/list',           'AppsController', 'listApps');
+$router->addRoute('GET',  '/apps/wordpress',      'AppsController', 'wordpress');
+$router->addRoute('GET',  '/apps/softaculous',    'AppsController', 'softaculous');
+$router->addRoute('GET',  '/apps/node',           'AppsController', 'node');
+$router->addRoute('GET',  '/apps/backuply',       'AppsController', 'backuply');
+$router->addRoute('POST', '/api/apps/wp-install', 'AppsController', 'apiWpInstall');
+$router->addRoute('POST', '/api/apps/wp-action',  'AppsController', 'apiWpAction');
+$router->addRoute('POST', '/api/apps/install',    'AppsController', 'apiAppInstall');
+$router->addRoute('POST', '/api/apps/node',       'AppsController', 'apiNodeCreate');
+$router->addRoute('POST', '/api/apps/node-action','AppsController', 'apiNodeAction');
+
+// Security
+$router->addRoute('GET',  '/security',            'SecurityController', 'index');
+$router->addRoute('GET',  '/security/firewall',   'SecurityController', 'firewall');
+$router->addRoute('GET',  '/security/fail2ban',   'SecurityController', 'fail2ban');
+$router->addRoute('GET',  '/security/ssh',        'SecurityController', 'ssh');
+$router->addRoute('GET',  '/security/ip-blocker', 'SecurityController', 'ipBlocker');
+$router->addRoute('POST', '/api/security/firewall','SecurityController', 'apiFirewall');
+$router->addRoute('POST', '/api/security/fail2ban','SecurityController', 'apiFail2ban');
+$router->addRoute('POST', '/api/security/ssh',    'SecurityController', 'apiSsh');
+$router->addRoute('POST', '/api/security/block-ip','SecurityController', 'apiBlockIp');
+
+// Server utilities
+$router->addRoute('GET',  '/server',              'ServerController', 'index');
+$router->addRoute('GET',  '/server/terminal',     'ServerController', 'terminal');
+$router->addRoute('GET',  '/server/login-logs',   'ServerController', 'loginLogs');
+$router->addRoute('GET',  '/server/bandwidth',    'ServerController', 'bandwidth');
+$router->addRoute('GET',  '/server/disk',         'ServerController', 'diskUsage');
+$router->addRoute('GET',  '/server/mime',         'ServerController', 'mimeTypes');
+$router->addRoute('GET',  '/server/error-pages',  'ServerController', 'errorPages');
+$router->addRoute('GET',  '/server/visitors',     'ServerController', 'visitors');
+$router->addRoute('GET',  '/server/git',          'ServerController', 'git');
+$router->addRoute('GET',  '/server/webdisk',      'ServerController', 'webDisk');
+$router->addRoute('GET',  '/server/imports',      'ServerController', 'imports');
+$router->addRoute('GET',  '/server/download-log', 'ServerController', 'downloadLog');
+$router->addRoute('POST', '/api/server/terminal', 'ServerController', 'apiTerminal');
+$router->addRoute('POST', '/api/server/error-page','ServerController', 'apiErrorPageSave');
+$router->addRoute('POST', '/api/server/mime',     'ServerController', 'apiMimeAdd');
+$router->addRoute('POST', '/api/server/git',      'ServerController', 'apiGitCreate');
+$router->addRoute('DELETE', '/api/server/git',    'ServerController', 'apiGitDelete');
+$router->addRoute('POST', '/api/server/webdisk',  'ServerController', 'apiWebdiskCreate');
+$router->addRoute('DELETE', '/api/server/webdisk','ServerController', 'apiWebdiskDelete');
+$router->addRoute('POST', '/api/server/import-upload', 'ServerController', 'apiImportUpload');
+$router->addRoute('POST', '/api/server/import-scan',   'ServerController', 'apiImportScan');
+$router->addRoute('POST', '/api/server/import-run',    'ServerController', 'apiImportRun');
+
+// Webmail
+$router->addRoute('GET', '/webmail', 'WebmailController', 'login');
+$router->addRoute('POST', '/webmail', 'WebmailController', 'login');
+$router->addRoute('GET', '/webmail/inbox', 'WebmailController', 'inbox');
+$router->addRoute('GET', '/webmail/read', 'WebmailController', 'read');
+$router->addRoute('GET', '/webmail/compose', 'WebmailController', 'compose');
+$router->addRoute('POST', '/webmail/compose', 'WebmailController', 'send');
+$router->addRoute('POST', '/webmail/delete', 'WebmailController', 'delete');
+$router->addRoute('GET', '/webmail/logout', 'WebmailController', 'logout');
+
+// ---- Panel authentication guard (webmail has its own login) ----
+$reqPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$basePath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+if ($basePath && $basePath !== '/' && strpos($reqPath, $basePath) === 0) {
+    $reqPath = substr($reqPath, strlen($basePath));
+}
+$reqPath = '/' . trim($reqPath, '/');
+
+$openPaths = ['/login', '/logout', '/webmail', '/webmail/inbox', '/webmail/read', '/webmail/compose', '/webmail/delete'];
+if (!in_array($reqPath, $openPaths, true) && empty($_SESSION['panel_user'])) {
+    header('Location: ' . $basePath . '/login');
+    exit;
+}
+
+// CSRF enforcement on state-changing requests
+if ($_SERVER['REQUEST_METHOD'] !== 'GET' && $_SERVER['REQUEST_METHOD'] !== 'HEAD') {
+    if (!in_array($reqPath, $openPaths, true) && !csrf_check()) {
+        http_response_code(403);
+        header('Content-Type: application/json');
+        echo json_encode(['success' => false, 'error' => 'Security token mismatch']);
+        exit;
+    }
+}
+
+$router->dispatch();
+?>

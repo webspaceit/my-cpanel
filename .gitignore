@@ -1,0 +1,27 @@
+# Secrets
+.env
+.env.local
+.env.*.local
+
+# Freebuff / tooling metadata
+.freebuff/
+.kilo/
+.cloud-attachments/
+
+# Runtime data & generated state
+data/
+runtime/*.log
+runtime/cache/
+backups/
+
+# Dependencies
+vendor/
+node_modules/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
