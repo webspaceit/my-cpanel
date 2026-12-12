@@ -1,10 +1,18 @@
+<?php
+    $viewerRole = $viewerRole ?? 'user';
+    $isAdminViewer = ($viewerRole === 'admin');
+?>
 <div class="page-head">
-    <h1>Panel Users</h1>
-    <button class="btn btn-success" onclick="openCreatePanelUser()">+ Create Panel User</button>
+    <h1><?php echo $isAdminViewer ? 'Panel Users' : 'My Customers'; ?></h1>
+    <button class="btn btn-success" onclick="openCreatePanelUser()">+ <?php echo $isAdminViewer ? 'Create Panel User' : 'Create Customer Login'; ?></button>
 </div>
 
 <p style="color:var(--muted);font-size:13px;margin-bottom:12px;">
-    These accounts can sign in to this control panel. All panel users currently share the same server-wide view.
+    <?php if ($isAdminViewer): ?>
+        These accounts can sign in to this control panel. Admins see every account. Resellers only see the customer logins they created.
+    <?php else: ?>
+        These are the customer logins you created. You can edit them, reset their password, or delete them. You cannot see accounts owned by other resellers or the admin.
+    <?php endif; ?>
 </p>
 
 <div class="panel">
@@ -17,6 +25,7 @@
                     <th>Full Name</th>
                     <th>Email</th>
                     <th>Role</th>
+                    <?php if ($isAdminViewer): ?><th>Owner</th><?php endif; ?>
                     <th>Last Login</th>
                     <th style="text-align:right;">Actions</th>
                 </tr>
@@ -29,6 +38,7 @@
                     <td><?php echo htmlspecialchars($u['full_name'] ?? ''); ?></td>
                     <td><?php echo htmlspecialchars($u['email'] ?? ''); ?></td>
                     <td><?php echo htmlspecialchars($u['role']); ?></td>
+                    <?php if ($isAdminViewer): ?><td><?php echo htmlspecialchars($u['owner_name'] ?? ($u['owner_id'] ? ('#' . $u['owner_id']) : '—')); ?></td><?php endif; ?>
                     <td><?php echo htmlspecialchars($u['last_login_at'] ?? 'never'); ?></td>
                     <td style="text-align:right; white-space:nowrap;">
                         <button class="btn btn-secondary btn-sm" onclick="editPanelUser(<?php echo (int)$u['id']; ?>, '<?php echo htmlspecialchars($u['username'], ENT_QUOTES); ?>', '<?php echo htmlspecialchars($u['full_name'] ?? '', ENT_QUOTES); ?>', '<?php echo htmlspecialchars($u['email'] ?? '', ENT_QUOTES); ?>', '<?php echo htmlspecialchars($u['role'], ENT_QUOTES); ?>')">Edit</button>
@@ -57,9 +67,12 @@
             <label style="margin-top:8px;">Email</label>
             <input type="email" id="epu-email" class="form-control">
             <label style="margin-top:8px;">Role</label>
-            <select id="epu-role" class="form-control">
+            <select id="epu-role" class="form-control" <?php echo $isAdminViewer ? '' : 'disabled'; ?>>
                 <option value="user">User</option>
+                <?php if ($isAdminViewer): ?>
+                <option value="reseller">Reseller</option>
                 <option value="admin">Admin</option>
+                <?php endif; ?>
             </select>
             <label style="margin-top:8px;">New Password (leave blank to keep)</label>
             <input type="password" id="epu-password" class="form-control">
@@ -74,7 +87,7 @@
 <!-- Create modal -->
 <div id="createPanelUserModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center;">
     <div class="panel" style="width:420px;max-width:90vw;">
-        <div class="panel-head"><strong>Create Panel User</strong></div>
+        <div class="panel-head"><strong><?php echo $isAdminViewer ? 'Create Panel User' : 'Create Customer Login'; ?></strong></div>
         <div class="panel-body">
             <label>Username</label>
             <input type="text" id="pu-username" class="form-control" required>
@@ -83,9 +96,12 @@
             <label style="margin-top:8px;">Email</label>
             <input type="email" id="pu-email" class="form-control">
             <label style="margin-top:8px;">Role</label>
-            <select id="pu-role" class="form-control">
+            <select id="pu-role" class="form-control" <?php echo $isAdminViewer ? '' : 'disabled'; ?>>
                 <option value="user">User</option>
+                <?php if ($isAdminViewer): ?>
+                <option value="reseller">Reseller</option>
                 <option value="admin">Admin</option>
+                <?php endif; ?>
             </select>
             <label style="margin-top:8px;">Password (8+ chars)</label>
             <input type="password" id="pu-password" class="form-control" required>

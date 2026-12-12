@@ -46,9 +46,9 @@
         <a class="side-link" href="<?php echo $base; ?>/users">
             <span class="side-icon">&#128100;</span> User Management
         </a>
-        <?php if (($_SESSION['panel_user']['role'] ?? '') === 'admin'): ?>
+        <?php if (in_array(($_SESSION['panel_user']['role'] ?? ''), ['admin', 'reseller'], true)): ?>
         <a class="side-link" href="<?php echo $base; ?>/panel-users">
-            <span class="side-icon">&#128101;</span> Panel Users
+            <span class="side-icon">&#128101;</span> <?php echo ($_SESSION['panel_user']['role'] ?? '') === 'admin' ? 'Panel Users' : 'My Customers'; ?>
         </a>
         <?php endif; ?>
         <a class="side-link" href="<?php echo $base; ?>/domains">
