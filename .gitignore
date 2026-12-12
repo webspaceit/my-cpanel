@@ -25,3 +25,7 @@ Thumbs.db
 *.swo
 .idea/
 .vscode/
+# Database dumps / archives
+*.sql
+*.sql.zip
+*.zip
