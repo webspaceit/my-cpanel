@@ -726,37 +726,65 @@ function fmChmod() {
 }
 
 /* ---- Upload (file input) ---- */
+function fmSize(bytes) {
+    if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
+    if (bytes >= 1024)    return Math.round(bytes / 1024) + ' KB';
+    return bytes + ' B';
+}
+
 function fmUpload(fileList) {
     if (!fileList || !fileList.length) return;
+    const input   = document.getElementById('upload-input');
     const bar     = document.getElementById('fm-upload-bar');
     const msg     = document.getElementById('fm-upload-msg');
     const fill    = document.getElementById('fm-upload-fill');
-    const total   = fileList.length;
-    let done = 0, failed = 0;
+    const files   = [...fileList];
+    const total   = files.length;
+    let done = 0, failed = 0, lastError = '';
     bar.style.display = 'block';
+
+    /* Reset the input so the same file can be picked again */
+    if (input) setTimeout(() => { input.value = ''; }, 0);
 
     function uploadNext(i) {
         if (i >= total) {
             fill.style.width = '100%';
-            msg.textContent = done + ' uploaded' + (failed ? ', ' + failed + ' failed' : '') + '.';
-            setTimeout(() => { bar.style.display = 'none'; fmReload(); }, 1000);
+            msg.textContent = done + ' uploaded' + (failed ? ', ' + failed + ' failed' + (lastError ? ' (' + lastError + ')' : '') : '') + '.';
+            setTimeout(() => { bar.style.display = 'none'; fmReload(); }, 1500);
             return;
         }
+        const file = files[i];
         const fd = new FormData();
-        fd.append('file', fileList[i]);
+        fd.append('file', file);
         fd.append('directory', fmCurrentDir);
-        msg.textContent = 'Uploading ' + (i+1) + '/' + total + ': ' + fileList[i].name;
         fill.style.width = Math.round((i / total) * 100) + '%';
+        msg.textContent = 'Uploading ' + (i+1) + '/' + total + ': ' + file.name + ' — 0%';
 
-        fetch(FM_BASE + '/files/upload', {
-            method: 'POST',
-            headers: CSRF_HDR,
-            body: fd
-        })
-        .then(r => r.json())
-        .then(d => { if (d.success) done++; else failed++; })
-        .catch(() => failed++)
-        .finally(() => uploadNext(i + 1));
+        /* XHR (not fetch) so upload progress is visible */
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', FM_BASE + '/files/upload');
+        if (CSRF_HDR['X-CSRF']) xhr.setRequestHeader('X-CSRF', CSRF_HDR['X-CSRF']);
+        xhr.upload.onprogress = function (e) {
+            if (!e.lengthComputable || !e.total) return;
+            const pct     = Math.round(e.loaded / e.total * 100);
+            const overall = Math.round((i + e.loaded / e.total) / total * 100);
+            fill.style.width = overall + '%';
+            msg.textContent = 'Uploading ' + (i+1) + '/' + total + ': ' + file.name +
+                              ' — ' + pct + '% (' + fmSize(e.loaded) + ' / ' + fmSize(e.total) + ')';
+        };
+        xhr.onload = function () {
+            let d = {};
+            try { d = JSON.parse(xhr.responseText); } catch (err) { d = {}; }
+            if (xhr.status >= 200 && xhr.status < 300 && d.success) done++;
+            else { failed++; lastError = d.error || ('HTTP ' + xhr.status); }
+            uploadNext(i + 1);
+        };
+        xhr.onerror = function () {
+            failed++;
+            lastError = 'Network error';
+            uploadNext(i + 1);
+        };
+        xhr.send(fd);
     }
     uploadNext(0);
 }

@@ -115,6 +115,13 @@ ok "PHP $PHP_VER"
 PHP_SOCK="$(ls -1 /run/php/php*-fpm.sock 2>/dev/null | head -1 || true)"
 [[ -n "$PHP_SOCK" ]] || PHP_SOCK="/run/php/php${PHP_VER}-fpm.sock"
 
+# Larger uploads for the File Manager (default 2M/8M is too small).
+PHP_INI="/etc/php/${PHP_VER}/fpm/php.ini"
+if [[ -f "$PHP_INI" ]]; then
+    sed -i 's/^upload_max_filesize = .*/upload_max_filesize = 512M/; s/^post_max_size = .*/post_max_size = 512M/; s/^max_execution_time = .*/max_execution_time = 300/' "$PHP_INI"
+    ok "PHP upload limit set to 512M"
+fi
+
 # -----------------------------------------------------------------------------
 # 2. Directories and system users
 # -----------------------------------------------------------------------------
