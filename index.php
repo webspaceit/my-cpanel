@@ -56,7 +56,7 @@ if (!defined('DATA_DIR')) {
     define('DATA_DIR', __DIR__ . '/data');
 }
 if (!defined('PANEL_ASSET_VER')) {
-    define('PANEL_ASSET_VER', '20260913b');
+    define('PANEL_ASSET_VER', '20261214a');
 }
 $GLOBALS['panelConfig'] = require __DIR__ . '/app/config/config.php';
 

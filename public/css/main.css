@@ -76,7 +76,12 @@ a {
     display: flex;
     gap: 4px;
     margin-left: 12px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
 }
+
+.topnav::-webkit-scrollbar { display: none; }
 
 .topnav a {
     color: var(--sidebar-fg);
@@ -453,7 +458,7 @@ input:focus, select:focus {
 
 /* Responsive
    ============================================================ */
-@media (max-width: 1260px) {
+@media (max-width: 1500px) {
     /* sidebar mirrors these links, so drop the nav to let the topbar fit */
     .topnav { display: none; }
 }
