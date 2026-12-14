@@ -62,6 +62,14 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
         </div>
     </div>
 
+    <!-- ================= SEARCH ================= -->
+    <div class="dash-search">
+        <span class="dash-search-ico">&#128269;</span>
+        <input type="search" id="dash-search" placeholder="Search tools and features" autocomplete="off" aria-label="Search tools and features">
+        <button type="button" id="dash-search-clear" class="dash-search-clear" aria-label="Clear search">&times;</button>
+    </div>
+    <p class="dash-search-empty" id="dash-search-empty" hidden>No tools match your search.</p>
+
     <!-- ================= STAT CARDS ================= -->
     <div class="dash-stats">
         <a class="stat" href="<?php echo $base; ?>/domains">
@@ -447,6 +455,48 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
     font-size: 12px; color: #7dd3fc; font-weight: 600;
 }
 
+/* ---------------- search ---------------- */
+.dash-search {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    margin-bottom: 20px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(16,24,40,.04);
+    transition: border-color .15s, box-shadow .15s;
+}
+.dash-search:focus-within { border-color: #7dd3fc; box-shadow: 0 0 0 3px rgba(14,165,233,.12); }
+.dash-search-ico { font-size: 15px; line-height: 1; color: #94a3b8; }
+.dash-search input {
+    flex: 1; min-width: 0;
+    border: none; outline: none;
+    background: transparent;
+    font: inherit; font-size: 14px;
+    color: var(--text);
+}
+.dash-search input::placeholder { color: #94a3b8; }
+.dash-search-clear {
+    display: none;
+    width: 26px; height: 26px; flex-shrink: 0;
+    border: none; border-radius: 50%;
+    background: #f1f5f9; color: #64748b;
+    font-size: 17px; line-height: 1; cursor: pointer;
+}
+.dash-search-clear:hover { background: #e2e8f0; color: #0f172a; }
+.dash-search.has-value .dash-search-clear { display: block; }
+.dash-search-empty {
+    margin: -8px 0 20px;
+    padding: 22px 18px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    background: #fff;
+    border: 1px dashed var(--border);
+    border-radius: 14px;
+}
+.dsh-hide { display: none !important; }
+
 /* ---------------- stat cards ---------------- */
 .dash-stats {
     display: grid;
@@ -632,9 +682,48 @@ function toggleSection(id) {
     if (arrow) arrow.style.transform = isOpen ? 'rotate(90deg)' : '';
 }
 function toggleWidget(id) { toggleSection(id); }
+
+/* ---------------- dashboard search ---------------- */
+function dshRunSearch() {
+    const box   = document.getElementById('dash-search');
+    const wrap  = box ? box.closest('.dash-search') : null;
+    const clear = document.getElementById('dash-search-clear');
+    const empty = document.getElementById('dash-search-empty');
+    if (!box) return;
+    const q = box.value.trim().toLowerCase();
+    if (wrap) wrap.classList.toggle('has-value', q !== '');
+    if (clear) clear.hidden = q === '';
+
+    let total = 0;
+    document.querySelectorAll('#dash-left .dsec').forEach(sec => {
+        let shown = 0;
+        sec.querySelectorAll('.dtile').forEach(tile => {
+            const label = tile.querySelector('.dtile-label');
+            const text  = (label ? label.textContent : tile.textContent) || '';
+            const hit   = q === '' || text.toLowerCase().indexOf(q) !== -1;
+            tile.classList.toggle('dsh-hide', !hit);
+            if (hit) shown++;
+        });
+        sec.classList.toggle('dsh-hide', shown === 0);
+        if (q !== '' && shown > 0) {
+            const body = sec.querySelector('.dsec-body');
+            if (body) { body.style.display = 'block'; body.dataset.open = 'true'; }
+        }
+        total += shown;
+    });
+    if (empty) empty.hidden = !(q !== '' && total === 0);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.dsec-body, .dw-body').forEach(el => {
         el.dataset.open = 'true';
+    });
+    const box   = document.getElementById('dash-search');
+    const clear = document.getElementById('dash-search-clear');
+    if (box) box.addEventListener('input', dshRunSearch);
+    if (clear) clear.addEventListener('click', () => {
+        if (box) { box.value = ''; box.focus(); }
+        dshRunSearch();
     });
 });
 </script>
