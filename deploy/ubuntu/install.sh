@@ -233,6 +233,13 @@ server {
     client_max_body_size 2048m;
     client_body_timeout 600s;
 
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 6;
+    gzip_min_length 256;
+    gzip_types text/plain text/css application/json application/javascript text/javascript text/xml application/xml application/xml+rss image/svg+xml;
+
     access_log /var/log/nginx/cpanel.access.log;
     error_log  /var/log/nginx/cpanel.error.log;
 
@@ -244,6 +251,10 @@ server {
         deny all;
     }
     location = /favicon.ico { access_log off; log_not_found off; }
+    location /public/ {
+        expires 30d;
+        access_log off;
+    }
     location / {
         try_files \$uri \$uri/ /index.php?\$query_string;
     }

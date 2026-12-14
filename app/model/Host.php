@@ -187,6 +187,24 @@ class Host {
     public static function capabilities($refresh = false) {
         if (self::$capabilities !== null && !$refresh) return self::$capabilities;
 
+        /* On a non-Linux host (the Windows dev box) none of the helper,
+           service or binary probes can succeed. Running them anyway costs
+           seconds, so report the empty set straight away. */
+        if (!self::isLinux()) {
+            self::$capabilities = [
+                'os'          => PHP_OS_FAMILY,
+                'linux'       => false,
+                'helper'      => false,
+                'webserver'   => 'none',
+                'php_sockets' => [],
+                'php_version' => PHP_VERSION,
+                'services'    => [],
+                'binaries'    => [],
+                'hostname'    => gethostname() ?: 'localhost',
+            ];
+            return self::$capabilities;
+        }
+
         $web = 'none';
         if (self::which('nginx')) $web = 'nginx';
         elseif (self::which('apache2ctl') || self::which('apachectl')) $web = 'apache';
