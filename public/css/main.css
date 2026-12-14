@@ -469,9 +469,22 @@ input:focus, select:focus {
 }
 
 @media (max-width: 860px) {
-    .sidebar { flex: 0 0 100%; min-height: auto; flex-direction: row; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .sidebar {
+        flex: 0 0 100%;
+        min-height: auto;
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding: 10px 12px;
+        scrollbar-width: none;
+    }
+    .sidebar::-webkit-scrollbar { display: none; }
     .sidebar-title { display: none; }
-    .sidebar-footer { margin-top: 0; }
+    .side-link { flex: 0 0 auto; white-space: nowrap; background: rgba(255,255,255,.06); }
+    .sidebar-footer { margin-top: 0; flex: 0 0 auto; }
+    .sidebar-footer .btn { white-space: nowrap; }
     .topnav { display: none; }
     .content { flex: 1 0 100%; padding: 16px; }
     .page-head { flex-wrap: wrap; gap: 10px; }
