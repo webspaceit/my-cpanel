@@ -740,53 +740,76 @@ function fmUpload(fileList) {
     const fill    = document.getElementById('fm-upload-fill');
     const files   = [...fileList];
     const total   = files.length;
-    let done = 0, failed = 0, lastError = '';
+    const PARALLEL = 3;                 /* one slow connection per file, so run 3 at once */
+    const bytes    = files.map(f => f.size);
+    const loaded   = new Array(total).fill(0);
+    let index = 0, done = 0, failed = 0, finished = 0, lastError = '';
     bar.style.display = 'block';
 
     /* Reset the input so the same file can be picked again */
     if (input) setTimeout(() => { input.value = ''; }, 0);
 
-    function uploadNext(i) {
-        if (i >= total) {
-            fill.style.width = '100%';
-            msg.textContent = done + ' uploaded' + (failed ? ', ' + failed + ' failed' + (lastError ? ' (' + lastError + ')' : '') : '') + '.';
-            setTimeout(() => { bar.style.display = 'none'; fmReload(); }, 1500);
-            return;
-        }
+    function totalSize() { return bytes.reduce((a, b) => a + b, 0); }
+    function redraw() {
+        const sent = loaded.reduce((a, b) => a + b, 0);
+        const sz   = totalSize();
+        if (!sz) return;
+        const pct  = Math.round(sent / sz * 100);
+        fill.style.width = pct + '%';
+        msg.textContent = 'Uploading ' + total + ' file' + (total > 1 ? 's' : '') +
+                          ': ' + pct + '% (' + fmSize(sent) + ' / ' + fmSize(sz) + ')';
+    }
+
+    function finish() {
+        fill.style.width = '100%';
+        msg.textContent = done + ' uploaded' + (failed ? ', ' + failed + ' failed' + (lastError ? ' (' + lastError + ')' : '') : '') + '.';
+        setTimeout(() => { bar.style.display = 'none'; fmReload(); }, 1500);
+    }
+
+    function sendOne(i) {
         const file = files[i];
         const fd = new FormData();
         fd.append('file', file);
         fd.append('directory', fmCurrentDir);
-        fill.style.width = Math.round((i / total) * 100) + '%';
-        msg.textContent = 'Uploading ' + (i+1) + '/' + total + ': ' + file.name + ' — 0%';
 
         /* XHR (not fetch) so upload progress is visible */
         const xhr = new XMLHttpRequest();
         xhr.open('POST', FM_BASE + '/files/upload');
         if (CSRF_HDR['X-CSRF']) xhr.setRequestHeader('X-CSRF', CSRF_HDR['X-CSRF']);
         xhr.upload.onprogress = function (e) {
-            if (!e.lengthComputable || !e.total) return;
-            const pct     = Math.round(e.loaded / e.total * 100);
-            const overall = Math.round((i + e.loaded / e.total) / total * 100);
-            fill.style.width = overall + '%';
-            msg.textContent = 'Uploading ' + (i+1) + '/' + total + ': ' + file.name +
-                              ' — ' + pct + '% (' + fmSize(e.loaded) + ' / ' + fmSize(e.total) + ')';
+            if (!e.lengthComputable) return;
+            loaded[i] = e.loaded;
+            if (total > 1) redraw();
+            else {
+                const pct = Math.round(e.loaded / e.total * 100);
+                fill.style.width = pct + '%';
+                msg.textContent = 'Uploading: ' + file.name + ' — ' + pct +
+                                  '% (' + fmSize(e.loaded) + ' / ' + fmSize(e.total) + ')';
+            }
         };
+        function next() {
+            finished++;
+            if (finished === total) { finish(); return; }
+            if (index < total) { sendOne(index++); }
+            redraw();
+        }
         xhr.onload = function () {
             let d = {};
             try { d = JSON.parse(xhr.responseText); } catch (err) { d = {}; }
-            if (xhr.status >= 200 && xhr.status < 300 && d.success) done++;
+            if (xhr.status >= 200 && xhr.status < 300 && d.success) { done++; loaded[i] = bytes[i]; }
             else { failed++; lastError = d.error || ('HTTP ' + xhr.status); }
-            uploadNext(i + 1);
+            next();
         };
         xhr.onerror = function () {
             failed++;
             lastError = 'Network error';
-            uploadNext(i + 1);
+            next();
         };
         xhr.send(fd);
     }
-    uploadNext(0);
+
+    redraw();
+    while (index < Math.min(PARALLEL, total)) sendOne(index++);
 }
 
 /* ---- Drag-and-drop upload ---- */
