@@ -115,3 +115,39 @@
         </div>
     </aside>
     <main class="content">
+        <?php
+        /* Breadcrumb: Home » Section » Page (the File Manager has its own bar) */
+        $crumbTitle = trim((string) ($pageTitle ?? '')) !== '' ? $pageTitle : 'Dashboard';
+        if (strcasecmp($crumbTitle, 'Home') === 0) $crumbTitle = 'Dashboard';
+        $crumbRole = $_SESSION['panel_user']['role'] ?? '';
+        $crumbSections = [
+            'users'       => ['Users', '/users'],
+            'panel_users' => [$crumbRole === 'admin' ? 'Panel Users' : 'My Customers', '/panel-users'],
+            'domains'     => ['Domains', '/domains'],
+            'databases'   => ['Databases', '/databases'],
+            'mail'        => ['Email', '/mail/accounts'],
+            'apps'        => ['Applications', '/apps'],
+            'security'    => ['Security', '/security'],
+            'server'      => ['Server', '/server'],
+            'ftp'         => ['FTP', '/ftp'],
+            'dns'         => ['DNS', '/dns'],
+            'ssl'         => ['SSL', '/ssl'],
+            'cron'        => ['Cron Jobs', '/cron'],
+            'backups'     => ['Backups', '/backups'],
+            'logs'        => ['Logs', '/logs'],
+            'status'      => ['System Status', '/status'],
+        ];
+        $crumbParent = ($activeNav !== '' && $activeNav !== 'home') ? ($crumbSections[$activeNav] ?? null) : null;
+        if ($crumbParent !== null && strcasecmp($crumbParent[0], $crumbTitle) === 0) $crumbParent = null;
+        ?>
+        <?php if ($activeNav !== 'files'): ?>
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="<?php echo $base; ?>/" class="crumb-home">&#8962; Home</a>
+            <?php if ($crumbParent !== null): ?>
+            <span class="crumb-sep">&#8250;</span>
+            <a href="<?php echo $base . htmlspecialchars($crumbParent[1]); ?>"><?php echo htmlspecialchars($crumbParent[0]); ?></a>
+            <?php endif; ?>
+            <span class="crumb-sep">&#8250;</span>
+            <span class="crumb-current" aria-current="page"><?php echo htmlspecialchars($crumbTitle); ?></span>
+        </nav>
+        <?php endif; ?>

@@ -164,6 +164,39 @@ a {
     min-width: 0;
 }
 
+/* Breadcrumb */
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--muted);
+}
+
+.breadcrumb a {
+    color: #0369a1;
+    text-decoration: none;
+}
+
+.breadcrumb a:hover {
+    text-decoration: underline;
+}
+
+.breadcrumb .crumb-sep {
+    color: #cbd5e1;
+    font-size: 13px;
+    line-height: 1;
+}
+
+.breadcrumb .crumb-current {
+    color: var(--text);
+    font-weight: 600;
+    word-break: break-word;
+}
+
 .page-head {
     display: flex;
     align-items: center;
@@ -329,6 +362,10 @@ input:focus, select:focus {
 
 .search-bar input { max-width: 360px; flex: 1 1 220px; }
 .search-bar span { white-space: nowrap; }
+
+@media (max-width: 520px) {
+    .breadcrumb { font-size: 12px; margin-bottom: 10px; }
+}
 
 /* File manager */
 .file-item {
