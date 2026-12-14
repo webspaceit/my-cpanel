@@ -16,6 +16,10 @@ if ($currentDir !== '.') {
 
 /* Parent dir */
 $parentDir = $currentDir === '.' ? null : (dirname($currentDir) === '.' ? '.' : dirname($currentDir));
+
+/* Label of the folder this login can see */
+$rootLabel = trim((string) ($rootPath ?? ''));
+if ($rootLabel === '') $rootLabel = 'root';
 ?>
 
 <!DOCTYPE html><!-- file manager standalone shell — overrides normal layout -->
@@ -84,7 +88,7 @@ $parentDir = $currentDir === '.' ? null : (dirname($currentDir) === '.' ? '.' : 
     <!-- Breadcrumbs -->
     <div id="fm-crumbs">
         <a href="javascript:void(0)" onclick="fmGoDir('.')" class="fm-crumb">
-            <span style="font-size:15px;">&#128193;</span> root
+            <span style="font-size:15px;">&#128193;</span> <?php echo htmlspecialchars($rootLabel); ?>
         </a>
         <?php foreach ($crumbs as $crumb): ?>
         <span class="fm-crumb-sep">›</span>
@@ -106,7 +110,7 @@ $parentDir = $currentDir === '.' ? null : (dirname($currentDir) === '.' ? '.' : 
             <div class="fm-tree-node fm-tree-root <?php echo $currentDir === '.' ? 'fm-tree-active' : ''; ?>"
                  onclick="fmGoDir('.')">
                 <span class="fm-tree-icon">&#128193;</span>
-                <span class="fm-tree-label">root</span>
+                <span class="fm-tree-label"><?php echo htmlspecialchars($rootLabel); ?></span>
             </div>
             <?php
             function renderTree(array $nodes, string $currentDir, int $depth = 0): void {

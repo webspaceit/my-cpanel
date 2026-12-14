@@ -2,10 +2,57 @@
 class FileManager {
     private $db;
     private $basePath;
+    private $appPath;
+    private $blockPanel = false;
 
-    public function __construct($db = null) {
+    public function __construct($db = null, $root = null) {
         $this->db       = $db ?: Database::getInstance();
-        $this->basePath = dirname(__DIR__, 2);
+        $this->appPath  = rtrim(str_replace('\\', '/', dirname(__DIR__, 2)), '/');
+        $this->basePath = $root !== null
+            ? rtrim(str_replace('\\', '/', (string) $root), '/')
+            : $this->rootForUser();
+        if ($this->basePath === '') $this->basePath = $this->appPath;
+        /* Never let a login browse the panel's own code and .env */
+        $this->blockPanel = strcasecmp($this->basePath, $this->appPath) !== 0;
+    }
+
+    /**
+     * Root folder for the logged-in panel user.
+     *   admin / reseller -> hosting folders (/var/www)
+     *   customer login   -> own site folder, else a private folder
+     *   no login (CLI)   -> the panel folder, so local tools keep working
+     */
+    private function rootForUser() {
+        $override = trim((string) getenv('FILES_ROOT'));
+        if ($override !== '') return rtrim(str_replace('\\', '/', $override), '/');
+
+        $user = $_SESSION['panel_user'] ?? null;
+        if (!is_array($user) || empty($user['username'])) {
+            return $this->appPath;
+        }
+
+        $role = $user['role'] ?? 'user';
+        if ($role === 'admin' || $role === 'reseller') {
+            $home = rtrim(str_replace('\\', '/', (string) (getenv('PANEL_HOME') ?: '/var/www')), '/');
+            if ($home !== '' && @is_dir($home)) return $home;
+            return $this->appPath;   // local Windows box
+        }
+
+        /* Customer: own site folder when it exists, else a private folder. */
+        $name = strtolower(preg_replace('/[^a-z0-9._-]+/i', '', (string) $user['username']));
+        if ($name !== '' && @is_dir('/var/www/' . $name)) return '/var/www/' . $name;
+
+        $private = $this->appPath . '/data/homes/' . ($name !== '' ? $name : 'user');
+        if (!@is_dir($private)) @mkdir($private, 0755, true);
+        return $private;
+    }
+
+    /** True when $full points at the panel folder or inside it. */
+    private function isBlocked($full) {
+        if (!$this->blockPanel) return false;
+        $p = rtrim(str_replace('\\', '/', (string) $full), '/');
+        return strcasecmp($p, $this->appPath) === 0
+            || stripos($p, $this->appPath . '/') === 0;
     }
 
     /* ============================================================
@@ -23,6 +70,7 @@ class FileManager {
         foreach ($entries as $entry) {
             if ($entry === '.' || $entry === '..') continue;
             $full = $path . DIRECTORY_SEPARATOR . $entry;
+            if ($this->isBlocked($full)) continue;
             $files[] = $this->stat($full);
         }
 
@@ -50,7 +98,7 @@ class FileManager {
         foreach ($entries as $e) {
             if ($e === '.' || $e === '..') continue;
             $full = $path . DIRECTORY_SEPARATOR . $e;
-            if (!is_dir($full)) continue;
+            if (!is_dir($full) || $this->isBlocked($full)) continue;
             $rel      = $this->relative($full);
             $children = $this->treeNodes($full, $depth - 1);
             $nodes[]  = ['name' => $e, 'path' => $rel, 'children' => $children];
@@ -266,6 +314,7 @@ class FileManager {
             RecursiveIteratorIterator::SELF_FIRST
         );
         foreach ($it as $f) {
+            if ($this->isBlocked($f->getPathname())) continue;
             if (stripos($f->getFilename(), $query) !== false) {
                 $results[] = $this->stat($f->getPathname());
                 if (count($results) >= $maxResults) break;
@@ -292,6 +341,7 @@ class FileManager {
                 $parts[] = $part;
             }
             $full = (DIRECTORY_SEPARATOR === '/' ? '/' : '') . implode(DIRECTORY_SEPARATOR, $parts);
+            if ($this->isBlocked($full)) return false;
             $realBase = realpath($this->basePath);
             if ($realBase !== false && (
                 strtolower($full) === strtolower($realBase) ||
@@ -299,6 +349,7 @@ class FileManager {
             )) return $full;
             return false;
         }
+        if ($this->isBlocked($real)) return false;
         $realBase = realpath($this->basePath);
         if ($realBase !== false && ($real === $realBase || stripos($real, $realBase . DIRECTORY_SEPARATOR) === 0))
             return $real;

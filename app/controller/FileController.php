@@ -20,6 +20,7 @@ class FileController extends Controller {
             'files'      => $files,
             'currentDir' => $dir,
             'tree'       => $tree,
+            'rootPath'   => $this->fm->basePath(),
         ]);
     }
 
