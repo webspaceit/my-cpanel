@@ -294,6 +294,8 @@ class FileManager {
         if (!$dir) return ['success' => false, 'error' => 'Invalid target directory'];
         if (!is_dir($dir) && !@mkdir($dir, 0755, true))
             return ['success' => false, 'error' => 'Cannot create target directory'];
+        if (!is_writable($dir))
+            return ['success' => false, 'error' => 'This folder is not writable by the panel user: ' . $this->relative($dir)];
         $safeName   = basename($fileName);
         $targetPath = $dir . DIRECTORY_SEPARATOR . $safeName;
         if (move_uploaded_file($tmpPath, $targetPath))

@@ -129,7 +129,8 @@ log "Creating panel directories and mail user"
 getent group vmail >/dev/null || groupadd -g 5000 vmail
 getent passwd vmail >/dev/null || useradd -g vmail -u 5000 -d /var/mail/vhosts -s /usr/sbin/nologin vmail
 
-install -d -m 755 /var/www /var/www/git /var/www/webdisk "$APP_DIR"
+install -d -m 755 -o www-data -g www-data /var/www
+install -d -m 755 /var/www/git /var/www/webdisk "$APP_DIR"
 install -d -m 775 -o www-data -g www-data /var/www/.wp-cli /var/www/.pm2 /var/www/.composer
 install -d -m 755 -o vmail -g vmail /var/mail/vhosts
 install -d -m 750 -o root -g www-data /etc/ssl/cpanel
