@@ -483,8 +483,8 @@ input:focus, select:focus {
     .sidebar::-webkit-scrollbar { display: none; }
     .sidebar-title { display: none; }
     .side-link { flex: 0 0 auto; white-space: nowrap; background: rgba(255,255,255,.06); }
-    .sidebar-footer { margin-top: 0; flex: 0 0 auto; }
-    .sidebar-footer .btn { white-space: nowrap; }
+    .sidebar-footer { margin-top: 0; padding-top: 0; flex: 0 0 auto; align-self: center; }
+    .sidebar-footer .btn { white-space: nowrap; padding: 7px 12px; }
     .topnav { display: none; }
     .content { flex: 1 0 100%; padding: 16px; }
     .page-head { flex-wrap: wrap; gap: 10px; }

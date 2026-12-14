@@ -614,7 +614,10 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
 @media (max-width: 520px) {
     .dash-hero { padding: 18px; border-radius: 14px; }
     .dash-hero h1 { font-size: 21px; }
-    .dtiles { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+    .dsec-body { padding: 14px 12px; }
+    .dtiles { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .dtile { padding: 12px 4px 10px; gap: 7px; }
+    .dtile-label { font-size: 11px; }
 }
 </style>
 
