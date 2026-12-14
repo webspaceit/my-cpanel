@@ -15,9 +15,14 @@
     <?php endif; ?>
 </p>
 
+<div class="search-bar">
+    <input type="text" id="panel-user-search" placeholder="Search by username, name or email..." autocomplete="off">
+    <span id="panel-user-count" style="color:var(--muted);font-size:13px;"></span>
+</div>
+
 <div class="panel">
     <div class="panel-body" style="padding:0;">
-        <table class="data">
+        <table class="data" id="panel-user-table">
             <thead>
                 <tr>
                     <th>ID</th>
@@ -177,6 +182,92 @@
         const j = await r.json();
         if (j.success) { location.reload(); }
         else { alert(j.error || 'Failed to delete user'); }
+    }
+
+    /* ---- live search (AJAX) ---- */
+    const puIsAdmin = <?php echo $isAdminViewer ? 'true' : 'false'; ?>;
+    const puSearchBox = document.getElementById('panel-user-search');
+    const puTableBody = document.getElementById('panel-user-list');
+    const puCountEl = document.getElementById('panel-user-count');
+    let puSearchTimer = null;
+
+    function puSetCount(n) {
+        puCountEl.textContent = n + (n === 1 ? ' user' : ' users');
+    }
+
+    function puButton(label, cls, handler) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn ' + cls;
+        b.textContent = label;
+        b.addEventListener('click', handler);
+        return b;
+    }
+
+    function puRenderRows(rows) {
+        puTableBody.innerHTML = '';
+        const cols = puIsAdmin ? 8 : 7;
+
+        if (!rows.length) {
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+            td.colSpan = cols;
+            td.style.cssText = 'text-align:center;color:var(--muted);padding:18px;';
+            td.textContent = 'No panel users match your search.';
+            tr.appendChild(td);
+            puTableBody.appendChild(tr);
+            puSetCount(0);
+            return;
+        }
+
+        rows.forEach(u => {
+            const tr = document.createElement('tr');
+            tr.dataset.id = u.id;
+            const cells = [u.id, u.username, u.full_name || '', u.email || '', u.role];
+            if (puIsAdmin) cells.push(u.owner_name || (u.owner_id ? '#' + u.owner_id : '\u2014'));
+            cells.push(u.last_login_at || 'never');
+            cells.forEach(v => {
+                const td = document.createElement('td');
+                td.textContent = v;
+                tr.appendChild(td);
+            });
+
+            const td = document.createElement('td');
+            td.style.cssText = 'text-align:right;white-space:nowrap;';
+            td.appendChild(puButton('Edit', 'btn-secondary btn-sm', () =>
+                editPanelUser(u.id, u.username, u.full_name || '', u.email || '', u.role)));
+            td.appendChild(document.createTextNode(' '));
+            td.appendChild(puButton('Reset Password', 'btn-secondary btn-sm', () =>
+                resetPanelUserPassword(u.id, u.username)));
+            if (u.role !== 'admin') {
+                td.appendChild(document.createTextNode(' '));
+                td.appendChild(puButton('Delete', 'btn-danger btn-sm', () => deletePanelUser(u.id)));
+            }
+            tr.appendChild(td);
+            puTableBody.appendChild(tr);
+        });
+        puSetCount(rows.length);
+    }
+
+    async function puRunSearch(q) {
+        try {
+            const r = await fetch(base() + '/api/panel-users?q=' + encodeURIComponent(q), {
+                headers: {'Accept': 'application/json'}
+            });
+            if (!r.ok) return;
+            const rows = await r.json();
+            puRenderRows(Array.isArray(rows) ? rows : []);
+        } catch (e) {
+            /* keep the current rows on a network error */
+        }
+    }
+
+    if (puSearchBox) {
+        puSearchBox.addEventListener('input', () => {
+            clearTimeout(puSearchTimer);
+            puSearchTimer = setTimeout(() => puRunSearch(puSearchBox.value.trim()), 220);
+        });
+        puSetCount(puTableBody.children.length);
     }
 
     async function resetPanelUserPassword(id, username) {

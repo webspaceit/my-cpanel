@@ -57,7 +57,17 @@ class PanelUserController extends Controller {
     public function apiList($params = []) {
         $this->requireStaff();
         header('Content-Type: application/json');
-        echo json_encode($this->isAdmin() ? $this->model->listAll() : $this->model->listAll((int)$this->currentUser()['id']));
+        $rows = $this->isAdmin() ? $this->model->listAll() : $this->model->listAll((int)$this->currentUser()['id']);
+
+        $q = strtolower(trim($_GET['q'] ?? ''));
+        if ($q !== '') {
+            $rows = array_values(array_filter($rows, function ($u) use ($q) {
+                $hay = strtolower(($u['username'] ?? '') . ' ' . ($u['full_name'] ?? '') . ' ' . ($u['email'] ?? '') . ' ' . ($u['role'] ?? ''));
+                return strpos($hay, $q) !== false;
+            }));
+        }
+
+        echo json_encode($rows);
     }
 
     public function apiCreate($params = []) {
