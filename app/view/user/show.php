@@ -12,7 +12,7 @@
             <tr><th>Created</th><td><?php echo htmlspecialchars($user['created_at']); ?></td></tr>
         </table>
         <div style="margin-top:18px; display:flex; gap:10px;">
-            <button class="btn btn-primary" onclick="openEditUserFromDetails(<?php echo $user['id']; ?>, <?php echo json_encode($user['name']); ?>, <?php echo json_encode($user['email']); ?>)">Edit</button>
+            <button class="btn btn-primary" onclick="openEditUserFromDetails(<?php echo (int) $user['id']; ?>, <?php echo e(json_encode($user['name'])); ?>, <?php echo e(json_encode($user['email'])); ?>)">Edit</button>
             <button class="btn btn-danger" onclick="deleteUserFromDetails(<?php echo $user['id']; ?>)">Delete</button>
         </div>
     </div>

@@ -39,7 +39,7 @@
                     <td><?php echo e($r['ttl']); ?></td>
                     <td><?php echo $r['priority'] !== null ? (int)$r['priority'] : '&mdash;'; ?></td>
                     <td style="text-align:right;white-space:nowrap;">
-                        <button class="btn btn-secondary btn-sm" onclick="openRecordModal(<?php echo json_encode($r); ?>)">Edit</button>
+                        <button class="btn btn-secondary btn-sm" onclick="openRecordModal(<?php echo e(json_encode($r)); ?>)">Edit</button>
                         <button class="btn btn-danger btn-sm" onclick="deleteRecord(<?php echo (int)$r['id']; ?>)">Delete</button>
                     </td>
                 </tr>
@@ -62,16 +62,20 @@ function openRecordModal(rec) {
             { id: 'rec-name', label: 'Name (use @ for root)', value: rec.name || '@' },
             { id: 'rec-value', label: 'Value (IP, hostname or text)', value: rec.value || '' },
             { id: 'rec-ttl', label: 'TTL (seconds)', type: 'number', value: rec.ttl || 3600 },
+            { id: 'rec-priority', label: 'Priority (MX / SRV only)', type: 'number', value: rec.priority != null ? rec.priority : 10 },
         ],
         submit: 'Save Record',
         onSave: () => {
+            const recType = document.getElementById('rec-type').value;
             const payload = {
                 zone_id: ZONE_ID,
-                type: document.getElementById('rec-type').value,
+                type: recType,
                 name: document.getElementById('rec-name').value,
                 value: document.getElementById('rec-value').value,
                 ttl: document.getElementById('rec-ttl').value,
-                priority: document.getElementById('rec-type').value === 'MX' ? 10 : null
+                priority: (recType === 'MX' || recType === 'SRV')
+                    ? Number(document.getElementById('rec-priority').value || 10)
+                    : null
             };
             return rec.id
                 ? apiRequest('/dns/records/' + rec.id, 'PUT', payload)
