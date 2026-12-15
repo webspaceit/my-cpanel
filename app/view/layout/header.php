@@ -37,7 +37,7 @@
         </nav>
         <div class="topbar-right">
             <span class="chip">PHP <?php echo phpversion(); ?></span>
-            <span class="chip">&#128100; <?php echo htmlspecialchars($_SESSION['panel_user']['full_name'] ?? $_SESSION['panel_user']['username'] ?? 'user'); ?></span>
+            <span class="chip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><?php echo htmlspecialchars($_SESSION['panel_user']['full_name'] ?? $_SESSION['panel_user']['username'] ?? 'user'); ?></span>
             <button class="btn btn-secondary btn-sm" onclick="openChangePassword()">Change Password</button>
             <a class="btn btn-danger btn-sm" href="<?php echo $base; ?>/logout">Logout</a>
         </div>
