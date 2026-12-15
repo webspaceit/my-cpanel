@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf" content="<?php echo csrf_token(); ?>">
     <title><?php echo htmlspecialchars($pageTitle); ?> | Web Control Panel</title>
+    <link rel="icon" type="image/svg+xml" href="<?php echo $base; ?>/public/favicon.svg?v=<?php echo PANEL_ASSET_VER; ?>">
+    <link rel="icon" type="image/png" sizes="32x32" href="<?php echo $base; ?>/public/favicon.png?v=<?php echo PANEL_ASSET_VER; ?>">
+    <link rel="shortcut icon" href="<?php echo $base; ?>/public/favicon.ico?v=<?php echo PANEL_ASSET_VER; ?>">
     <link rel="stylesheet" href="<?php echo $base; ?>/public/css/main.css?v=<?php echo PANEL_ASSET_VER; ?>">
     <script>try { if (localStorage.getItem('panelSideCollapsed') === '1') document.documentElement.classList.add('side-collapsed'); } catch (e) {}</script>
 </head>
