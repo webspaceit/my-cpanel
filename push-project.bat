@@ -6,8 +6,8 @@ rem ============================================================
 rem  Web Control Panel - Push to GitHub + Deploy to VPS
 rem
 rem  GitHub : https://github.com/webspaceit/my-cpanel (branch: main)
-rem  Live   : http://204.12.233.110/
-rem  Server : root@204.12.233.110:/var/www/cpanel
+rem  Live   : http://cpanel.bkabd.com/
+rem  Server : root@cpanel.bkabd.com:/var/www/cpanel
 rem
 rem  How deployment works:
 rem    This script commits your changes and pushes them to GitHub.
@@ -35,9 +35,9 @@ rem ---------- edit these if needed ----------
 set "APP_NAME=Control Panel"
 set "GH_REMOTE=origin"
 set "GH_BRANCH=main"
-set "LIVE_URL=http://204.12.233.110/"
+set "LIVE_URL=http://cpanel.bkabd.com/"
 set "SRV_USER=root"
-set "SRV_HOST=204.12.233.110"
+set "SRV_HOST=cpanel.bkabd.com"
 set "SRV_PATH=/var/www/cpanel"
 set "SSH_KEY=%USERPROFILE%\.ssh\id_ed25519_cpanel"
 
