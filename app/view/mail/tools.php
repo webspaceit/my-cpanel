@@ -401,10 +401,10 @@ info@example.com,Welcome2026,250</pre></div>
 <?php endif; ?>
 
 <script>
-function postJson(url, method, payload) {
+async function postJson(url, method, payload) {
     return apiRequest(url, method, payload);
 }
-function saveSpam(btn) {
+async function saveSpam(btn) {
     btn.disabled = true;
     postJson('/mail/spam', 'POST', {
         enabled: document.getElementById('spam-enabled').checked,
@@ -414,28 +414,28 @@ function saveSpam(btn) {
         blacklist: document.getElementById('spam-black').value
     }).then(r => toast(r.message || 'Saved')).catch(e => toast(e.message, 'err')).finally(() => btn.disabled = false);
 }
-function addRoute(btn) {
+async function addRoute(btn) {
     btn.disabled = true;
     postJson('/mail/router', 'POST', {domain: document.getElementById('route-domain').value, destination: document.getElementById('route-dest').value})
         .then(r => { toast(r.message || 'Route added'); setTimeout(() => location.reload(), 500); })
         .catch(e => toast(e.message, 'err')).finally(() => btn.disabled = false);
 }
-function removeRoute(domain, btn) {
-    if (!confirm('Remove route for ' + domain + '?')) return;
+async function removeRoute(domain, btn) {
+    if (!(await confirmDialog('Remove route for ' + domain + '?'))) return;
     postJson('/mail/router', 'DELETE', {domain}).then(() => { toast('Route removed'); btn.closest('tr').remove(); }).catch(e => toast(e.message, 'err'));
 }
-function queueAction(action, id, btn) {
+async function queueAction(action, id, btn) {
     if (btn) btn.disabled = true;
     postJson('/mail/queue', 'POST', {action: action, id: id || ''})
         .then(r => { toast(r.message || 'Done'); setTimeout(() => location.reload(), 600); })
         .catch(e => { toast(e.message, 'err'); if (btn) btn.disabled = false; });
 }
-function enableDkim(domain, btn) {
+async function enableDkim(domain, btn) {
     btn.disabled = true;
     postJson('/mail/dkim', 'POST', {domain}).then(r => { toast(r.message || 'DKIM enabled'); setTimeout(() => location.reload(), 700); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
 }
-function saveRelay(btn) {
+async function saveRelay(btn) {
     btn.disabled = true;
     postJson('/mail/relay', 'POST', {
         enabled: document.getElementById('relay-enabled').checked,
@@ -445,7 +445,7 @@ function saveRelay(btn) {
         pass: document.getElementById('relay-pass').value
     }).then(r => toast(r.message || 'Relay saved')).catch(e => toast(e.message, 'err')).finally(() => btn.disabled = false);
 }
-function saveBox(btn) {
+async function saveBox(btn) {
     btn.disabled = true;
     const boxes = Array.from(document.getElementById('box-mailboxes').selectedOptions).map(o => o.value);
     postJson('/mail/boxtrapper', 'POST', {
@@ -455,7 +455,7 @@ function saveBox(btn) {
         blacklist: document.getElementById('box-black').value
     }).then(r => toast(r.message || 'Saved')).catch(e => toast(e.message, 'err')).finally(() => btn.disabled = false);
 }
-function addSplit(btn) {
+async function addSplit(btn) {
     btn.disabled = true;
     postJson('/mail/split', 'POST', {
         domain: document.getElementById('split-domain').value,
@@ -464,8 +464,8 @@ function addSplit(btn) {
     }).then(r => { toast(r.message || 'Saved'); setTimeout(() => location.reload(), 500); })
       .catch(e => toast(e.message, 'err')).finally(() => btn.disabled = false);
 }
-function removeSplit(domain, btn) {
-    if (!confirm('Remove split delivery for ' + domain + '?')) return;
+async function removeSplit(domain, btn) {
+    if (!(await confirmDialog('Remove split delivery for ' + domain + '?'))) return;
     postJson('/mail/split', 'DELETE', {domain}).then(() => { toast('Removed'); btn.closest('tr').remove(); }).catch(e => toast(e.message, 'err'));
 }
 function importAddresses(e) {

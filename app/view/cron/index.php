@@ -106,7 +106,7 @@
 </div>
 
 <script>
-function openJobModal(job) {
+async function openJobModal(job) {
     job = job || {};
     openModal({
         title: job.id ? 'Edit Cron Job' : 'Add Cron Job',
@@ -138,7 +138,7 @@ function openJobModal(job) {
     });
 }
 
-function runJob(id, btn) {
+async function runJob(id, btn) {
     const orig = btn.textContent;
     btn.disabled = true; btn.textContent = 'Running…';
     apiRequest('/cron/' + id + '/run', 'POST', {})
@@ -154,8 +154,8 @@ function runJob(id, btn) {
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; btn.textContent = orig; });
 }
 
-function deleteJob(id, btn) {
-    if (!confirm('Delete this cron job?')) return;
+async function deleteJob(id, btn) {
+    if (!(await confirmDialog('Delete this cron job?'))) return;
     btn.disabled = true;
     apiRequest('/cron/' + id, 'DELETE', {})
         .then(() => { toast('Job deleted'); btn.closest('tr').remove(); })

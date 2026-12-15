@@ -196,7 +196,7 @@
 <?php endif; ?>
 
 <script>
-function wpInstall(btn) {
+async function wpInstall(btn) {
     btn.disabled = true;
     document.getElementById('wp-result').innerHTML = '<div class="alert info">Downloading WordPress and creating the database… this can take a minute.</div>';
     apiRequest('/apps/wp-install', 'POST', {
@@ -213,15 +213,15 @@ function wpInstall(btn) {
         document.getElementById('wp-result').innerHTML = '<div class="alert err">' + e.message + '</div>';
     }).finally(() => btn.disabled = false);
 }
-function wpAction(btn, action) {
+async function wpAction(btn, action) {
     const path = btn.closest('tr').dataset.path;
-    if (!confirm('Run “' + action + '” on this WordPress site?')) return;
+    if (!(await confirmDialog('Run “' + action + '” on this WordPress site?'))) return;
     btn.disabled = true;
     apiRequest('/apps/wp-action', 'POST', {path: path, action: action})
         .then(r => { toast(r.message || 'Done'); setTimeout(() => location.reload(), 900); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
 }
-function installApp(btn) {
+async function installApp(btn) {
     btn.disabled = true;
     document.getElementById('app-result').innerHTML = '<div class="alert info">Installing…</div>';
     apiRequest('/apps/install', 'POST', {type: document.getElementById('app-type').value, domain: document.getElementById('app-domain').value})
@@ -229,7 +229,7 @@ function installApp(btn) {
         .catch(e => { document.getElementById('app-result').innerHTML = '<div class="alert err">' + e.message + '</div>'; })
         .finally(() => btn.disabled = false);
 }
-function nodeCreate(btn) {
+async function nodeCreate(btn) {
     btn.disabled = true;
     apiRequest('/apps/node', 'POST', {
         name: document.getElementById('node-name').value,
@@ -239,8 +239,8 @@ function nodeCreate(btn) {
     }).then(r => { toast(r.message || 'Created'); setTimeout(() => location.reload(), 800); })
       .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
 }
-function nodeAction(name, action, btn) {
-    if (action === 'delete' && !confirm('Stop and remove Node application ' + name + '?')) return;
+async function nodeAction(name, action, btn) {
+    if (action === 'delete' && !(await confirmDialog('Stop and remove Node application ' + name + '?'))) return;
     btn.disabled = true;
     apiRequest('/apps/node-action', 'POST', {name: name, action: action})
         .then(r => {

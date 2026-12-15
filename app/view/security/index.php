@@ -215,35 +215,35 @@ $totalChecks = count($checks);
 <?php endif; ?>
 
 <script>
-function fwAction(action, btn) {
-    if (action === 'disable' && !confirm('Disable the firewall? The server will be exposed.')) return;
+async function fwAction(action, btn) {
+    if (action === 'disable' && !(await confirmDialog('Disable the firewall? The server will be exposed.'))) return;
     btn.disabled = true;
     apiRequest('/security/firewall', 'POST', {action: action})
         .then(r => { toast(r.message || 'Done'); setTimeout(() => location.reload(), 600); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
 }
-function fwAdd(btn) {
+async function fwAdd(btn) {
     btn.disabled = true;
     apiRequest('/security/firewall', 'POST', {action: document.getElementById('fw-action').value, target: document.getElementById('fw-target').value})
         .then(r => { toast(r.message || 'Rule added'); setTimeout(() => location.reload(), 600); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
 }
-function fwDelete(number, btn) {
-    if (!confirm('Delete firewall rule #' + number + '?')) return;
+async function fwDelete(number, btn) {
+    if (!(await confirmDialog('Delete firewall rule #' + number + '?'))) return;
     btn.disabled = true;
     apiRequest('/security/firewall', 'POST', {action: 'delete', number: number})
         .then(r => { toast(r.message || 'Deleted'); setTimeout(() => location.reload(), 500); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
 }
-function unban(jail, ip, btn) {
+async function unban(jail, ip, btn) {
     btn.disabled = true;
     apiRequest('/security/fail2ban', 'POST', {action: 'unban', jail: jail, ip: ip})
         .then(r => { toast(r.message || 'Unbanned'); setTimeout(() => location.reload(), 500); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
 }
-function blockIp(ip, btn) {
+async function blockIp(ip, btn) {
     if (!ip) { toast('Enter an IP address', 'err'); return; }
-    if (!confirm('Block ' + ip + ' at the firewall?')) return;
+    if (!(await confirmDialog('Block ' + ip + ' at the firewall?'))) return;
     if (btn) btn.disabled = true;
     apiRequest('/security/block-ip', 'POST', {ip: ip})
         .then(r => { toast(r.message || 'Blocked'); setTimeout(() => location.reload(), 600); })

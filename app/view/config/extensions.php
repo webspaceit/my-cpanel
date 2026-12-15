@@ -95,7 +95,7 @@
 </style>
 
 <script>
-function filterExt(q) {
+async function filterExt(q) {
     q = q.toLowerCase();
     let shown = 0;
     document.querySelectorAll('.ext-chip').forEach(el => {
@@ -106,8 +106,8 @@ function filterExt(q) {
     document.getElementById('ext-none').style.display = shown ? 'none' : 'block';
 }
 
-function toggleExt(ext, enable, btn) {
-    if (!confirm((enable ? 'Enable ' : 'Disable ') + ext + '? PHP-FPM will reload.')) return;
+async function toggleExt(ext, enable, btn) {
+    if (!(await confirmDialog((enable ? 'Enable ' : 'Disable ') + ext + '? PHP-FPM will reload.'))) return;
     btn.disabled = true;
     apiRequest('/config/php-extension', 'POST', {ext: ext, action: enable ? 'enable' : 'disable'})
         .then(r => { toast(r.message || 'Done'); setTimeout(() => location.reload(), 700); })

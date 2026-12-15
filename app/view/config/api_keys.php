@@ -56,7 +56,7 @@
 </div>
 
 <script>
-function openCreateKey() {
+async function openCreateKey() {
     openModal({
         title: '&#128273; Generate New API Key',
         fields: [
@@ -74,14 +74,14 @@ function openCreateKey() {
     });
 }
 
-function copyKey(key) {
+async function copyKey(key) {
     navigator.clipboard.writeText(key).then(() => toast('API key copied to clipboard'));
 }
 
-function deleteKey(btn) {
+async function deleteKey(btn) {
     const tr = btn.closest('tr');
     const id = tr.dataset.id;
-    if (!confirm('Revoke this API key? Apps using it will lose access immediately.')) return;
+    if (!(await confirmDialog('Revoke this API key? Apps using it will lose access immediately.'))) return;
     fetch(window.BASE_URL + '/api/config/api-keys/' + encodeURIComponent(id), {
         method: 'DELETE',
         headers: { 'X-CSRF': (document.querySelector('meta[name="csrf"]') || {}).content || '' }

@@ -830,14 +830,14 @@ function toggleMailClientSettings() {
     arrow.textContent   = open ? '&#8963;' : '&#8964;';
 }
 
-function toggleQuotaInput() {
+async function toggleQuotaInput() {
     const isUnlimited = document.getElementById('quota-unlimited').checked;
     document.getElementById('box-quota').disabled = isUnlimited;
     document.getElementById('box-quota').style.opacity = isUnlimited ? '0.4' : '1';
 }
 
 /* ---- Password helpers ---- */
-function togglePassVis(inputId, btn) {
+async function togglePassVis(inputId, btn) {
     const input = document.getElementById(inputId);
     if (!input) return;
     const isText = input.type === 'text';
@@ -845,7 +845,7 @@ function togglePassVis(inputId, btn) {
     btn.style.color = isText ? 'var(--muted)' : '#3b5648';
 }
 
-function generatePassword(inputId, barId) {
+async function generatePassword(inputId, barId) {
     const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789!@#$%^&*';
     let pwd = '';
     const arr = new Uint8Array(16);
@@ -859,7 +859,7 @@ function generatePassword(inputId, barId) {
     if (pass2 && inputId === 'box-pass') pass2.value = pwd;
 }
 
-function updateStrengthBar(val, barId) {
+async function updateStrengthBar(val, barId) {
     const bar = document.getElementById(barId);
     if (!bar) return;
     let score = 0;
@@ -874,7 +874,7 @@ function updateStrengthBar(val, barId) {
     bar.style.background = color;
 }
 
-function openChangePassword(btn) {
+async function openChangePassword(btn) {
     const tr = btn.closest('tr');
     openModal({
         title: 'Change Password — ' + tr.dataset.address,
@@ -887,7 +887,7 @@ function openChangePassword(btn) {
     });
 }
 
-function openChangeQuota(btn) {
+async function openChangeQuota(btn) {
     const tr = btn.closest('tr');
     openModal({
         title: 'Change Quota — ' + tr.dataset.address,
@@ -900,16 +900,16 @@ function openChangeQuota(btn) {
     });
 }
 
-function deleteMailbox(btn) {
+async function deleteMailbox(btn) {
     const tr = btn.closest('tr');
-    if (!confirm('Delete mailbox ' + tr.dataset.address + '? This permanently removes all mail.')) return;
+    if (!(await confirmDialog('Delete mailbox ' + tr.dataset.address + '? This permanently removes all mail.'))) return;
     apiRequest('/mailboxes/' + tr.dataset.id, 'DELETE')
         .then(() => { toast('Mailbox deleted'); tr.remove(); })
         .catch(e => toast(e.message, 'err'));
 }
 
 /* ---- MX Entries ---- */
-function openAddMx() {
+async function openAddMx() {
     openModal({
         title: 'Add MX Entry',
         fields: [
@@ -926,16 +926,16 @@ function openAddMx() {
     });
 }
 
-function deleteMx(btn) {
+async function deleteMx(btn) {
     const tr = btn.closest('tr');
-    if (!confirm('Delete this MX entry?')) return;
+    if (!(await confirmDialog('Delete this MX entry?'))) return;
     apiRequest('/mx-entries/' + tr.dataset.id, 'DELETE')
         .then(() => { toast('MX entry deleted'); tr.remove(); })
         .catch(e => toast(e.message, 'err'));
 }
 
 /* ---- Forwarders ---- */
-function openAddForwarder() {
+async function openAddForwarder() {
     openModal({
         title: 'Add Email Forwarder',
         fields: [
@@ -952,16 +952,16 @@ function openAddForwarder() {
     });
 }
 
-function deleteForwarder(btn) {
+async function deleteForwarder(btn) {
     const tr = btn.closest('tr');
-    if (!confirm('Delete this forwarder?')) return;
+    if (!(await confirmDialog('Delete this forwarder?'))) return;
     apiRequest('/aliases/' + tr.dataset.id, 'DELETE')
         .then(() => { toast('Forwarder deleted'); tr.remove(); })
         .catch(e => toast(e.message, 'err'));
 }
 
 /* ---- Autoresponders ---- */
-function openAddAutoresponder() {
+async function openAddAutoresponder() {
     openModal({
         title: 'Add Autoresponder',
         fields: [
@@ -980,7 +980,7 @@ function openAddAutoresponder() {
     });
 }
 
-function openEditAutoresponder(btn, local, domain, subject) {
+async function openEditAutoresponder(btn, local, domain, subject) {
     const body = btn.closest('tr').dataset.body || '';
     openModal({
         title: 'Edit Autoresponder — ' + local + '@' + domain,
@@ -998,16 +998,16 @@ function openEditAutoresponder(btn, local, domain, subject) {
     });
 }
 
-function deleteAutoresponder(btn) {
+async function deleteAutoresponder(btn) {
     const tr = btn.closest('tr');
-    if (!confirm('Delete this autoresponder?')) return;
+    if (!(await confirmDialog('Delete this autoresponder?'))) return;
     apiRequest('/autoresponders/' + tr.dataset.id, 'DELETE')
         .then(() => { toast('Autoresponder deleted'); tr.remove(); })
         .catch(e => toast(e.message, 'err'));
 }
 
 /* ---- Default Address ---- */
-function openSetDefaultAddress() {
+async function openSetDefaultAddress() {
     openModal({
         title: 'Set Default Address',
         fields: [
@@ -1028,16 +1028,16 @@ function openSetDefaultAddress() {
     });
 }
 
-function deleteDefaultAddress(btn) {
+async function deleteDefaultAddress(btn) {
     const tr = btn.closest('tr');
-    if (!confirm('Remove this default address rule?')) return;
+    if (!(await confirmDialog('Remove this default address rule?'))) return;
     apiRequest('/default-address/' + tr.dataset.id, 'DELETE')
         .then(() => { toast('Default address removed'); tr.remove(); })
         .catch(e => toast(e.message, 'err'));
 }
 
 /* ---- Email Filters ---- */
-function openAddFilter() {
+async function openAddFilter() {
     /* Build mailbox options from the accounts table */
     const opts = Array.from(document.querySelectorAll('#sec-accounts tbody tr'))
         .map(tr => ({ value: tr.dataset.id, label: tr.dataset.address }));
@@ -1060,16 +1060,16 @@ function openAddFilter() {
     });
 }
 
-function deleteFilter(btn) {
+async function deleteFilter(btn) {
     const tr = btn.closest('tr');
-    if (!confirm('Delete this filter?')) return;
+    if (!(await confirmDialog('Delete this filter?'))) return;
     apiRequest('/mail-filters/' + tr.dataset.id, 'DELETE')
         .then(() => { toast('Filter deleted'); tr.remove(); })
         .catch(e => toast(e.message, 'err'));
 }
 
 /* ---- Mailing Lists ---- */
-function openCreateList() {
+async function openCreateList() {
     openModal({
         title: 'Create Mailing List',
         fields: [
@@ -1088,7 +1088,7 @@ function openCreateList() {
     });
 }
 
-function openManageList(btn, currentMembers) {
+async function openManageList(btn, currentMembers) {
     const tr  = btn.closest('tr');
     const id  = tr.dataset.id;
     openModal({
@@ -1101,9 +1101,9 @@ function openManageList(btn, currentMembers) {
     });
 }
 
-function deleteList(btn) {
+async function deleteList(btn) {
     const tr = btn.closest('tr');
-    if (!confirm('Delete this mailing list?')) return;
+    if (!(await confirmDialog('Delete this mailing list?'))) return;
     apiRequest('/mailing-lists/' + tr.dataset.id, 'DELETE')
         .then(() => { toast('Mailing list deleted'); tr.remove(); })
         .catch(e => toast(e.message, 'err'));

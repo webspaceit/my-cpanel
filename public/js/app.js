@@ -102,13 +102,13 @@ function openModal(opts) {
     if (first) first.focus();
 }
 
-function closeModal() {
+async function closeModal() {
     const overlay = document.getElementById('modal-overlay');
     if (overlay) overlay.classList.add('hidden');
     modalOnSave = null;
 }
 
-function genericSubmit(e) {
+async function genericSubmit(e) {
     e.preventDefault();
     if (!modalOnSave) return false;
     return Promise.resolve()
@@ -123,7 +123,7 @@ function genericSubmit(e) {
 }
 
 /* ---------- User Management ---------- */
-function openCreateUser() {
+async function openCreateUser() {
     openModal({
         title: 'New User',
         fields: [
@@ -138,7 +138,7 @@ function openCreateUser() {
     });
 }
 
-function openEditUser(btn) {
+async function openEditUser(btn) {
     const tr = btn.closest('tr');
     openModal({
         title: 'Edit User',
@@ -154,7 +154,7 @@ function openEditUser(btn) {
     });
 }
 
-function openEditUserFromDetails(id, name, email) {
+async function openEditUserFromDetails(id, name, email) {
     openModal({
         title: 'Edit User',
         fields: [
@@ -169,17 +169,17 @@ function openEditUserFromDetails(id, name, email) {
     });
 }
 
-function deleteUser(btn) {
+async function deleteUser(btn) {
     const tr = btn.closest('tr');
     const id = tr.dataset.id;
-    if (!confirm(`Delete user #${id} (${tr.dataset.name})?`)) return;
+    if (!(await confirmDialog(`Delete user #${id} (${tr.dataset.name})?`))) return;
     apiRequest('/users/' + encodeURIComponent(id), 'DELETE')
         .then(() => { toast('User deleted'); tr.remove(); })
         .catch(err => toast(err.message, 'err'));
 }
 
-function deleteUserFromDetails(id) {
-    if (!confirm(`Delete user #${id}?`)) return;
+async function deleteUserFromDetails(id) {
+    if (!(await confirmDialog(`Delete user #${id}?`))) return;
     apiRequest('/users/' + encodeURIComponent(id), 'DELETE')
         .then(() => { toast('User deleted'); setTimeout(() => (location.href = BASE_PATH + '/users'), 400); })
         .catch(err => toast(err.message, 'err'));
@@ -210,8 +210,8 @@ if (uploadForm) {
     });
 }
 
-function deleteFileItem(path) {
-    if (!confirm(`Delete "${path}"?`)) return;
+async function deleteFileItem(path) {
+    if (!(await confirmDialog(`Delete "${path}"?`))) return;
     const fd = new FormData();
     fd.append('path', path);
     fetch(BASE_PATH + '/files/delete', { method: 'POST', headers: csrfHeaders(), body: fd })
@@ -276,3 +276,32 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     sync();
 })();
+/* ---------- Aviro confirmation modal (replaces native (await confirmDialog())) ---------- */
+let _confirmResolve = null;
+async function confirmDialog(message) {
+    return new Promise(resolve => {
+        const overlay = document.getElementById('confirm-overlay');
+        const msg = document.getElementById('confirm-msg');
+        const ok = document.getElementById('confirm-ok');
+        const cancel = document.getElementById('confirm-cancel');
+        if (!overlay || !msg || !ok || !cancel) { resolve(window.confirm(message)); return; }
+        msg.textContent = message;
+        overlay.classList.remove('hidden');
+        const cleanup = (val) => {
+            overlay.classList.add('hidden');
+            ok.removeEventListener('click', onOk);
+            cancel.removeEventListener('click', onCancel);
+            document.removeEventListener('keydown', onKey);
+            _confirmResolve = null;
+            resolve(val);
+        };
+        const onOk = () => cleanup(true);
+        const onCancel = () => cleanup(false);
+        const onKey = (e) => { if (e.key === 'Escape') cleanup(false); if (e.key === 'Enter') cleanup(true); };
+        ok.addEventListener('click', onOk);
+        cancel.addEventListener('click', onCancel);
+        document.addEventListener('keydown', onKey);
+        ok.focus();
+        _confirmResolve = resolve;
+    });
+}

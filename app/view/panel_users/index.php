@@ -119,13 +119,13 @@
 </div>
 
 <script>
-    function csrfToken() { return document.querySelector('meta[name="csrf"]').content; }
-    function base() { return document.body.dataset.base || ''; }
+    async function csrfToken() {
+    async function base() {
 
-    function openCreatePanelUser() { document.getElementById('createPanelUserModal').style.display = 'flex'; }
-    function closeCreatePanelUser() { document.getElementById('createPanelUserModal').style.display = 'none'; }
+    async function openCreatePanelUser() {
+    async function closeCreatePanelUser() {
 
-    function editPanelUser(id, username, fullName, email, role) {
+    async function editPanelUser(id, username, fullName, email, role) {
         document.getElementById('epu-id').value = id;
         document.getElementById('epu-username').value = username || '';
         document.getElementById('epu-fullname').value = fullName || '';
@@ -134,7 +134,7 @@
         document.getElementById('epu-password').value = '';
         document.getElementById('editPanelUserModal').style.display = 'flex';
     }
-    function closeEditPanelUser() { document.getElementById('editPanelUserModal').style.display = 'none'; }
+    async function closeEditPanelUser() {
 
     async function submitEditPanelUser() {
         const id = document.getElementById('epu-id').value;
@@ -174,7 +174,7 @@
     }
 
     async function deletePanelUser(id) {
-        if (!confirm('Delete this panel user?')) return;
+        if (!(await confirmDialog('Delete this panel user?'))) return;
         const r = await fetch(base() + '/api/panel-users/' + id, {
             method: 'DELETE',
             headers: {'X-CSRF':csrfToken()}

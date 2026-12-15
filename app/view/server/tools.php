@@ -355,14 +355,14 @@ Type a command below and press Enter. Working directory:
 <?php endif; ?>
 
 <script>
-function showErr(code, btn) {
+async function showErr(code, btn) {
     document.querySelectorAll('.err-pane').forEach(p => p.style.display = 'none');
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
     const pane = document.getElementById('err-' + code);
     if (pane) pane.style.display = 'block';
     if (btn) btn.classList.add('active');
 }
-function saveErr(code, btn) {
+async function saveErr(code, btn) {
     btn.disabled = true;
     apiRequest('/server/error-page', 'POST', {
         domain: <?php echo json_encode($selected); ?>,
@@ -370,43 +370,43 @@ function saveErr(code, btn) {
         html: document.getElementById('err-html-' + code).value
     }).then(r => toast(r.message || 'Saved')).catch(e => toast(e.message, 'err')).finally(() => btn.disabled = false);
 }
-function filterMime() {
+async function filterMime() {
     const q = document.getElementById('mime-search').value.toLowerCase();
     document.querySelectorAll('#mime-list > div').forEach(row => {
         row.style.display = row.dataset.text.includes(q) ? '' : 'none';
     });
 }
-function addMime(btn) {
+async function addMime(btn) {
     btn.disabled = true;
     apiRequest('/server/mime', 'POST', {ext: document.getElementById('mime-ext').value, type: document.getElementById('mime-type').value})
         .then(r => { toast(r.message || 'Added'); setTimeout(() => location.reload(), 500); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
 }
-function showGit(log) {
+async function showGit(log) {
     const el = document.getElementById('git-log');
     el.style.display = 'block';
     el.textContent = log || '(no commits)';
 }
-function createGit(btn) {
+async function createGit(btn) {
     btn.disabled = true;
     apiRequest('/server/git', 'POST', {name: document.getElementById('git-name').value})
         .then(r => { toast(r.message || 'Repository created'); setTimeout(() => location.reload(), 500); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
 }
-function deleteGit(name, btn) {
-    if (!confirm('Delete repository ' + name + '? This removes its files.')) return;
+async function deleteGit(name, btn) {
+    if (!(await confirmDialog('Delete repository ' + name + '? This removes its files.'))) return;
     btn.disabled = true;
     apiRequest('/server/git', 'DELETE', {name}).then(() => { toast('Deleted'); btn.closest('tr').remove(); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
 }
-function createWebdisk(btn) {
+async function createWebdisk(btn) {
     btn.disabled = true;
     apiRequest('/server/webdisk', 'POST', {username: document.getElementById('wd-user').value, password: document.getElementById('wd-pass').value})
         .then(r => { toast(r.message || 'Created'); setTimeout(() => location.reload(), 500); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
 }
-function deleteWebdisk(user, btn) {
-    if (!confirm('Delete Web Disk account ' + user + '? Files are kept.')) return;
+async function deleteWebdisk(user, btn) {
+    if (!(await confirmDialog('Delete Web Disk account ' + user + '? Files are kept.'))) return;
     btn.disabled = true;
     apiRequest('/server/webdisk', 'DELETE', {username: user}).then(() => { toast('Deleted'); btn.closest('tr').remove(); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });

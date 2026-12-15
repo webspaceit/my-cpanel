@@ -176,7 +176,7 @@ $tabs = [
 
 <script>
 const HOSTING = <?php echo json_encode($hosting); ?>;
-function openGenModal() {
+async function openGenModal() {
     openModal({
         title: 'Generate Self-Signed Certificate',
         fields: [
@@ -190,7 +190,7 @@ function openGenModal() {
         })
     });
 }
-function installSsl(scroll) {
+async function installSsl(scroll) {
     const domain = document.getElementById('crt-domain');
     if (!domain) { window.location = window.BASE_URL + '/ssl?tab=install'; return; }
     const cert = document.getElementById('crt-cert').value.trim();
@@ -202,18 +202,18 @@ function installSsl(scroll) {
     }).then(r => { toast(r.message || 'Installed'); setTimeout(() => location.reload(), 600); })
       .catch(e => toast(e.message, 'err'));
 }
-function deleteCert(id, btn) {
-    if (!confirm('Delete this certificate record?')) return;
+async function deleteCert(id, btn) {
+    if (!(await confirmDialog('Delete this certificate record?'))) return;
     btn.disabled = true;
     apiRequest('/ssl/delete', 'POST', {id}).then(() => { toast('Deleted'); btn.closest('tr').remove(); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
 }
-function deployCert(id, btn) {
+async function deployCert(id, btn) {
     btn.disabled = true;
     apiRequest('/ssl/deploy', 'POST', {id}).then(r => { toast(r.message || 'Installed'); setTimeout(() => location.reload(), 600); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
 }
-function keyModal() {
+async function keyModal() {
     openModal({
         title: 'Generate Private Key',
         fields: [
@@ -224,13 +224,13 @@ function keyModal() {
         onSave: () => apiRequest('/ssl/keys', 'POST', {name: document.getElementById('key-name').value, bits: document.getElementById('key-bits').value})
     });
 }
-function deleteKey(id, btn) {
-    if (!confirm('Delete this private key?')) return;
+async function deleteKey(id, btn) {
+    if (!(await confirmDialog('Delete this private key?'))) return;
     btn.disabled = true;
     apiRequest('/ssl/keys/' + id, 'DELETE').then(() => { toast('Deleted'); btn.closest('tr').remove(); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
 }
-function csrModal() {
+async function csrModal() {
     const keys = <?php echo json_encode(array_map(fn($k) => ['value' => (string)$k['id'], 'label' => $k['name'] . ' (' . $k['bits'] . '-bit)'], $keys)); ?>;
     openModal({
         title: 'Generate Certificate Signing Request',
@@ -251,13 +251,13 @@ function csrModal() {
         }).then(r => { if (r.csr) { navigator.clipboard?.writeText(r.csr); toast('CSR generated and copied'); } return r; })
     });
 }
-function deleteCsr(id, btn) {
-    if (!confirm('Delete this CSR?')) return;
+async function deleteCsr(id, btn) {
+    if (!(await confirmDialog('Delete this CSR?'))) return;
     btn.disabled = true;
     apiRequest('/ssl/csrs/' + id, 'DELETE').then(() => { toast('Deleted'); btn.closest('tr').remove(); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
 }
-function autoOne(domain, btn) {
+async function autoOne(domain, btn) {
     btn.disabled = true;
     btn.textContent = 'Issuing…';
     apiRequest('/ssl/autossl', 'POST', {domain}).then(r => {
@@ -266,8 +266,8 @@ function autoOne(domain, btn) {
         setTimeout(() => location.reload(), 800);
     }).catch(e => { toast(e.message, 'err'); btn.disabled = false; btn.textContent = 'Issue SSL'; });
 }
-function autoAll(btn) {
-    if (!confirm('Request Let\'s Encrypt certificates for every domain? DNS must already point here.')) return;
+async function autoAll(btn) {
+    if (!(await confirmDialog('Request Let\'s Encrypt certificates for every domain? DNS must already point here.'))) return;
     btn.disabled = true;
     btn.textContent = 'Running…';
     apiRequest('/ssl/autossl', 'POST', {all: 1}).then(r => {
@@ -275,8 +275,8 @@ function autoAll(btn) {
         setTimeout(() => location.reload(), 1000);
     }).catch(e => { toast(e.message, 'err'); btn.disabled = false; btn.textContent = 'Run AutoSSL'; });
 }
-function disableSsl(domain, btn) {
-    if (!confirm('Disable HTTPS for ' + domain + '?')) return;
+async function disableSsl(domain, btn) {
+    if (!(await confirmDialog('Disable HTTPS for ' + domain + '?'))) return;
     btn.disabled = true;
     apiRequest('/ssl/disable', 'POST', {domain}).then(r => { toast(r.message || 'Disabled'); setTimeout(() => location.reload(), 600); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });

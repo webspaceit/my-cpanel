@@ -632,7 +632,7 @@ function fmNewFolder() {
 }
 
 /* ---- New file ---- */
-function fmNewFile() {
+async function fmNewFile() {
     openModal({
         title: '&#128196; New File',
         fields: [{ id: 'fm-file-name', label: 'File Name', type: 'text', placeholder: 'index.php' }],
@@ -648,7 +648,7 @@ function fmNewFile() {
 }
 
 /* ---- Rename ---- */
-function fmRename() {
+async function fmRename() {
     const paths = fmSelectedPaths();
     if (paths.length !== 1) return;
     const row    = document.querySelector('.fm-row.fm-selected');
@@ -664,7 +664,7 @@ function fmRename() {
     nameCell.appendChild(inp);
     inp.focus(); inp.select();
 
-    function commit() {
+    async function commit() {
         const newName = inp.value.trim();
         if (!newName || newName === oldName) { nameCell.innerHTML = origHtml; return; }
         fmApi('rename', { path: paths[0], name: newName })
@@ -679,17 +679,17 @@ function fmRename() {
 }
 
 /* ---- Copy / Cut / Paste ---- */
-function fmCopy() {
+async function fmCopy() {
     fmClipboard = { op: 'copy', paths: fmSelectedPaths() };
     toast('Copied ' + fmClipboard.paths.length + ' item(s) to clipboard');
     setBtn('btn-paste', true);
 }
-function fmCut() {
+async function fmCut() {
     fmClipboard = { op: 'cut', paths: fmSelectedPaths() };
     toast('Cut ' + fmClipboard.paths.length + ' item(s)');
     setBtn('btn-paste', true);
 }
-function fmPaste() {
+async function fmPaste() {
     if (!fmClipboard.paths.length) return;
     const endpoint = fmClipboard.op === 'cut' ? 'move' : 'copy';
     fmApi(endpoint, { paths: fmClipboard.paths, dest: fmCurrentDir })
@@ -701,11 +701,11 @@ function fmPaste() {
 }
 
 /* ---- Delete ---- */
-function fmDelete() {
+async function fmDelete() {
     const paths = fmSelectedPaths();
     if (!paths.length) return;
     const names = paths.map(p => p.split('/').pop()).join(', ');
-    if (!confirm('Delete ' + paths.length + ' item(s)?\n' + names + '\n\nThis cannot be undone.')) return;
+    if (!(await confirmDialog('Delete ' + paths.length + ' item(s)?\n' + names + '\n\nThis cannot be undone.'))) return;
     fmApi('delete', { paths })
         .then(() => { toast('Deleted ' + paths.length + ' item(s)'); fmReload(); })
         .catch(e => toast(e.message, 'err'));

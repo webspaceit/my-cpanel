@@ -1388,3 +1388,51 @@ code { color: #2c4235; }
     .panel table.data th:first-child, .panel table.data td:first-child { padding-left: 14px; }
     .panel table.data th:last-child, .panel table.data td:last-child { padding-right: 14px; }
 }
+
+/* Aviro confirmation modal (replaces native confirm()) */
+.confirm-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 24, 20, 0.55);
+    z-index: 400;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+.confirm-overlay.hidden { display: none; }
+.confirm-card {
+    background: #ffffff;
+    color: #2b332e;
+    border-radius: 16px;
+    padding: 22px 24px 18px;
+    max-width: 420px;
+    width: 100%;
+    box-shadow: 0 18px 48px rgba(0,0,0,0.3);
+    text-align: center;
+    animation: toastIn .18s ease-out;
+}
+.confirm-icon {
+    width: 46px;
+    height: 46px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    background: #fbe9e7;
+    color: #c0392b;
+    display: grid;
+    place-items: center;
+}
+.confirm-icon svg { width: 24px; height: 24px; display: block; }
+.confirm-msg {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: pre-line;
+    margin-bottom: 18px;
+}
+.confirm-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+}
+.confirm-actions .btn { min-width: 96px; }

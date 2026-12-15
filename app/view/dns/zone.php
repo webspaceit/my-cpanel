@@ -53,7 +53,7 @@
 const ZONE_ID = <?php echo (int)$zone['id']; ?>;
 const RECORD_TYPES = (<?php echo json_encode($types); ?>).map(t => ({ value: t, label: t }));
 
-function openRecordModal(rec) {
+async function openRecordModal(rec) {
     rec = rec || {};
     openModal({
         title: rec.id ? 'Edit Record' : 'Add Record',
@@ -84,8 +84,8 @@ function openRecordModal(rec) {
     });
 }
 
-function deleteRecord(id) {
-    if (!confirm('Delete this record?')) return;
+async function deleteRecord(id) {
+    if (!(await confirmDialog('Delete this record?'))) return;
     apiRequest('/dns/records/' + id, 'DELETE', {}).then(() => {
         toast('Record deleted');
         setTimeout(() => location.reload(), 600);

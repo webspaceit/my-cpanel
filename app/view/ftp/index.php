@@ -108,7 +108,7 @@
 </div>
 
 <script>
-function openFtpModal(acct) {
+async function openFtpModal(acct) {
     acct = acct || {};
     const domains = <?php echo json_encode(array_map(fn($d) => $d['name'], $domains)); ?>;
     openModal({
@@ -142,7 +142,7 @@ function openFtpModal(acct) {
     if (passField && acct.id) passField.removeAttribute('required');
 }
 
-function connectFtp(id, btn) {
+async function connectFtp(id, btn) {
     const orig = btn.textContent;
     btn.disabled = true;
     apiRequest('/ftp/' + id + '/connect', 'POST', {})
@@ -153,16 +153,16 @@ function connectFtp(id, btn) {
         .finally(() => { btn.disabled = false; btn.textContent = orig; });
 }
 
-function disconnectFtp(sessionId, btn) {
-    if (!confirm('Disconnect this FTP session?')) return;
+async function disconnectFtp(sessionId, btn) {
+    if (!(await confirmDialog('Disconnect this FTP session?'))) return;
     btn.disabled = true;
     apiRequest('/ftp/disconnect', 'POST', { session_id: sessionId })
         .then(() => { toast('Session disconnected'); btn.closest('tr').remove(); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
 }
 
-function deleteFtp(id, btn) {
-    if (!confirm('Delete this FTP account and its sessions?')) return;
+async function deleteFtp(id, btn) {
+    if (!(await confirmDialog('Delete this FTP account and its sessions?'))) return;
     btn.disabled = true;
     apiRequest('/ftp/' + id, 'DELETE', {})
         .then(() => { toast('Account deleted'); btn.closest('tr').remove(); })

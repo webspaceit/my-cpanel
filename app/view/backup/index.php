@@ -102,7 +102,7 @@
 </div>
 
 <script>
-function openBackupModal() {
+async function openBackupModal() {
     openModal({
         title: 'Create Backup',
         fields: [
@@ -124,16 +124,16 @@ function openBackupModal() {
     });
 }
 
-function deleteBackup(name, btn) {
-    if (!confirm('Delete backup "' + name + '"? This cannot be undone.')) return;
+async function deleteBackup(name, btn) {
+    if (!(await confirmDialog('Delete backup "' + name + '"? This cannot be undone.'))) return;
     btn.disabled = true;
     apiRequest('/backups/delete', 'POST', { name })
         .then(() => { toast('Backup deleted'); btn.closest('tr').remove(); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
 }
 
-function restoreBackup(name) {
-    if (!confirm('Restore "' + name + '"?\n\nDatabases and mail data will be OVERWRITTEN. Project files are not affected.')) return;
+async function restoreBackup(name) {
+    if (!(await confirmDialog('Restore "' + name + '"?\n\nDatabases and mail data will be OVERWRITTEN. Project files are not affected.'))) return;
     openModal({
         title: 'Restore — ' + name,
         fields: [

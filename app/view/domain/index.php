@@ -603,7 +603,7 @@ async function addSubdomainSave() {
 }
 
 /* ---- Add Alias (parked) ---- */
-function openAddAlias() {
+async function openAddAlias() {
     openModal({
         title: 'Add Domain Alias',
         fields: [
@@ -621,7 +621,7 @@ function openAddAlias() {
 }
 
 /* ---- Edit domain ---- */
-function openEditDomain(btn) {
+async function openEditDomain(btn) {
     const tr   = btn.closest('tr');
     const id   = tr.dataset.id;
     const name = tr.dataset.name;
@@ -640,7 +640,7 @@ function openEditDomain(btn) {
     });
 }
 
-function openEditDocRoot(btn) {
+async function openEditDocRoot(btn) {
     const tr      = btn.closest('tr');
     const id      = tr.dataset.id;
     const name    = tr.dataset.name;
@@ -656,24 +656,24 @@ function openEditDocRoot(btn) {
 }
 
 /* ---- Toggle / Delete domain ---- */
-function toggleDomain(btn, enabled) {
+async function toggleDomain(btn, enabled) {
     const tr = btn.closest('tr');
     apiRequest('/domains/' + tr.dataset.id, 'PUT', { enabled })
         .then(() => { toast(enabled ? 'Domain enabled' : 'Domain disabled'); setTimeout(() => location.reload(), 350); })
         .catch(e => toast(e.message, 'err'));
 }
 
-function deleteDomain(btn) {
+async function deleteDomain(btn) {
     const tr   = btn.closest('tr');
     const name = tr.dataset.name;
-    if (!confirm('Delete domain "' + name + '"? This cannot be undone.')) return;
+    if (!(await confirmDialog('Delete domain "' + name + '"? This cannot be undone.'))) return;
     apiRequest('/domains/' + tr.dataset.id, 'DELETE')
         .then(() => { toast('Domain deleted'); tr.remove(); })
         .catch(e => toast(e.message, 'err'));
 }
 
 /* ---- Redirects ---- */
-function openAddRedirect() {
+async function openAddRedirect() {
     openModal({
         title: 'Add Redirect',
         fields: [
@@ -700,9 +700,9 @@ function openAddRedirect() {
     });
 }
 
-function deleteRedirect(btn) {
+async function deleteRedirect(btn) {
     const tr = btn.closest('tr');
-    if (!confirm('Delete this redirect?')) return;
+    if (!(await confirmDialog('Delete this redirect?'))) return;
     apiRequest('/redirects/' + tr.dataset.id, 'DELETE')
         .then(() => { toast('Redirect deleted'); tr.remove(); })
         .catch(e => toast(e.message, 'err'));

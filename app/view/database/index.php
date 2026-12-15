@@ -433,7 +433,7 @@ $totalBytes = array_sum(array_column($databases, 'size'));
      ============================================================ -->
 <script>
 /* ---- Tab switching ---- */
-function switchTab(btn) {
+async function switchTab(btn) {
     document.querySelectorAll('.db-tab').forEach(t => t.classList.remove('active'));
     document.querySelectorAll('.db-tab-panel').forEach(p => p.style.display = 'none');
     btn.classList.add('active');
@@ -441,11 +441,11 @@ function switchTab(btn) {
 }
 
 /* ---- Checkbox handling ---- */
-function toggleAll(master) {
+async function toggleAll(master) {
     document.querySelectorAll('.db-chk').forEach(c => c.checked = master.checked);
     onCheckChange();
 }
-function onCheckChange() {
+async function onCheckChange() {
     const any = document.querySelectorAll('.db-chk:checked').length > 0;
     document.getElementById('btn-delete-selected').disabled = !any;
     const all = document.querySelectorAll('.db-chk').length;
@@ -455,18 +455,18 @@ function onCheckChange() {
 }
 
 /* ---- Bulk delete ---- */
-function deleteSelected() {
+async function deleteSelected() {
     const names = Array.from(document.querySelectorAll('.db-chk:checked')).map(c => c.value);
     if (!names.length) return;
-    if (!confirm('Drop ' + names.length + ' database(s)?\n\n' + names.join('\n') + '\n\nThis permanently deletes ALL data.')) return;
+    if (!(await confirmDialog('Drop ' + names.length + ' database(s)?\n\n' + names.join('\n') + '\n\nThis permanently deletes ALL data.'))) return;
     apiRequest('/database/drop-bulk', 'POST', { names })
         .then(() => { toast('Dropped ' + names.length + ' database(s).'); setTimeout(() => location.reload(), 400); })
         .catch(e => toast(e.message, 'err'));
 }
 
 /* ---- Drop single ---- */
-function dropDb(name, btn) {
-    if (!confirm('Drop database "' + name + '"? This permanently deletes all data.')) return;
+async function dropDb(name, btn) {
+    if (!(await confirmDialog('Drop database "' + name + '"? This permanently deletes all data.'))) return;
     if (btn) { btn.disabled = true; btn.textContent = '…'; }
     apiRequest('/database/drop', 'POST', { name })
         .then(() => { toast('Database "' + name + '" dropped.'); setTimeout(() => location.reload(), 400); })
@@ -500,7 +500,7 @@ function repairDb(name, btn) {
 }
 
 /* ---- Create database (inline tab form) ---- */
-function createDbInline() {
+async function createDbInline() {
     const name = document.getElementById('new-db-name').value.trim();
     const msg  = document.getElementById('create-db-msg');
     if (!name) { showMsg(msg, 'Database name is required.', false); return; }
@@ -514,7 +514,7 @@ function createDbInline() {
 }
 
 /* ---- Create user ---- */
-function createUserInline() {
+async function createUserInline() {
     const prefix = document.getElementById('nu-prefix')?.textContent.trim() ?? '';
     const suffix = document.getElementById('nu-user').value.trim();
     const host   = document.getElementById('nu-host').value;
@@ -535,7 +535,7 @@ function createUserInline() {
 }
 
 /* ---- Password helpers ---- */
-function togglePassVis(inputId, btn) {
+async function togglePassVis(inputId, btn) {
     const input = document.getElementById(inputId);
     if (!input) return;
     const isText = input.type === 'text';
@@ -543,7 +543,7 @@ function togglePassVis(inputId, btn) {
     btn.style.color = isText ? 'var(--muted,#7a8590)' : '#3b5648';
 }
 
-function generatePassword(inputId, barId) {
+async function generatePassword(inputId, barId) {
     const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789!@#$%^&*';
     let pwd = '';
     const arr = new Uint8Array(16);
@@ -554,7 +554,7 @@ function generatePassword(inputId, barId) {
     updateStrengthBar(pwd, barId);
 }
 
-function updateStrengthBar(val, barId) {
+async function updateStrengthBar(val, barId) {
     const bar = document.getElementById(barId);
     if (!bar) return;
     let score = 0;
@@ -569,16 +569,16 @@ function updateStrengthBar(val, barId) {
     bar.style.background = color;
 }
 
-function dropUser(btn) {
+async function dropUser(btn) {
     const tr = btn.closest('tr');
     const user = tr.dataset.user, host = tr.dataset.host;
-    if (!confirm('Delete MySQL user ' + user + '@' + host + '?')) return;
+    if (!(await confirmDialog('Delete MySQL user ' + user + '@' + host + '?'))) return;
     apiRequest('/dbusers/drop', 'POST', { username: user, host })
         .then(() => { toast('User deleted.'); tr.remove(); })
         .catch(e => toast(e.message, 'err'));
 }
 
-function openChangePassword(btn) {
+async function openChangePassword(btn) {
     const tr   = btn.closest('tr');
     const user = tr.dataset.user, host = tr.dataset.host;
     openModal({
@@ -593,7 +593,7 @@ function openChangePassword(btn) {
 }
 
 /* ---- Add user to database (tab form) ---- */
-function addUserToDb() {
+async function addUserToDb() {
     const userSel  = document.getElementById('assign-user');
     const username = userSel.value;
     const hostAttr = userSel.options[userSel.selectedIndex]?.dataset.host || 'localhost';
@@ -609,8 +609,8 @@ function addUserToDb() {
         .catch(e => showMsg(msg, '&#9888; ' + e.message, false));
 }
 
-function revokeUser(db, user, host) {
-    if (!confirm('Revoke all privileges for ' + user + '@' + host + ' on "' + db + '"?')) return;
+async function revokeUser(db, user, host) {
+    if (!(await confirmDialog('Revoke all privileges for ' + user + '@' + host + ' on "' + db + '"?'))) return;
     apiRequest('/revoke', 'POST', { database: db, username: user, host })
         .then(() => { toast('Privileges revoked.'); setTimeout(() => location.reload(), 400); })
         .catch(e => toast(e.message, 'err'));
@@ -657,7 +657,7 @@ function openManageDb(dbName) {
 }
 
 /* ---- Remote MySQL Access ---- */
-function loadRemoteHosts() {
+async function loadRemoteHosts() {
     fetch(window.BASE_URL + '/api/remote-hosts')
         .then(r => r.json())
         .then(rows => {
@@ -684,7 +684,7 @@ function loadRemoteHosts() {
         });
 }
 
-function openAddRemoteHost() {
+async function openAddRemoteHost() {
     const userOptions = Array.from(document.querySelectorAll('#tab-users tbody tr'))
         .map(tr => ({ value: tr.dataset.user, label: tr.dataset.user + '@' + tr.dataset.host }));
     openModal({
@@ -705,8 +705,8 @@ function openAddRemoteHost() {
     });
 }
 
-function removeRemoteHost(user, host) {
-    if (!confirm('Remove remote access for ' + user + '@' + host + '?')) return;
+async function removeRemoteHost(user, host) {
+    if (!(await confirmDialog('Remove remote access for ' + user + '@' + host + '?'))) return;
     apiRequest('/remote-hosts/remove', 'POST', { username: user, host })
         .then(() => { toast('Remote host removed.'); loadRemoteHosts(); })
         .catch(e => toast(e.message, 'err'));

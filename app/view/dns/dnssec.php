@@ -55,8 +55,8 @@
 </div>
 
 <script>
-function dnssec(domain, action, btn) {
-    if (action === 'disable' && !confirm('Disable DNSSEC for ' + domain + '? Remove the DS record at your registrar first.')) return;
+async function dnssec(domain, action, btn) {
+    if (action === 'disable' && !(await confirmDialog('Disable DNSSEC for ' + domain + '? Remove the DS record at your registrar first.'))) return;
     btn.disabled = true;
     const label = btn.textContent;
     btn.textContent = 'Working…';

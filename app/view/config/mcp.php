@@ -80,7 +80,7 @@
 </div>
 
 <script>
-function createToken() {
+async function createToken() {
     openModal({
         title: 'Create MCP Token',
         fields: [{id: 'mcp-name', label: 'Token name', type: 'text', placeholder: 'Claude Desktop'}],
@@ -94,8 +94,8 @@ function createToken() {
             })
     });
 }
-function deleteToken(id, btn) {
-    if (!confirm('Revoke this MCP token?')) return;
+async function deleteToken(id, btn) {
+    if (!(await confirmDialog('Revoke this MCP token?'))) return;
     btn.disabled = true;
     apiRequest('/config/mcp/tokens/' + id, 'DELETE').then(() => { toast('Revoked'); btn.closest('tr').remove(); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
