@@ -65,7 +65,7 @@ if ($rootLabel === '') $rootLabel = 'root';
 <div id="fm-upload-bar" style="display:none;padding:4px 12px;background:#e8f4ff;border-bottom:1px solid #cce0f5;font-size:13px;">
     <span id="fm-upload-msg">Uploading…</span>
     <div style="height:4px;background:#d0e6f8;border-radius:3px;margin-top:4px;overflow:hidden;">
-        <div id="fm-upload-fill" style="height:100%;width:0;background:#0088cc;transition:width .2s;"></div>
+        <div id="fm-upload-fill" style="height:100%;width:0;background:#3b5648;transition:width .2s;"></div>
     </div>
 </div>
 
@@ -247,108 +247,125 @@ function iconForExt(string $ext): string {
      CSS
      ============================================================ -->
 <style>
-/* Reset content area padding for full-width FM */
-.content { padding: 0 !important; }
+/* Page frame: cream gap around a rounded file manager card */
+.content { padding: 16px 20px !important; background: var(--content-bg); }
 
 #fm-wrap {
     display: flex;
     flex-direction: column;
-    height: calc(100vh - 54px);
-    background: #fff;
+    gap: 12px;
+    height: calc(100vh - 86px);
     font-size: 13px;
-    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: inherit;
 }
+#fm-wrap input[type="checkbox"] { accent-color: var(--accent); }
+#fm-upload-bar { background: #f1f3e8 !important; border-bottom: 1px solid var(--border) !important; color: #33463c; }
+#fm-upload-bar > div { background: #e3e6da !important; }
+#fm-upload-fill { background: var(--accent) !important; }
+#fm-search-box { border-color: var(--border) !important; border-radius: 999px !important; padding: 6px 12px !important; }
 
 /* Toolbar */
 #fm-toolbar {
     display: flex;
     align-items: center;
-    gap: 2px;
-    padding: 6px 10px;
-    background: #f4f6f8;
-    border-bottom: 1px solid #dde2e8;
+    gap: 4px;
+    padding: 8px 12px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     flex-wrap: wrap;
 }
 .fm-btn {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 5px 10px;
+    padding: 6px 11px;
     background: none;
     border: 1px solid transparent;
-    border-radius: 5px;
+    border-radius: 8px;
     cursor: pointer;
     font-size: 12.5px;
-    color: #333;
+    font-weight: 500;
+    color: #33463c;
     white-space: nowrap;
-    transition: background .12s, border-color .12s;
+    transition: background .12s, border-color .12s, color .12s;
 }
-.fm-btn:hover:not([disabled]) { background: #e4e8ed; border-color: #c8cdd4; }
+.fm-btn:hover:not([disabled]) { background: #f1f3e8; border-color: #e3b04b; color: var(--accent-dark); }
 .fm-btn[disabled] { opacity: .4; cursor: not-allowed; }
-.fm-sep { width: 1px; height: 20px; background: #d0d5dc; margin: 0 4px; }
+.fm-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
 
 /* Nav bar */
 #fm-nav {
     display: flex;
     align-items: center;
     gap: 4px;
-    padding: 5px 10px;
-    background: #fff;
-    border-bottom: 1px solid #dde2e8;
+    padding: 8px 12px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     flex-wrap: wrap;
 }
 .fm-nav-btn {
     background: none;
     border: 1px solid transparent;
-    border-radius: 5px;
-    padding: 4px 9px;
+    border-radius: 8px;
+    padding: 5px 10px;
     cursor: pointer;
     font-size: 12.5px;
-    color: #444;
+    font-weight: 500;
+    color: #33463c;
 }
-.fm-nav-btn:hover { background: #eef1f5; border-color: #d0d5dc; }
+.fm-nav-btn:hover { background: #f1f3e8; border-color: #e3b04b; color: var(--accent-dark); }
 #fm-crumbs { display: flex; align-items: center; gap: 4px; margin-left: 6px; }
-.fm-crumb { color: #0088cc; text-decoration: none; font-size: 13px; }
-.fm-crumb:hover { text-decoration: underline; }
-.fm-crumb-sep { color: #999; }
+.fm-crumb { color: var(--accent-dark); font-weight: 600; text-decoration: none; font-size: 13px; }
+.fm-crumb:hover { color: #b8862c; text-decoration: underline; }
+.fm-crumb-sep { color: #a7b0a4; }
 
 /* Body */
 #fm-body {
     display: flex;
+    gap: 12px;
     flex: 1;
+    min-height: 0;
     overflow: hidden;
 }
 
-/* Sidebar tree */
+/* Folder tree card */
 #fm-tree {
-    width: 220px;
-    min-width: 160px;
-    border-right: 1px solid #dde2e8;
+    width: 230px;
+    min-width: 170px;
     overflow-y: auto;
-    background: #f9fafb;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 6px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     flex-shrink: 0;
 }
-#fm-tree-inner { padding: 6px 0; }
+#fm-tree-inner { padding: 2px 0; }
 .fm-tree-node {
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 5px 10px;
+    padding: 7px 10px;
     cursor: pointer;
-    border-radius: 0;
+    border-radius: 999px;
     font-size: 13px;
-    color: #333;
+    color: #33463c;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.fm-tree-node:hover   { background: #eef1f5; }
-.fm-tree-active       { background: #ddeefa; color: #0055aa; font-weight: 600; }
+.fm-tree-node:hover   { background: #f1f3e8; }
+.fm-tree-active       { background: var(--sidebar-bg); color: #fff; font-weight: 600; }
+.fm-tree-active:hover { background: var(--sidebar-bg); }
 .fm-tree-root         { font-weight: 600; padding-left: 10px; }
 .fm-tree-icon         { font-size: 14px; flex-shrink: 0; }
 .fm-tree-label        { overflow: hidden; text-overflow: ellipsis; }
 
-/* File list */
+/* File list card */
 #fm-files {
     flex: 1;
     min-width: 0;
@@ -356,6 +373,10 @@ function iconForExt(string $ext): string {
     display: flex;
     flex-direction: column;
     position: relative;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 #fm-table {
@@ -366,30 +387,31 @@ function iconForExt(string $ext): string {
 #fm-table thead th {
     position: sticky;
     top: 0;
-    background: #f4f6f8;
-    border-bottom: 2px solid #dde2e8;
-    padding: 8px 12px;
+    background: #f5f6ee;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 12px;
     text-align: left;
     font-size: 12px;
     font-weight: 600;
-    color: #666;
+    color: var(--muted);
     text-transform: uppercase;
     white-space: nowrap;
     user-select: none;
     z-index: 2;
 }
 .fm-sortable { cursor: pointer; }
-.fm-sortable:hover { background: #e8ecf0; }
-.fm-sort-arrow { font-size: 10px; color: #aaa; }
+.fm-sortable:hover { background: #ecefe2; }
+.fm-sort-arrow { font-size: 10px; color: #a7b0a4; }
 
 #fm-table td {
-    padding: 7px 12px;
-    border-bottom: 1px solid #f0f2f5;
+    padding: 9px 12px;
+    border-bottom: 1px solid #eef0e6;
     vertical-align: middle;
     white-space: nowrap;
 }
-.fm-row:hover td { background: #f5f8fc; }
-.fm-row.fm-selected td { background: #ddeefa; }
+.fm-row { cursor: pointer; }
+.fm-row:hover td { background: #f6f7ee; }
+.fm-row.fm-selected td { background: #f7edd6; }
 
 .fm-name-cell {
     display: flex;
@@ -401,12 +423,12 @@ function iconForExt(string $ext): string {
 }
 .fm-icon { font-size: 16px; flex-shrink: 0; }
 .fm-filename { overflow: hidden; text-overflow: ellipsis; }
-.fm-mono  { font-family: Consolas, monospace; color: #555; font-size: 12px; }
-.fm-muted { color: #7a8590; }
+.fm-mono  { font-family: Consolas, monospace; color: #566158; font-size: 12px; }
+.fm-muted { color: var(--muted); }
 
 #fm-empty {
     text-align: center;
-    color: #7a8590;
+    color: var(--muted);
     padding: 60px 20px;
     font-size: 15px;
 }
@@ -414,11 +436,11 @@ function iconForExt(string $ext): string {
 #fm-status {
     position: sticky;
     bottom: 0;
-    background: #f4f6f8;
-    border-top: 1px solid #dde2e8;
-    padding: 5px 14px;
+    background: #fafbf5;
+    border-top: 1px solid var(--border);
+    padding: 7px 14px;
     font-size: 12px;
-    color: #666;
+    color: var(--muted);
     margin-top: auto;
 }
 
@@ -426,37 +448,38 @@ function iconForExt(string $ext): string {
 #fm-ctx {
     position: fixed;
     background: #fff;
-    border: 1px solid #d0d5dc;
-    border-radius: 8px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
     box-shadow: 0 8px 24px rgba(0,0,0,.15);
     min-width: 160px;
     z-index: 500;
-    padding: 4px 0;
+    padding: 5px 0;
 }
 .fm-ctx-item {
     padding: 8px 16px;
     cursor: pointer;
     font-size: 13px;
+    color: #33463c;
     display: flex;
     align-items: center;
     gap: 8px;
 }
-.fm-ctx-item:hover { background: #f0f4f8; }
-.fm-ctx-danger { color: #d9534f; }
-.fm-ctx-sep { height: 1px; background: #eee; margin: 3px 0; }
+.fm-ctx-item:hover { background: #f1f3e8; }
+.fm-ctx-danger { color: var(--danger); }
+.fm-ctx-sep { height: 1px; background: var(--border); margin: 3px 0; }
 
 /* Inline rename input */
 .fm-rename-input {
-    border: 1px solid #0088cc;
-    border-radius: 4px;
-    padding: 2px 6px;
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 3px 8px;
     font-size: 13px;
     width: 200px;
     outline: none;
 }
 
 /* Drag-over highlight */
-#fm-files.fm-dragover { background: #e8f4ff; outline: 3px dashed #0088cc; }
+#fm-files.fm-dragover { background: #f1f3e8; outline: 3px dashed var(--gold); outline-offset: -3px; }
 
 /* Mobile: collapse the folder tree into a toggleable drawer */
 #btn-fm-tree { display: none; }

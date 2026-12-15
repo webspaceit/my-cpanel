@@ -11,7 +11,7 @@
 </div>
 
 <?php if ($section === 'overview'): ?>
-<div class="cp-grid" style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:18px;">
+<div class="cp-grid" style="background:#fff;border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:0 4px 14px rgba(44,66,53,.05);">
     <?php
     $tiles = [
         ['&#127279;', 'WordPress Manager', '/apps/wordpress'],
@@ -67,8 +67,8 @@
 
 <?php elseif ($section === 'wordpress'): ?>
 <div class="grid" style="margin-bottom:18px;">
-    <div class="stat-card"><div class="stat-icon" style="background:#21759b;">&#127279;</div><div><div class="stat-value"><?php echo count($wp); ?></div><div class="stat-label">WordPress sites</div></div></div>
-    <div class="stat-card"><div class="stat-icon" style="background:#5cb85c;">&#128190;</div><div><div class="stat-value"><?php echo count(array_filter($wp, fn($s) => $s['backuply'])); ?></div><div class="stat-label">Backuply protected</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:#3b5648;">&#127279;</div><div><div class="stat-value"><?php echo count($wp); ?></div><div class="stat-label">WordPress sites</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:#4f8a5f;">&#128190;</div><div><div class="stat-value"><?php echo count(array_filter($wp, fn($s) => $s['backuply'])); ?></div><div class="stat-label">Backuply protected</div></div></div>
 </div>
 <div class="panel" style="margin-bottom:18px;">
     <div class="panel-head">&#127279; WordPress Sites</div>
@@ -218,7 +218,7 @@ function wpAction(btn, action) {
     if (!confirm('Run “' + action + '” on this WordPress site?')) return;
     btn.disabled = true;
     apiRequest('/apps/wp-action', 'POST', {path: path, action: action})
-        .then(r => { toast('Done'); if (r.message) alert(r.message); location.reload(); })
+        .then(r => { toast(r.message || 'Done'); setTimeout(() => location.reload(), 900); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
 }
 function installApp(btn) {
@@ -247,7 +247,7 @@ function nodeAction(name, action, btn) {
             if (action === 'logs') {
                 const el = document.getElementById('node-log');
                 if (el) { el.style.display = 'block'; el.textContent = r.message; el.scrollIntoView({behavior:'smooth'}); }
-                else alert(r.message);
+                else toast(r.message, 'ok');
                 btn.disabled = false;
             } else { toast(r.message || 'Done'); setTimeout(() => location.reload(), 600); }
         })

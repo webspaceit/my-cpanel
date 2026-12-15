@@ -31,15 +31,15 @@ $totalBytes = array_sum(array_column($databases, 'size'));
 <!-- Stats -->
 <div class="grid" style="margin-bottom:24px;">
     <div class="stat-card">
-        <div class="stat-icon" style="background:#0088cc;">&#128451;</div>
+        <div class="stat-icon" style="background:#3b5648;">&#128451;</div>
         <div><div class="stat-value"><?php echo count($databases); ?></div><div class="stat-label">Databases</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#5cb85c;">&#128101;</div>
+        <div class="stat-icon" style="background:#4f8a5f;">&#128101;</div>
         <div><div class="stat-value"><?php echo count($users); ?></div><div class="stat-label">DB Users</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#f0ad4e;">&#128190;</div>
+        <div class="stat-icon" style="background:#b8862f;">&#128190;</div>
         <div>
             <div class="stat-value"><?php
                 echo $totalBytes > 1048576 ? number_format($totalBytes/1048576,1).' MB'
@@ -171,7 +171,7 @@ $totalBytes = array_sum(array_column($databases, 'size'));
     <!-- Create user form (always visible at top, matching screenshot) -->
     <div class="panel">
         <div class="panel-head" style="display:flex;align-items:center;gap:10px;">
-            <span style="font-size:22px;color:#0088cc;">&#128451;&#43;</span>
+            <span style="font-size:22px;color:#3b5648;">&#128451;&#43;</span>
             <span style="font-size:16px;font-weight:700;">Create Database User(s)</span>
         </div>
         <div class="panel-body" style="max-width:520px;">
@@ -179,7 +179,7 @@ $totalBytes = array_sum(array_column($databases, 'size'));
             <label for="nu-user">New User</label>
             <div style="display:flex;align-items:center;border:1px solid var(--border,#d7dce2);border-radius:6px;overflow:hidden;">
                 <span id="nu-prefix"
-                      style="padding:9px 12px;background:#f6f8fa;color:var(--muted,#7a8590);font-size:13px;white-space:nowrap;border-right:1px solid var(--border,#d7dce2);user-select:none;">
+                      style="padding:9px 12px;background:#f7f8f2;color:var(--muted,#7a8590);font-size:13px;white-space:nowrap;border-right:1px solid var(--border,#d7dce2);user-select:none;">
                     <?php
                         /* Use first main domain slug as prefix, fall back to 'db_' */
                         $firstMain = null;
@@ -202,7 +202,7 @@ $totalBytes = array_sum(array_column($databases, 'size'));
             <label for="nu-pass" style="margin-top:18px;">
                 Password
                 <span title="Min 6 characters. Use the generator for a strong password."
-                      style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;background:#0088cc;color:#fff;border-radius:50%;font-size:10px;font-weight:700;cursor:default;margin-left:4px;">i</span>
+                      style="display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;background:#3b5648;color:#fff;border-radius:50%;font-size:10px;font-weight:700;cursor:default;margin-left:4px;">i</span>
             </label>
             <div style="display:flex;align-items:center;gap:6px;">
                 <div style="position:relative;flex:1;">
@@ -217,18 +217,18 @@ $totalBytes = array_sum(array_column($databases, 'size'));
                 </div>
                 <!-- password strength dots button (shows strength visually) -->
                 <button type="button"
-                        style="padding:7px 10px;background:#d9534f;border:none;border-radius:6px;color:#fff;font-size:13px;cursor:default;letter-spacing:2px;"
+                        style="padding:7px 10px;background:#a2484f;border:none;border-radius:6px;color:#fff;font-size:13px;cursor:default;letter-spacing:2px;"
                         title="Password strength indicator">&#8226;&#8226;&#8226;</button>
                 <!-- generate password -->
                 <button type="button" onclick="generatePassword('nu-pass','nu-strength')"
                         title="Generate strong password"
-                        style="padding:7px 10px;background:#f1f3f5;border:1px solid var(--border,#d7dce2);border-radius:6px;font-size:16px;cursor:pointer;">
+                        style="padding:7px 10px;background:#f1f3ea;border:1px solid var(--border,#d7dce2);border-radius:6px;font-size:16px;cursor:pointer;">
                     &#128273;
                 </button>
             </div>
             <!-- strength bar -->
             <div style="height:5px;background:#e6e9ee;border-radius:3px;margin-top:7px;overflow:hidden;">
-                <div id="nu-strength" style="height:100%;width:0;border-radius:3px;transition:width .3s,background .3s;background:#d9534f;"></div>
+                <div id="nu-strength" style="height:100%;width:0;border-radius:3px;transition:width .3s,background .3s;background:#a2484f;"></div>
             </div>
 
             <label for="nu-host" style="margin-top:18px;">Host</label>
@@ -404,26 +404,23 @@ $totalBytes = array_sum(array_column($databases, 'size'));
 .db-tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
-    margin-bottom: 16px;
-    border-bottom: 2px solid var(--border, #dde2e8);
+    gap: 8px;
+    margin-bottom: 18px;
     padding-bottom: 0;
 }
 .db-tab {
-    padding: 9px 18px;
-    font-size: 13px;
-    font-weight: 500;
-    background: none;
-    border: none;
-    border-bottom: 3px solid transparent;
-    margin-bottom: -2px;
+    padding: 8px 16px;
+    font-size: 12.5px;
+    font-weight: 600;
+    background: #fff;
+    border: 1px solid var(--border);
     cursor: pointer;
-    color: var(--muted, #7a8590);
-    border-radius: 4px 4px 0 0;
+    color: #47515c;
+    border-radius: 999px;
     transition: color .15s, border-color .15s, background .15s;
 }
-.db-tab:hover  { background: #f1f3f5; color: var(--text, #222); }
-.db-tab.active { border-bottom-color: #0088cc; color: #0088cc; font-weight: 600; background: #f0f8ff; }
+.db-tab:hover  { border-color: var(--accent); color: var(--accent); }
+.db-tab.active, .db-tab.active:hover { background: #3b5648; border-color: #3b5648; color: #fff; font-weight: 700; }
 
 .db-tab-panel { display: block; }
 
@@ -543,7 +540,7 @@ function togglePassVis(inputId, btn) {
     if (!input) return;
     const isText = input.type === 'text';
     input.type = isText ? 'password' : 'text';
-    btn.style.color = isText ? 'var(--muted,#7a8590)' : '#0088cc';
+    btn.style.color = isText ? 'var(--muted,#7a8590)' : '#3b5648';
 }
 
 function generatePassword(inputId, barId) {
@@ -567,7 +564,7 @@ function updateStrengthBar(val, barId) {
     if (/[0-9]/.test(val)) score++;
     if (/[^A-Za-z0-9]/.test(val)) score++;
     const pct   = score * 20;
-    const color = score <= 1 ? '#d9534f' : score <= 2 ? '#f0ad4e' : score <= 3 ? '#f0e04e' : score <= 4 ? '#5cb85c' : '#27ae60';
+    const color = score <= 1 ? '#a2484f' : score <= 2 ? '#b8862f' : score <= 3 ? '#f0e04e' : score <= 4 ? '#4f8a5f' : '#4f8a5f';
     bar.style.width      = pct + '%';
     bar.style.background = color;
 }

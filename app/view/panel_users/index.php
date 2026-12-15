@@ -152,7 +152,7 @@
         });
         const j = await r.json();
         if (j.success) { location.reload(); }
-        else { alert(j.error || 'Failed to update user'); }
+        else { toast(j.error || 'Failed to update user', 'err'); }
     }
 
     async function submitCreatePanelUser() {
@@ -170,7 +170,7 @@
         });
         const j = await r.json();
         if (j.success) { location.reload(); }
-        else { alert(j.error || 'Failed to create user'); }
+        else { toast(j.error || 'Failed to create user', 'err'); }
     }
 
     async function deletePanelUser(id) {
@@ -181,7 +181,7 @@
         });
         const j = await r.json();
         if (j.success) { location.reload(); }
-        else { alert(j.error || 'Failed to delete user'); }
+        else { toast(j.error || 'Failed to delete user', 'err'); }
     }
 
     /* ---- live search (AJAX) ---- */
@@ -279,7 +279,7 @@
             body: JSON.stringify({password: pw})
         });
         const j = await r.json();
-        if (j.success) { alert('Password updated'); }
-        else { alert(j.error || 'Failed to reset password'); }
+        if (j.success) { toast('Password updated'); }
+        else { toast(j.error || 'Failed to reset password', 'err'); }
     }
 </script>

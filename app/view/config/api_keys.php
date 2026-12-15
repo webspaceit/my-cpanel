@@ -24,7 +24,7 @@
                 <tr data-id="<?php echo htmlspecialchars($k['id']); ?>">
                     <td style="font-weight:600;"><?php echo htmlspecialchars($k['name']); ?></td>
                     <td>
-                        <code style="font-size:12px;background:#f6f8fa;padding:3px 8px;border-radius:4px;user-select:all;">
+                        <code style="font-size:12px;background:#f7f8f2;padding:3px 8px;border-radius:4px;user-select:all;">
                             <?php echo htmlspecialchars(substr($k['key'],0,16)); ?>…
                         </code>
                         <button class="btn btn-secondary btn-sm" style="margin-left:6px;"
@@ -49,7 +49,7 @@
     <div class="panel-head">Usage Example</div>
     <div class="panel-body">
         <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">Include your API key in every request as a header:</p>
-        <pre style="background:#1d2127;color:#abb2bf;padding:14px;border-radius:6px;font-size:13px;overflow-x:auto;">curl -H "X-API-Key: YOUR_KEY" \
+        <pre style="background:#0b1511;color:#abb2bf;padding:14px;border-radius:6px;font-size:13px;overflow-x:auto;">curl -H "X-API-Key: YOUR_KEY" \
      -H "X-CSRF: YOUR_CSRF_TOKEN" \
      <?php echo (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost'); ?><?php echo $base; ?>/api/users</pre>
     </div>

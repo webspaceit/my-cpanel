@@ -16,8 +16,11 @@ $selected = $selected ?? '';
 $bin = $caps['binaries'] ?? [];
 ?>
 <div class="page-head">
-    <h1>&#128736; Server Utilities</h1>
-    <a class="btn btn-secondary" href="<?php echo $base; ?>/status">System Status</a>
+    <div>
+        <h1><?php echo $tab === 'terminal' ? 'Web Terminal' : 'Server Utilities'; ?></h1>
+        <p style="color:var(--muted);font-size:13px;margin-top:4px;"><?php echo $tab === 'terminal' ? 'Run commands on your server in a safe, audited shell.' : 'Server tools, logs, bandwidth and maintenance utilities.'; ?></p>
+    </div>
+    <a class="btn btn-secondary" href="<?php echo $base; ?>/status">&#9889; System Status</a>
 </div>
 
 <div class="tabs">
@@ -33,7 +36,7 @@ $bin = $caps['binaries'] ?? [];
 <?php endif; ?>
 
 <?php if ($tab === 'overview'): ?>
-<div class="cp-grid" style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:18px;">
+<div class="cp-grid" style="background:#fff;border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:0 4px 14px rgba(44,66,53,.05);">
     <?php foreach ($tabs as $key => [$label, $icon]): if ($key === 'overview') continue; ?>
         <a class="cp-tile" href="<?php echo $base; ?>/server/<?php echo $key; ?>">
             <span class="cp-tile-icon"><?php echo $icon; ?></span>
@@ -47,35 +50,34 @@ $bin = $caps['binaries'] ?? [];
 </div>
 
 <?php elseif ($tab === 'terminal'): ?>
-<div class="panel">
-    <div class="panel-head" style="display:flex;justify-content:space-between;align-items:center;">
-        <span>&#9003; Web Terminal</span>
-        <span class="muted" style="font-size:12px;">Runs as <code>www-data</code> · commands are audited</span>
+<div class="term-card">
+    <div class="term-head">
+        <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="term-title">bash &middot; <?php echo e(getenv('PANEL_HOME') ?: '/var/www'); ?></span>
+        <span class="term-tags"><span class="term-tag">www-data</span><span class="term-tag">audited</span></span>
     </div>
-    <div class="panel-body">
-        <div id="term" class="terminal">Web Control Panel terminal ready.
+    <div id="term" class="terminal">Web Control Panel terminal ready.
 Type a command below and press Enter. Working directory:
   <?php echo e(getenv('PANEL_HOME') ?: '/var/www'); ?>
 
 </div>
-        <div class="terminal-input">
-            <span class="mono" style="padding-top:10px;color:var(--muted);">$</span>
-            <input id="term-cmd" autocomplete="off" placeholder="ls -la /var/www" style="flex:1;">
-            <select id="term-cwd" style="width:auto;">
-                <option value="/var/www">/var/www</option>
-                <option value="<?php echo e(dirname(__DIR__, 3)); ?>">panel directory</option>
-                <option value="/tmp">/tmp</option>
-            </select>
-            <button class="btn btn-primary" id="term-run" onclick="runCommand()">Run</button>
-        </div>
-        <p class="muted" style="font-size:12px;margin-top:10px;">Disable with <code>PANEL_TERMINAL=0</code> in <code>.env</code>. The terminal has the same privileges as the panel process.</p>
+    <div class="term-input-row">
+        <span class="term-prompt" aria-hidden="true">$</span>
+        <input id="term-cmd" autocomplete="off" placeholder="ls -la /var/www" aria-label="Command">
+        <select id="term-cwd" aria-label="Working directory">
+            <option value="/var/www">/var/www</option>
+            <option value="<?php echo e(dirname(__DIR__, 3)); ?>">panel directory</option>
+            <option value="/tmp">/tmp</option>
+        </select>
+        <button class="btn term-run" id="term-run" onclick="runCommand()">Run</button>
     </div>
 </div>
+<p class="muted" style="font-size:12px;margin-top:12px;">Disable with <code>PANEL_TERMINAL=0</code> in <code>.env</code>. The terminal has the same privileges as the panel process.</p>
 
 <?php elseif ($tab === 'login-logs'): ?>
 <div class="grid" style="margin-bottom:18px;">
-    <div class="stat-card"><div class="stat-icon" style="background:#d9534f;">&#9888;</div><div><div class="stat-value"><?php echo number_format($failures['total']); ?></div><div class="stat-label">Failed logins</div></div></div>
-    <div class="stat-card"><div class="stat-icon" style="background:#5cb85c;">&#10004;</div><div><div class="stat-value"><?php echo count($logins); ?></div><div class="stat-label">Recent successful logins</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:#a2484f;">&#9888;</div><div><div class="stat-value"><?php echo number_format($failures['total']); ?></div><div class="stat-label">Failed logins</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:#4f8a5f;">&#10004;</div><div><div class="stat-value"><?php echo count($logins); ?></div><div class="stat-label">Recent successful logins</div></div></div>
 </div>
 <div class="tool-grid">
     <div class="panel">
@@ -117,8 +119,8 @@ Type a command below and press Enter. Working directory:
 
 <?php elseif ($tab === 'bandwidth'): ?>
 <div class="grid" style="margin-bottom:18px;">
-    <div class="stat-card"><div class="stat-icon" style="background:#0088cc;">&#128200;</div><div><div class="stat-value"><?php echo Host::formatBytes($bandwidth['total']); ?></div><div class="stat-label">Last 30 days</div></div></div>
-    <div class="stat-card"><div class="stat-icon" style="background:#5cb85c;">&#127760;</div><div><div class="stat-value"><?php echo count($bandwidth['domains']); ?></div><div class="stat-label">Domains with logs</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:#3b5648;">&#128200;</div><div><div class="stat-value"><?php echo Host::formatBytes($bandwidth['total']); ?></div><div class="stat-label">Last 30 days</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:#4f8a5f;">&#127760;</div><div><div class="stat-value"><?php echo count($bandwidth['domains']); ?></div><div class="stat-label">Domains with logs</div></div></div>
 </div>
 <div class="tool-grid">
     <div class="panel">

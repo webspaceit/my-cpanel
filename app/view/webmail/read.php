@@ -6,10 +6,15 @@
         <input type="hidden" name="uid" value="<?php echo $message['uid']; ?>">
         <button type="submit" class="btn btn-danger">Delete</button>
     </form>
-    <?php if (isset($flash)): ?>
-        <span class="wm-flash <?php echo $flash['type']; ?>" style="margin:0 0 0 10px;"><?php echo htmlspecialchars($flash['msg']); ?></span>
-    <?php endif; ?>
 </div>
+
+<?php if (isset($flash)): ?>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    toast(<?php echo json_encode($flash['msg'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>, '<?php echo $flash['type'] === 'err' ? 'err' : 'ok'; ?>');
+});
+</script>
+<?php endif; ?>
 
 <div class="wm-message">
     <div class="wm-message-head">

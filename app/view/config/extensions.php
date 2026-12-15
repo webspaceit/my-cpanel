@@ -4,11 +4,11 @@
 
 <div class="grid" style="margin-bottom:24px;">
     <div class="stat-card">
-        <div class="stat-icon" style="background:#0088cc;">&#128268;</div>
+        <div class="stat-icon" style="background:#3b5648;">&#128268;</div>
         <div><div class="stat-value"><?php echo count($extensions); ?></div><div class="stat-label">Loaded Extensions</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#5cb85c;">&#128187;</div>
+        <div class="stat-icon" style="background:#4f8a5f;">&#128187;</div>
         <div><div class="stat-value"><?php echo htmlspecialchars(PHP_VERSION); ?></div><div class="stat-label">PHP Version</div></div>
     </div>
 </div>
@@ -24,17 +24,17 @@
             <?php foreach ($extensions as $ext):
                 /* Categorise by colour */
                 $color = match(true) {
-                    in_array($ext, ['pdo','pdo_mysql','pdo_sqlite','mysqli'])     => '#0088cc',
-                    in_array($ext, ['openssl','sodium','hash','mcrypt'])          => '#27ae60',
-                    in_array($ext, ['curl','sockets','ftp'])                      => '#e67e22',
-                    in_array($ext, ['json','xml','simplexml','dom','xmlreader'])  => '#9b59b6',
-                    in_array($ext, ['gd','imagick','exif'])                       => '#e17055',
-                    in_array($ext, ['mbstring','intl','iconv'])                   => '#16a085',
-                    in_array($ext, ['zip','zlib','bz2'])                         => '#f39c12',
-                    default                                                       => '#7f8c8d',
+                    in_array($ext, ['pdo','pdo_mysql','pdo_sqlite','mysqli'])     => '#3b5648',
+                    in_array($ext, ['openssl','sodium','hash','mcrypt'])          => '#4f8a5f',
+                    in_array($ext, ['curl','sockets','ftp'])                      => '#a86a3d',
+                    in_array($ext, ['json','xml','simplexml','dom','xmlreader'])  => '#5f6b5a',
+                    in_array($ext, ['gd','imagick','exif'])                       => '#a86a3d',
+                    in_array($ext, ['mbstring','intl','iconv'])                   => '#3d7a72',
+                    in_array($ext, ['zip','zlib','bz2'])                         => '#b8862f',
+                    default                                                       => '#7c857d',
                 };
             ?>
-            <span class="ext-chip" style="background:<?php echo $color; ?>18;color:<?php echo $color; ?>;border:1px solid <?php echo $color; ?>44;">
+            <span class="ext-chip">
                 <?php echo htmlspecialchars($ext); ?>
             </span>
             <?php endforeach; ?>

@@ -69,20 +69,23 @@ $backDir = $currentDir ?? dirname($path);
     <div id="ed-statusbar">
         <span id="ed-cursor">Ln 1, Col 1</span>
         <span id="ed-enc">UTF-8</span>
-        <span id="ed-unsaved" style="display:none;color:#f0ad4e;">● Unsaved changes</span>
+        <span id="ed-unsaved" style="display:none;color:#b8862f;">● Unsaved changes</span>
         <span style="margin-left:auto;">&#127744; <?php echo htmlspecialchars(basename($path)); ?></span>
     </div>
 
 </div>
 
 <style>
-.content { padding: 0 !important; overflow: hidden; }
+/* Page frame: cream gap around a rounded editor card */
+.content { padding: 16px 20px !important; background: var(--content-bg); }
 
 #editor-wrap {
     display: flex;
     flex-direction: column;
-    height: calc(100vh - 54px);
-    background: #1d2127;
+    height: calc(100vh - 86px);
+    background: #0b1511;
+    border-radius: 16px;
+    overflow: hidden;
     font-family: Consolas, 'Fira Code', 'Courier New', monospace;
 }
 
@@ -112,17 +115,17 @@ $backDir = $currentDir ?? dirname($path);
     transition: background .12s;
 }
 .ed-btn:hover        { background: #4a5568; }
-.ed-btn-primary      { background: #0088cc; border-color: #0070aa; color: #fff; }
-.ed-btn-primary:hover{ background: #0070a8; }
+.ed-btn-primary      { background: #3b5648; border-color: #4a6a58; color: #fff; }
+.ed-btn-primary:hover{ background: #2c4235; }
 .ed-sep {
     width: 1px; height: 20px;
     background: #4a5060;
     margin: 0 4px;
 }
 .ed-lang-badge {
-    background: #0088cc22;
-    color: #5bc8f5;
-    border: 1px solid #0088cc44;
+    background: rgba(227, 176, 75, .16);
+    color: #e3b04b;
+    border: 1px solid rgba(227, 176, 75, .40);
     border-radius: 4px;
     padding: 2px 8px;
     font-size: 11px;
@@ -156,7 +159,7 @@ $backDir = $currentDir ?? dirname($path);
 
 #ed-content {
     flex: 1;
-    background: #1d2127;
+    background: #0b1511;
     color: #abb2bf;
     border: none;
     outline: none;
@@ -251,7 +254,7 @@ function editorSave() {
         btn.disabled    = false;
     })
     .catch(e => {
-        alert('Save failed: ' + e.message);
+        toast('Save failed: ' + e.message, 'err');
         btn.innerHTML = '&#128190; Save';
         btn.disabled  = false;
         sta.textContent = '';
@@ -268,9 +271,9 @@ function editorSaveClose() {
     .then(r => r.json())
     .then(d => {
         if (d.success) window.location.href = ED_BASE + '/files?dir=' + encodeURIComponent(<?php echo json_encode($currentDir); ?>);
-        else alert('Save failed: ' + (d.error || 'unknown error'));
+        else toast('Save failed: ' + (d.error || 'unknown error'), 'err');
     })
-    .catch(e => alert('Save failed: ' + e.message));
+    .catch(e => toast('Save failed: ' + e.message, 'err'));
 }
 
 /* ---- Key bindings ---- */

@@ -1,12 +1,15 @@
 <div class="wm-toolbar">
     <h1 style="font-size:19px; font-weight:700; margin:0;"><?php echo htmlspecialchars($folder); ?></h1>
-    <?php if (isset($flash)): ?>
-        <span class="wm-flash <?php echo $flash['type']; ?>" style="margin:0 0 0 14px;"><?php echo htmlspecialchars($flash['msg']); ?></span>
-    <?php endif; ?>
 </div>
 
-<?php if (isset($error) && $error): ?>
-    <div class="wm-flash err"><?php echo htmlspecialchars($error); ?></div>
+<?php if (isset($flash) || (isset($error) && $error)): ?>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    <?php if (isset($flash)): ?>toast(<?php echo json_encode($flash['msg'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>, '<?php echo $flash['type'] === 'err' ? 'err' : 'ok'; ?>');
+    <?php endif; ?>
+    <?php if (isset($error) && $error): ?>toast(<?php echo json_encode($error, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>, 'err');<?php endif; ?>
+});
+</script>
 <?php endif; ?>
 
 <?php if (empty($messages)): ?>

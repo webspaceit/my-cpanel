@@ -9,19 +9,19 @@
 <!-- Stats -->
 <div class="grid" style="margin-bottom:24px;">
     <div class="stat-card">
-        <div class="stat-icon" style="background:#0088cc;">&#128226;</div>
+        <div class="stat-icon" style="background:#3b5648;">&#128226;</div>
         <div><div class="stat-value"><?php echo count($accounts); ?></div><div class="stat-label">Total Accounts</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#5cb85c;">&#9654;</div>
+        <div class="stat-icon" style="background:#4f8a5f;">&#9654;</div>
         <div><div class="stat-value"><?php echo count(array_filter($accounts, fn($a) => $a['enabled'])); ?></div><div class="stat-label">Enabled</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#f0ad4e;">&#128268;</div>
+        <div class="stat-icon" style="background:#b8862f;">&#128268;</div>
         <div><div class="stat-value"><?php echo count($live); ?></div><div class="stat-label">Live Connections</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#d9534f;">&#128190;</div>
+        <div class="stat-icon" style="background:#a2484f;">&#128190;</div>
         <div><div class="stat-value"><?php
             $sum = array_sum(array_map(fn($a) => (int)$a['quota_mb'], $accounts));
             echo $sum;
@@ -147,7 +147,7 @@ function connectFtp(id, btn) {
     btn.disabled = true;
     apiRequest('/ftp/' + id + '/connect', 'POST', {})
         .then(d => {
-            alert('FTP connection details\n\nHost: ' + d.host + '\nPort: ' + d.port + '\nUser: ' + d.user + '\nHome: ' + d.home + '\n\nUse the password set for this account.');
+            toast('FTP connection details\n\nHost: ' + d.host + '\nPort: ' + d.port + '\nUser: ' + d.user + '\nHome: ' + d.home + '\n\nUse the password set for this account.', 'ok');
         })
         .catch(e => { toast(e.message, 'err'); })
         .finally(() => { btn.disabled = false; btn.textContent = orig; });

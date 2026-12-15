@@ -53,7 +53,7 @@
         $iniFile = dirname(__DIR__, 3) . '/.user.ini';
         $iniContent = is_file($iniFile) ? htmlspecialchars(file_get_contents($iniFile)) : '(no .user.ini file yet)';
         ?>
-        <pre style="background:#f6f8fa;border:1px solid var(--border);border-radius:6px;padding:12px;font-size:13px;white-space:pre-wrap;min-height:60px;"><?php echo $iniContent; ?></pre>
+        <pre style="background:#f7f8f2;border:1px solid var(--border);border-radius:6px;padding:12px;font-size:13px;white-space:pre-wrap;min-height:60px;"><?php echo $iniContent; ?></pre>
     </div>
 </div>
 

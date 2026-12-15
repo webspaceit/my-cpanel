@@ -20,23 +20,23 @@ $redirCount  = count($redirects);
 <!-- Stats -->
 <div class="grid" style="margin-bottom:24px;">
     <div class="stat-card">
-        <div class="stat-icon" style="background:#0088cc;">&#127760;</div>
+        <div class="stat-icon" style="background:#3b5648;">&#127760;</div>
         <div><div class="stat-value"><?php echo count($domains); ?></div><div class="stat-label">Total Domains</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#5cb85c;">&#9670;</div>
+        <div class="stat-icon" style="background:#4f8a5f;">&#9670;</div>
         <div><div class="stat-value"><?php echo $subCount; ?></div><div class="stat-label">Subdomains</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#9b59b6;">&#11835;</div>
+        <div class="stat-icon" style="background:#5f6b5a;">&#11835;</div>
         <div><div class="stat-value"><?php echo $addonCount; ?></div><div class="stat-label">Addon Domains</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#e67e22;">&#8596;</div>
+        <div class="stat-icon" style="background:#a86a3d;">&#8596;</div>
         <div><div class="stat-value"><?php echo $aliasCount; ?></div><div class="stat-label">Aliases</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#c0392b;">&#8618;</div>
+        <div class="stat-icon" style="background:#a2484f;">&#8618;</div>
         <div><div class="stat-value"><?php echo $redirCount; ?></div><div class="stat-label">Redirects</div></div>
     </div>
 </div>
@@ -316,8 +316,8 @@ $redirCount  = count($redirects);
             <button class="btn btn-primary" onclick="runNetworkTool()" id="nt-btn">Run</button>
         </div>
         <div id="nt-result" style="display:none;">
-            <div style="padding:10px 14px;background:#f6f8fa;border:1px solid var(--border);border-radius:6px 6px 0 0;font-weight:600;font-size:13px;" id="nt-result-title">Result</div>
-            <pre id="nt-output" style="margin:0;padding:16px;font-size:13px;background:#f6f8fa;border:1px solid var(--border);border-top:none;border-radius:0 0 6px 6px;white-space:pre-wrap;word-break:break-all;max-height:340px;overflow-y:auto;"></pre>
+            <div style="padding:10px 14px;background:#f7f8f2;border:1px solid var(--border);border-radius:6px 6px 0 0;font-weight:600;font-size:13px;" id="nt-result-title">Result</div>
+            <pre id="nt-output" style="margin:0;padding:16px;font-size:13px;background:#f7f8f2;border:1px solid var(--border);border-top:none;border-radius:0 0 6px 6px;white-space:pre-wrap;word-break:break-all;max-height:340px;overflow-y:auto;"></pre>
         </div>
     </div>
 </div>
@@ -328,8 +328,8 @@ $redirCount  = count($redirects);
 <style>
 .dom-tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 10px;
 }
 .dom-tile {
     display: flex;
@@ -337,12 +337,12 @@ $redirCount  = count($redirects);
     align-items: center;
     justify-content: center;
     gap: 9px;
-    padding: 20px 8px 16px;
-    background: var(--card-bg, #fff);
-    border: 1px solid var(--border, #dde2e8);
-    border-radius: 10px;
+    padding: 15px 8px 13px;
+    background: #fafbf5;
+    border: 1px solid #e7eadf;
+    border-radius: 14px;
     cursor: pointer;
-    transition: box-shadow .15s, border-color .15s, transform .1s;
+    transition: box-shadow .15s, border-color .15s, transform .12s, background .15s;
     font-family: inherit;
     font-size: 13px;
     color: inherit;
@@ -350,12 +350,13 @@ $redirCount  = count($redirects);
     text-decoration: none;
 }
 .dom-tile:hover {
-    border-color: #0088cc;
-    box-shadow: 0 4px 14px rgba(0,136,204,.15);
+    border-color: #e3b04b;
+    background: #fff;
+    box-shadow: 0 8px 18px rgba(44,66,53,.10);
     transform: translateY(-2px);
 }
-.dom-tile-icon  { font-size: 26px; line-height: 1; }
-.dom-tile-label { font-size: 12.5px; font-weight: 500; line-height: 1.3; }
+.dom-tile-icon  { font-size: 21px; line-height: 1; height: 26px; display: grid; place-items: center; color: #3b5648; }
+.dom-tile-label { font-size: 11.5px; font-weight: 600; line-height: 1.3; color: #3d473f; }
 </style>
 
 <!-- ============================================================
@@ -505,7 +506,7 @@ function openAddSubdomain() {
                 <label style="margin-top:18px;">Domain Path</label>
                 <div style="display:flex;align-items:center;border:1px solid var(--border,#d7dce2);border-radius:6px;overflow:hidden;">
                     <span id="sub-path-prefix"
-                          style="padding:9px 12px;background:#f6f8fa;color:var(--muted,#7a8590);font-size:13px;white-space:nowrap;border-right:1px solid var(--border,#d7dce2);">/home/cpanel/</span>
+                          style="padding:9px 12px;background:#f7f8f2;color:var(--muted,#7a8590);font-size:13px;white-space:nowrap;border-right:1px solid var(--border,#d7dce2);">/home/cpanel/</span>
                     <input type="text" id="sub-path-suffix"
                            value="public_html/"
                            style="border:none;border-radius:0;flex:1;min-width:0;box-shadow:none;">
@@ -516,7 +517,7 @@ function openAddSubdomain() {
             <div style="padding-top:4px;">
                 <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-weight:400;margin-top:0;">
                     <input type="checkbox" id="sub-ssl" checked
-                           style="width:auto;margin-top:3px;accent-color:#0088cc;">
+                           style="width:auto;margin-top:3px;accent-color:#3b5648;">
                     <span>
                         <strong style="font-size:13px;">Issue SSL Certificate</strong><br>
                         <span style="color:var(--muted,#7a8590);font-size:12px;font-weight:400;">

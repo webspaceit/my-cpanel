@@ -62,9 +62,13 @@ function dnssec(domain, action, btn) {
     btn.textContent = 'Working…';
     apiRequest('/dns/dnssec', 'POST', {domain: domain, action: action})
         .then(r => {
-            toast(r.message || 'Done');
-            if (r.ds) alert('DS record:\n\n' + r.ds + '\n\nAdd this at your registrar.');
-            setTimeout(() => location.reload(), 800);
+            if (r.ds) {
+                toast('DS record:\n\n' + r.ds + '\n\nAdd this at your registrar.', 'ok');
+                setTimeout(() => location.reload(), 8000);
+            } else {
+                toast(r.message || 'Done');
+                setTimeout(() => location.reload(), 800);
+            }
         })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; btn.textContent = label; });
 }

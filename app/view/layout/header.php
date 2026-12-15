@@ -6,6 +6,7 @@
     <meta name="csrf" content="<?php echo csrf_token(); ?>">
     <title><?php echo htmlspecialchars($pageTitle); ?> | Web Control Panel</title>
     <link rel="stylesheet" href="<?php echo $base; ?>/public/css/main.css?v=<?php echo PANEL_ASSET_VER; ?>">
+    <script>try { if (localStorage.getItem('panelSideCollapsed') === '1') document.documentElement.classList.add('side-collapsed'); } catch (e) {}</script>
 </head>
 <body data-base="<?php echo $base; ?>" data-active="<?php echo htmlspecialchars($activeNav); ?>">
     <header class="topbar">
@@ -39,23 +40,81 @@
         </div>
     </header>
     <aside class="sidebar">
+        <button type="button" class="side-toggle" id="sideToggle" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+        </button>
+        <?php
+            $avName  = $_SESSION['panel_user']['full_name'] ?? $_SESSION['panel_user']['username'] ?? 'User';
+            $avUser  = $_SESSION['panel_user']['username'] ?? '';
+            $avRole  = $_SESSION['panel_user']['role'] ?? 'user';
+            $avWords = preg_split('/\s+/', trim((string) $avName));
+            $avInit  = strtoupper(mb_substr($avWords[0] ?? 'U', 0, 1) . (count($avWords) > 1 ? mb_substr(end($avWords), 0, 1) : ''));
+        ?>
+        <div class="av-profile">
+            <div class="av-avatar"><?php echo htmlspecialchars($avInit); ?></div>
+            <div class="av-profile-name"><?php echo htmlspecialchars($avName); ?></div>
+            <div class="av-profile-role"><?php echo htmlspecialchars($avUser); ?></div>
+            <span class="av-profile-badge">&#9733; <?php echo htmlspecialchars($avRole); ?></span>
+        </div>
+        <?php
+            /* Active sidebar item: match the current URL path under the panel base */
+            $avPath    = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '';
+            $basePath  = parse_url($base, PHP_URL_PATH) ?: '';
+            if ($basePath !== '' && strpos($avPath, $basePath) === 0) $avPath = substr($avPath, strlen($basePath));
+            $avPath    = '/' . ltrim($avPath, '/');
+            $sideOn    = function (string $prefix) use ($avPath): bool {
+                if ($prefix === '/') return $avPath === '/' || $avPath === '/index.php';
+                return $avPath === $prefix || strpos($avPath, $prefix . '/') === 0;
+            };
+            $sideCls   = function (string $prefix) use ($sideOn): string {
+                return 'side-link' . ($sideOn($prefix) ? ' active' : '');
+            };
+        ?>
+        <?php
+            /* Line icons for the side menu (same stroke style as the dashboard theme) */
+            $sidePaths = [
+                'home'    => '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+                'user'    => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+                'users'   => '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><circle cx="17" cy="8" r="3"/><path d="M17 14.5c3 0 5 1.8 5 5"/>',
+                'globe'   => '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3 3 15 0 18"/><path d="M12 3c-3 3-3 15 0 18"/>',
+                'db'      => '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+                'pma'     => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M9 9v11"/>',
+                'mail'    => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+                'webmail' => '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+                'file'    => '<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/>',
+                'ftp'     => '<path d="M4 8l4-4 4 4M8 4v12"/><path d="M20 16l-4 4-4-4M16 20V8"/>',
+                'apps'    => '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>',
+                'shield'  => '<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+                'term'    => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>',
+                'send'    => '<path d="M21 3L3 10l7 3 3 7z"/><path d="M10 13l11-10"/>',
+                'bolt'    => '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+                'dns'     => '<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5V12M12 12l-6 5M12 12l6 5"/>',
+                'lock'    => '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+                'cron'    => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+                'archive' => '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8"/><path d="M10 12h4"/>',
+                'logs'    => '<path d="M4 6h16M4 12h16M4 18h10"/>',
+            ];
+            $sideIco = function (string $k) use ($sidePaths): string {
+                return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($sidePaths[$k] ?? '') . '</svg>';
+            };
+        ?>
         <h3 class="sidebar-title">Quick Launch</h3>
-        <a class="side-link" href="<?php echo $base; ?>/">
-            <span class="side-icon">&#8962;</span> Home
+        <a class="<?php echo $sideCls('/'); ?>" href="<?php echo $base; ?>">
+            <span class="side-icon"><?php echo $sideIco('home'); ?></span> Home
         </a>
-        <a class="side-link" href="<?php echo $base; ?>/users">
-            <span class="side-icon">&#128100;</span> User Management
+        <a class="<?php echo $sideCls('/users'); ?>" href="<?php echo $base; ?>/users">
+            <span class="side-icon"><?php echo $sideIco('user'); ?></span> User Management
         </a>
         <?php if (in_array(($_SESSION['panel_user']['role'] ?? ''), ['admin', 'reseller'], true)): ?>
-        <a class="side-link" href="<?php echo $base; ?>/panel-users">
-            <span class="side-icon">&#128101;</span> <?php echo ($_SESSION['panel_user']['role'] ?? '') === 'admin' ? 'Panel Users' : 'My Customers'; ?>
+        <a class="<?php echo $sideCls('/panel-users'); ?>" href="<?php echo $base; ?>/panel-users">
+            <span class="side-icon"><?php echo $sideIco('users'); ?></span> <?php echo ($_SESSION['panel_user']['role'] ?? '') === 'admin' ? 'Panel Users' : 'My Customers'; ?>
         </a>
         <?php endif; ?>
-        <a class="side-link" href="<?php echo $base; ?>/domains">
-            <span class="side-icon">&#127760;</span> Domains
+        <a class="<?php echo $sideCls('/domains'); ?>" href="<?php echo $base; ?>/domains">
+            <span class="side-icon"><?php echo $sideIco('globe'); ?></span> Domains
         </a>
-        <a class="side-link" href="<?php echo $base; ?>/databases">
-            <span class="side-icon">&#128451;</span> Databases
+        <a class="<?php echo $sideCls('/databases'); ?>" href="<?php echo $base; ?>/databases">
+            <span class="side-icon"><?php echo $sideIco('db'); ?></span> Databases
         </a>
         <?php
             $pmaCfg = $GLOBALS['panelConfig']['phpmyadmin']['url'] ?? '';
@@ -65,50 +124,50 @@
                 else $pmaUrl .= $pmaCfg;
         ?>
         <a class="side-link" href="<?php echo htmlspecialchars($pmaUrl); ?>" target="_blank" rel="noopener">
-            <span class="side-icon">&#128121;</span> phpMyAdmin
+            <span class="side-icon"><?php echo $sideIco('pma'); ?></span> phpMyAdmin
         </a>
         <?php endif; ?>
-        <a class="side-link" href="<?php echo $base; ?>/mail/accounts">
-            <span class="side-icon">&#9993;</span> Email Accounts
+        <a class="<?php echo $sideCls('/mail/accounts'); ?>" href="<?php echo $base; ?>/mail/accounts">
+            <span class="side-icon"><?php echo $sideIco('mail'); ?></span> Email Accounts
         </a>
-        <a class="side-link" href="<?php echo $base; ?>/webmail">
-            <span class="side-icon">&#128231;</span> Webmail
+        <a class="<?php echo $sideCls('/webmail'); ?>" href="<?php echo $base; ?>/webmail">
+            <span class="side-icon"><?php echo $sideIco('webmail'); ?></span> Webmail
         </a>
-        <a class="side-link" href="<?php echo $base; ?>/files">
-            <span class="side-icon">&#128196;</span> File Manager
+        <a class="<?php echo $sideCls('/files'); ?>" href="<?php echo $base; ?>/files">
+            <span class="side-icon"><?php echo $sideIco('file'); ?></span> File Manager
         </a>
-        <a class="side-link" href="<?php echo $base; ?>/ftp">
-            <span class="side-icon">&#128226;</span> FTP Accounts
+        <a class="<?php echo $sideCls('/ftp'); ?>" href="<?php echo $base; ?>/ftp">
+            <span class="side-icon"><?php echo $sideIco('ftp'); ?></span> FTP Accounts
         </a>
-        <a class="side-link" href="<?php echo $base; ?>/apps">
-            <span class="side-icon">&#128241;</span> Applications
+        <a class="<?php echo $sideCls('/apps'); ?>" href="<?php echo $base; ?>/apps">
+            <span class="side-icon"><?php echo $sideIco('apps'); ?></span> Applications
         </a>
-        <a class="side-link" href="<?php echo $base; ?>/security">
-            <span class="side-icon">&#128737;</span> Security Center
+        <a class="<?php echo $sideCls('/security'); ?>" href="<?php echo $base; ?>/security">
+            <span class="side-icon"><?php echo $sideIco('shield'); ?></span> Security Center
         </a>
-        <a class="side-link" href="<?php echo $base; ?>/server/terminal">
-            <span class="side-icon">&#9003;</span> Terminal
+        <a class="<?php echo $sideCls('/server/terminal'); ?>" href="<?php echo $base; ?>/server/terminal">
+            <span class="side-icon"><?php echo $sideIco('term'); ?></span> Terminal
         </a>
-        <a class="side-link" href="<?php echo $base; ?>/mail/tools?tab=queue">
-            <span class="side-icon">&#128228;</span> Email Tools
+        <a class="<?php echo $sideCls('/mail/tools'); ?>" href="<?php echo $base; ?>/mail/tools?tab=queue">
+            <span class="side-icon"><?php echo $sideIco('send'); ?></span> Email Tools
         </a>
-        <a class="side-link" href="<?php echo $base; ?>/status">
-            <span class="side-icon">&#9889;</span> System Status
+        <a class="<?php echo $sideCls('/status'); ?>" href="<?php echo $base; ?>/status">
+            <span class="side-icon"><?php echo $sideIco('bolt'); ?></span> System Status
         </a>
-        <a class="side-link" href="<?php echo $base; ?>/dns">
-            <span class="side-icon">&#127760;</span> DNS Zone Editor
+        <a class="<?php echo $sideCls('/dns'); ?>" href="<?php echo $base; ?>/dns">
+            <span class="side-icon"><?php echo $sideIco('dns'); ?></span> DNS Zone Editor
         </a>
-        <a class="side-link" href="<?php echo $base; ?>/ssl">
-            <span class="side-icon">&#128274;</span> SSL / TLS
+        <a class="<?php echo $sideCls('/ssl'); ?>" href="<?php echo $base; ?>/ssl">
+            <span class="side-icon"><?php echo $sideIco('lock'); ?></span> SSL / TLS
         </a>
-        <a class="side-link" href="<?php echo $base; ?>/cron">
-            <span class="side-icon">&#9200;</span> Cron Jobs
+        <a class="<?php echo $sideCls('/cron'); ?>" href="<?php echo $base; ?>/cron">
+            <span class="side-icon"><?php echo $sideIco('cron'); ?></span> Cron Jobs
         </a>
-        <a class="side-link" href="<?php echo $base; ?>/backups">
-            <span class="side-icon">&#128190;</span> Backups &amp; Restore
+        <a class="<?php echo $sideCls('/backups'); ?>" href="<?php echo $base; ?>/backups">
+            <span class="side-icon"><?php echo $sideIco('archive'); ?></span> Backups &amp; Restore
         </a>
-        <a class="side-link" href="<?php echo $base; ?>/logs">
-            <span class="side-icon">&#128220;</span> Logs &amp; Metrics
+        <a class="<?php echo $sideCls('/logs'); ?>" href="<?php echo $base; ?>/logs">
+            <span class="side-icon"><?php echo $sideIco('logs'); ?></span> Logs &amp; Metrics
         </a>
         <div class="sidebar-footer">
             <button class="btn btn-primary btn-block" onclick="openCreateUser()">+ Create User</button>

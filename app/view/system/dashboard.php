@@ -11,7 +11,7 @@ function dshUrl($href, $base) {
 function dshSection(string $id, string $icon, string $color, string $title, int $count = 0): void {
     echo '<section class="dsec" id="section-' . $id . '">';
     echo '<div class="dsec-head" onclick="toggleSection(\'' . $id . '\')">';
-    echo '<span class="dsec-ico" style="background:' . $color . '1f;color:' . $color . ';">' . $icon . '</span>';
+    echo '<span class="dsec-ico" style="background:' . $color . '1a;color:' . $color . ';">' . $icon . '</span>';
     echo '<span class="dsec-title">' . $title . '</span>';
     if ($count > 0) echo '<span class="dsec-count">' . $count . '</span>';
     echo '<span class="dsec-arrow" id="arrow-' . $id . '">&#8250;</span>';
@@ -24,6 +24,22 @@ function dshTile(string $icon, string $label, string $href, string $base): void 
     echo '<span class="dtile-ico">' . $icon . '</span>';
     echo '<span class="dtile-label">' . htmlspecialchars($label) . '</span>';
     echo '</a>';
+}
+/* Decorative sparkline (SVG), no data claim */
+function dshSpark(string $variant = 'a', string $color = '#3b5648'): string {
+    $shapes = [
+        'a' => '0,22 12,20 24,24 36,12 48,16 60,8 72,14 84,6 96,12 108,10',
+        'b' => '0,10 12,16 24,8 36,14 48,20 60,12 72,18 84,10 96,16 108,8',
+        'c' => '0,20 12,18 24,14 36,16 48,10 60,12 72,6 84,10 96,4 108,8',
+        'd' => '0,8 12,12 24,18 36,10 48,16 60,20 72,14 84,18 96,12 108,16',
+        'e' => '0,16 12,12 24,18 36,26 48,18 60,14 72,20 84,12 96,16 108,10',
+    ];
+    $pts = $shapes[$variant] ?? $shapes['a'];
+    $area = '0,30 ' . str_replace(',', ',', $pts) . ' 108,30';
+    return '<svg class="spk" viewBox="0 0 108 30" preserveAspectRatio="none" aria-hidden="true">'
+        . '<polygon points="' . $area . '" fill="' . $color . '" opacity=".10"/>'
+        . '<polyline points="' . $pts . '" fill="none" stroke="' . $color . '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+        . '</svg>';
 }
 
 $diskPct  = min(100, (float) $diskPercent);
@@ -40,78 +56,131 @@ $userName = $_SESSION['panel_user']['full_name'] ?? $_SESSION['panel_user']['use
 $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
 ?>
 
-<div class="dash">
+<div class="dash aviro">
 
-    <!-- ================= HERO ================= -->
-    <div class="dash-hero">
-        <div class="hero-main">
-            <div class="hero-kicker">Dashboard</div>
-            <h1>Welcome back, <?php echo htmlspecialchars($userName); ?></h1>
-            <p>Here is the current state of <strong><?php echo htmlspecialchars($mainDomain); ?></strong> and the services on this server.</p>
-            <div class="hero-actions">
-                <a class="hero-btn primary" href="<?php echo $base; ?>/files">Open File Manager</a>
-                <a class="hero-btn" href="<?php echo $base; ?>/domains#sec-all">Add a Domain</a>
-                <a class="hero-btn" href="<?php echo $base; ?>/status">System Status</a>
+    <!-- ================= SEARCH CARD ================= -->
+    <div class="av-search">
+        <div class="av-search-row">
+            <div class="av-field av-field-grow">
+                <span class="av-field-ico">&#128269;</span>
+                <input type="search" id="dash-search" placeholder="Search tools and features" autocomplete="off" aria-label="Search tools and features">
+                <button type="button" id="dash-search-clear" class="av-clear" aria-label="Clear search">&times;</button>
             </div>
+            <button type="button" class="av-btn av-btn-yellow" onclick="dshRunSearch()">SEARCH</button>
         </div>
-        <div class="hero-meta">
-            <div class="hero-row"><span>Server IP</span><strong><?php echo htmlspecialchars($serverIp); ?></strong></div>
-            <div class="hero-row"><span>Primary domain</span><strong><?php echo htmlspecialchars($mainDomain); ?></strong></div>
-            <div class="hero-row"><span>PHP version</span><strong><?php echo htmlspecialchars($phpVersion); ?></strong></div>
-            <div class="hero-date"><?php echo date('D, d M Y'); ?></div>
+        <div class="av-search-quick">
+            <span class="av-chip">&#128193; <a href="<?php echo $base; ?>/files">File Manager</a></span>
+            <span class="av-chip">&#127760; <a href="<?php echo $base; ?>/domains">Domains</a></span>
+            <span class="av-chip">&#128451; <a href="<?php echo $base; ?>/databases">Databases</a></span>
+            <span class="av-chip">&#9993; <a href="<?php echo $base; ?>/mail/accounts">Email</a></span>
+            <span class="av-chip">&#128274; <a href="<?php echo $base; ?>/ssl">SSL</a></span>
         </div>
     </div>
 
-    <!-- ================= SEARCH ================= -->
-    <div class="dash-search">
-        <span class="dash-search-ico">&#128269;</span>
-        <input type="search" id="dash-search" placeholder="Search tools and features" autocomplete="off" aria-label="Search tools and features">
-        <button type="button" id="dash-search-clear" class="dash-search-clear" aria-label="Clear search">&times;</button>
-    </div>
     <p class="dash-search-empty" id="dash-search-empty" hidden>No tools match your search.</p>
 
-    <!-- ================= STAT CARDS ================= -->
-    <div class="dash-stats">
-        <a class="stat" href="<?php echo $base; ?>/domains">
-            <span class="stat-ico" style="background:#e0f2fe;color:#0284c7;">&#127760;</span>
-            <div class="stat-body">
-                <div class="stat-value"><?php echo (int) $domainCount; ?></div>
-                <div class="stat-label">Domains</div>
-                <div class="stat-note"><?php echo (int) $addonCount; ?> addon &middot; <?php echo (int) $subdomainCount; ?> sub</div>
+    <!-- ================= TITLE ROW ================= -->
+    <div class="av-title-row">
+        <div>
+            <div class="av-kicker">DASHBOARD</div>
+            <p class="av-sub">Welcome back, <?php echo htmlspecialchars($userName); ?>. Here is the state of <strong><?php echo htmlspecialchars($mainDomain); ?></strong>.</p>
+        </div>
+        <div class="av-actions">
+            <a class="av-btn av-btn-light" href="<?php echo $base; ?>/status">SYSTEM STATUS</a>
+            <a class="av-btn av-btn-green" href="<?php echo $base; ?>/files">OPEN FILE MANAGER</a>
+        </div>
+    </div>
+
+    <!-- ================= TOP: HERO + STATS ================= -->
+    <div class="av-top">
+        <div class="av-hero">
+            <div class="av-hero-head">
+                <span class="av-kicker-light">SERVER OVERVIEW</span>
+                <span class="av-hero-badge">&#9728; <?php echo htmlspecialchars($webServer); ?></span>
             </div>
-        </a>
-        <a class="stat" href="<?php echo $base; ?>/databases">
-            <span class="stat-ico" style="background:#dcfce7;color:#16a34a;">&#128451;</span>
-            <div class="stat-body">
-                <div class="stat-value"><?php echo (int) $dbCount; ?></div>
-                <div class="stat-label">Databases</div>
-                <div class="stat-note">MySQL / MariaDB</div>
+            <div class="av-hero-main">
+                <div>
+                    <div class="av-label">SERVER IP</div>
+                    <div class="av-big mono"><?php echo htmlspecialchars($serverIp); ?></div>
+                    <div class="av-small"><?php echo htmlspecialchars($mainDomain); ?></div>
+                </div>
+                <div class="av-hero-mid">
+                    <div class="av-gold"><?php echo htmlspecialchars(PHP_OS_FAMILY); ?></div>
+                    <div class="av-small">OPERATING SYSTEM</div>
+                </div>
+                <div class="av-right">
+                    <div class="av-label">PHP VERSION</div>
+                    <div class="av-big">PHP <?php echo htmlspecialchars($phpVersion); ?></div>
+                    <div class="av-small"><?php echo htmlspecialchars($currentTime); ?></div>
+                </div>
             </div>
-        </a>
-        <a class="stat" href="<?php echo $base; ?>/mail/accounts">
-            <span class="stat-ico" style="background:#ede9fe;color:#7c3aed;">&#9993;</span>
-            <div class="stat-body">
-                <div class="stat-value"><?php echo (int) $mailboxCount; ?></div>
-                <div class="stat-label">Mailboxes</div>
-                <div class="stat-note">Email accounts</div>
+            <div class="av-map" aria-hidden="true">
+                <svg viewBox="0 0 600 150" preserveAspectRatio="none">
+                    <path d="M60 105 C 190 20, 420 20, 540 95" fill="none" stroke="#e3b04b" stroke-width="2" stroke-dasharray="4 5" opacity=".9"/>
+                    <circle cx="60" cy="105" r="5" fill="#e3b04b"/>
+                    <circle cx="540" cy="95" r="5" fill="#e3b04b"/>
+                </svg>
+                <span class="av-pin av-pin-a"><?php echo htmlspecialchars($serverIp); ?></span>
+                <span class="av-pin av-pin-b"><?php echo htmlspecialchars($mainDomain); ?></span>
             </div>
-        </a>
-        <a class="stat" href="<?php echo $base; ?>/server/disk">
-            <span class="stat-ico" style="background:#ffedd5;color:#ea580c;">&#128190;</span>
-            <div class="stat-body">
-                <div class="stat-value"><?php echo dshBytes($diskUsed); ?></div>
-                <div class="stat-label">Disk used &middot; <?php echo $diskPct; ?>%</div>
-                <div class="progress"><span class="progress-fill <?php echo $diskCls; ?>" style="width:<?php echo $diskPct; ?>%"></span></div>
-                <div class="stat-note">of <?php echo dshBytes($diskTotal); ?></div>
+            <div class="av-timeline">
+                <div class="av-step">
+                    <span class="av-step-dot is-on"></span>
+                    <span class="av-label">WEB SERVER</span>
+                    <strong><?php echo htmlspecialchars($webServer); ?></strong>
+                </div>
+                <div class="av-step">
+                    <span class="av-step-dot is-on"></span>
+                    <span class="av-label">SCRIPTING</span>
+                    <strong>PHP <?php echo htmlspecialchars($phpVersion); ?></strong>
+                </div>
+                <div class="av-step">
+                    <span class="av-step-dot is-on"></span>
+                    <span class="av-label">DATABASE</span>
+                    <strong>MySQL <?php echo htmlspecialchars(explode('-', $mysqlVersion)[0]); ?></strong>
+                </div>
+                <div class="av-step">
+                    <span class="av-step-dot is-on"></span>
+                    <span class="av-label">UPTIME</span>
+                    <strong><?php echo htmlspecialchars($uptime); ?></strong>
+                </div>
+                <a class="av-btn av-btn-yellow av-step-btn" href="<?php echo $base; ?>/server/disk">VIEW USAGE &rarr;</a>
             </div>
-        </a>
+        </div>
+
+        <div class="av-stats">
+            <a class="av-stat" href="<?php echo $base; ?>/domains">
+                <div class="av-stat-head"><span class="av-stat-ico">&#127760;</span> DOMAINS</div>
+                <div class="av-stat-val"><?php echo (int) $domainCount; ?></div>
+                <?php echo dshSpark('a', '#3b5648'); ?>
+                <div class="av-stat-note"><?php echo (int) $addonCount; ?> addon &middot; <?php echo (int) $subdomainCount; ?> sub</div>
+            </a>
+            <a class="av-stat" href="<?php echo $base; ?>/databases">
+                <div class="av-stat-head"><span class="av-stat-ico">&#128451;</span> DATABASES</div>
+                <div class="av-stat-val"><?php echo (int) $dbCount; ?></div>
+                <?php echo dshSpark('b', '#3b5648'); ?>
+                <div class="av-stat-note">MySQL / MariaDB</div>
+            </a>
+            <a class="av-stat" href="<?php echo $base; ?>/mail/accounts">
+                <div class="av-stat-head"><span class="av-stat-ico">&#9993;</span> MAILBOXES</div>
+                <div class="av-stat-val"><?php echo (int) $mailboxCount; ?></div>
+                <?php echo dshSpark('c', '#d9a53c'); ?>
+                <div class="av-stat-note">Email accounts</div>
+            </a>
+            <a class="av-stat" href="<?php echo $base; ?>/server/disk">
+                <div class="av-stat-head"><span class="av-stat-ico">&#128190;</span> DISK USED</div>
+                <div class="av-stat-val"><?php echo $diskPct; ?>%</div>
+                <div class="progress av-progress"><span class="progress-fill <?php echo $diskCls; ?>" style="width:<?php echo $diskPct; ?>%"></span></div>
+                <div class="av-stat-note"><?php echo dshBytes($diskUsed); ?> of <?php echo dshBytes($diskTotal); ?></div>
+            </a>
+        </div>
     </div>
 
     <!-- ================= MAIN GRID ================= -->
     <div id="dash-wrap">
         <div id="dash-left">
 
-            <?php dshSection('domain', '&#127760;', '#0284c7', 'Domain', 9); ?>
+            <?php dshSection('domain', '&#127760;', '#3b5648', 'Domain', 9); ?>
             <div class="dtiles">
                 <?php
                 $domainTiles = [
@@ -130,7 +199,7 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
             </div>
             <?php dshSectionEnd(); ?>
 
-            <?php dshSection('database', '&#128451;', '#16a34a', 'Database', 9); ?>
+            <?php dshSection('database', '&#128451;', '#4f7a5f', 'Database', 9); ?>
             <div class="dtiles">
                 <?php
                 $dbTiles = [
@@ -149,7 +218,7 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
             </div>
             <?php dshSectionEnd(); ?>
 
-            <?php dshSection('email', '&#9993;', '#7c3aed', 'Email', 21); ?>
+            <?php dshSection('email', '&#9993;', '#b8862f', 'Email', 21); ?>
             <div class="dtiles">
                 <?php
                 $emailTiles = [
@@ -180,7 +249,7 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
             </div>
             <?php dshSectionEnd(); ?>
 
-            <?php dshSection('ssl', '&#128274;', '#e11d48', 'SSL', 5); ?>
+            <?php dshSection('ssl', '&#128274;', '#a2484f', 'SSL', 5); ?>
             <div class="dtiles">
                 <?php
                 $sslTiles = [
@@ -195,7 +264,7 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
             </div>
             <?php dshSectionEnd(); ?>
 
-            <?php dshSection('ftp', '&#128226;', '#ea580c', 'FTP', 3); ?>
+            <?php dshSection('ftp', '&#128226;', '#a86a3d', 'FTP', 3); ?>
             <div class="dtiles">
                 <?php
                 $ftpTiles = [
@@ -208,7 +277,7 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
             </div>
             <?php dshSectionEnd(); ?>
 
-            <?php dshSection('apps', '&#128241;', '#0d9488', 'Applications', 6); ?>
+            <?php dshSection('apps', '&#128241;', '#3d7a72', 'Applications', 6); ?>
             <div class="dtiles">
                 <?php
                 $appTiles = [
@@ -224,7 +293,7 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
             </div>
             <?php dshSectionEnd(); ?>
 
-            <?php dshSection('config', '&#9881;', '#475569', 'Configuration', 6); ?>
+            <?php dshSection('config', '&#9881;', '#5f6b5a', 'Configuration', 6); ?>
             <div class="dtiles">
                 <?php
                 $cfgTiles = [
@@ -240,7 +309,7 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
             </div>
             <?php dshSectionEnd(); ?>
 
-            <?php dshSection('security', '&#128737;', '#b91c1c', 'Security', 6); ?>
+            <?php dshSection('security', '&#128737;', '#8f4a3f', 'Security', 6); ?>
             <div class="dtiles">
                 <?php
                 $secTiles = [
@@ -256,7 +325,7 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
             </div>
             <?php dshSectionEnd(); ?>
 
-            <?php dshSection('utils', '&#128736;', '#d97706', 'Server Utilities', 18); ?>
+            <?php dshSection('utils', '&#128736;', '#9c7a2e', 'Server Utilities', 18); ?>
             <div class="dtiles">
                 <?php
                 $utilTiles = [
@@ -322,15 +391,13 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
                         ['Parked Domains',    (int) $parkedCount,  0],
                         ['Subdomains',        (int) $subdomainCount, 0],
                     ];
-                    foreach ($statusRows as [$label, $value, $pct]):
-                        $c = $pct >= 90 ? '#dc2626' : ($pct >= 70 ? '#d97706' : '#0284c7');
-                    ?>
+                    foreach ($statusRows as [$label, $value, $pct]): ?>
                     <div class="res-row">
                         <span class="res-label"><?php echo htmlspecialchars($label); ?></span>
                         <span class="res-value"><?php echo htmlspecialchars((string) $value); ?></span>
                     </div>
                     <?php if ($pct > 0): ?>
-                    <div class="progress" style="margin:2px 0 8px;"><span class="progress-fill" style="width:<?php echo $pct; ?>%;background:<?php echo $c; ?>"></span></div>
+                    <div class="progress" style="margin:2px 0 8px;"><span class="progress-fill" style="width:<?php echo $pct; ?>%"></span></div>
                     <?php endif; endforeach; ?>
                 </div>
             </div>
@@ -343,22 +410,22 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
                 <div class="dw-body" id="body-server-info">
                     <div class="info-grid">
                         <div class="info-box">
-                            <span class="info-ico" style="color:#7c3aed;">&#128187;</span>
+                            <span class="info-ico">&#128187;</span>
                             <strong>PHP <?php echo htmlspecialchars($phpVersion); ?></strong>
                             <small>Scripting</small>
                         </div>
                         <div class="info-box">
-                            <span class="info-ico" style="color:#d97706;">&#128451;</span>
+                            <span class="info-ico">&#128451;</span>
                             <strong>MySQL <?php echo htmlspecialchars(explode('-', $mysqlVersion)[0]); ?></strong>
                             <small>Database</small>
                         </div>
                         <div class="info-box">
-                            <span class="info-ico" style="color:#0284c7;">&#127754;</span>
+                            <span class="info-ico">&#127754;</span>
                             <strong><?php echo htmlspecialchars($webServer); ?></strong>
                             <small>Web server</small>
                         </div>
                         <div class="info-box">
-                            <span class="info-ico" style="color:#16a34a;">&#128268;</span>
+                            <span class="info-ico">&#128268;</span>
                             <strong><?php echo htmlspecialchars(PHP_OS_FAMILY); ?></strong>
                             <small>OS</small>
                         </div>
@@ -379,295 +446,215 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
 </div><!-- /dash -->
 
 <style>
-/* ---------------- layout ---------------- */
-#dash-wrap { display: flex; gap: 20px; align-items: flex-start; }
+/* ================= AVIRO GREEN THEME (dashboard content) ================= */
+.dash.aviro { color: #2b332e; }
+.dash.aviro a { color: inherit; }
+.dash.aviro a.av-btn-green { color: #fff; }
+.dash.aviro a.av-btn-light { color: #2b332e; }
+.dash.aviro a.av-btn-yellow { color: #2c3a2e; }
+
+/* ---------- search card ---------- */
+.av-search {
+    background: #fff;
+    border: 1px solid #e3e6da;
+    border-radius: 20px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    box-shadow: 0 8px 24px rgba(44,66,53,.06);
+}
+.av-search-row { display: flex; gap: 10px; align-items: center; }
+.av-field {
+    display: flex; align-items: center; gap: 10px;
+    background: #f3f4ee; border: 1px solid #e3e6da; border-radius: 999px;
+    padding: 0 16px; height: 44px;
+}
+.av-field-grow { flex: 1; min-width: 0; }
+.av-field:focus-within { border-color: #b9cbbd; background: #fff; }
+.av-field-ico { color: #7c857d; font-size: 14px; }
+.av-field input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font: inherit; font-size: 14px; color: #2b332e; }
+.av-field input::placeholder { color: #8b948c; }
+.av-clear { display: none; border: none; background: #e4e7dc; color: #5d665e; width: 24px; height: 24px; border-radius: 50%; cursor: pointer; font-size: 16px; line-height: 1; }
+.av-field.has-value .av-clear { display: block; }
+.av-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 44px; padding: 0 26px; border-radius: 999px; border: none;
+    font-size: 12px; font-weight: 700; letter-spacing: .08em; cursor: pointer;
+    white-space: nowrap; transition: transform .1s, filter .15s;
+}
+.av-btn:hover { transform: translateY(-1px); filter: brightness(1.04); }
+.av-btn-yellow { background: #e3b04b; color: #2c3a2e; }
+.av-btn-green { background: #3b5648; color: #fff; }
+.av-btn-light { background: #fff; color: #2b332e; border: 1px solid #dfe3d6; }
+.av-search-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.av-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 999px; background: #f1f3ea; border: 1px solid #e3e6da;
+    font-size: 12px; color: #3b5648; font-weight: 600;
+}
+.av-chip a:hover { color: #a9791f; }
+
+/* ---------- title row ---------- */
+.av-title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+.av-kicker { font-size: 12px; font-weight: 800; letter-spacing: .18em; color: #2c4235; }
+.av-kicker-light { font-size: 11px; font-weight: 700; letter-spacing: .18em; color: #c8d6c6; }
+.av-sub { font-size: 13px; color: #6b756c; margin-top: 4px; }
+.av-sub strong { color: #2c4235; }
+.av-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* ---------- top grid ---------- */
+.av-top { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 16px; margin-bottom: 18px; }
+
+/* hero */
+.av-hero {
+    position: relative; overflow: hidden;
+    border-radius: 24px; padding: 22px 24px 18px;
+    background: linear-gradient(150deg, #3f5c4c 0%, #35503f 55%, #2a4034 100%);
+    color: #eef4ea;
+    box-shadow: 0 16px 36px rgba(42,64,52,.22);
+    display: flex; flex-direction: column; gap: 14px;
+}
+.av-hero-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.av-hero-badge { font-size: 12px; color: #e9f0e5; background: rgba(255,255,255,.08); padding: 5px 12px; border-radius: 999px; }
+.av-hero-main { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.av-label { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; color: #a7bcaa; }
+.av-big { font-size: 30px; font-weight: 800; line-height: 1.1; color: #fff; margin-top: 4px; word-break: break-word; }
+.av-small { font-size: 12px; color: #b9cbbd; margin-top: 4px; }
+.av-hero-mid { text-align: center; padding-top: 2px; }
+.av-gold { font-size: 26px; font-weight: 800; color: #e3b04b; line-height: 1.1; }
+.av-right { text-align: right; }
+
+.av-map {
+    position: relative; height: 110px; border-radius: 16px; overflow: hidden;
+    background-color: #2c4538;
+    background-image: radial-gradient(rgba(255,255,255,.20) 1.1px, transparent 1.3px);
+    background-size: 11px 11px;
+}
+.av-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.av-pin { position: absolute; font-size: 10px; font-weight: 700; color: #fff; background: rgba(0,0,0,.25); padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
+.av-pin-a { left: 9%; top: 64%; }
+.av-pin-b { right: 8%; top: 54%; }
+
+.av-timeline {
+    display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap;
+    padding-top: 12px; border-top: 1px solid rgba(255,255,255,.12);
+}
+.av-step { display: flex; flex-direction: column; gap: 3px; min-width: 78px; }
+.av-step-dot { width: 9px; height: 9px; border-radius: 50%; background: #6b8574; margin-bottom: 4px; }
+.av-step-dot.is-on { background: #e3b04b; box-shadow: 0 0 0 3px rgba(227,176,75,.22); }
+.av-step strong { font-size: 12.5px; color: #fff; font-weight: 700; }
+.av-step-btn { margin-left: auto; height: 38px; padding: 0 18px; }
+
+/* stat cards */
+.av-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.av-stat {
+    display: flex; flex-direction: column;
+    background: #fff; border: 1px solid #e3e6da; border-radius: 20px;
+    padding: 14px 16px 12px; min-width: 0;
+    box-shadow: 0 4px 14px rgba(44,66,53,.05);
+    transition: transform .12s, box-shadow .15s, border-color .15s;
+}
+.av-stat:hover { transform: translateY(-2px); border-color: #c9d6c6; box-shadow: 0 12px 24px rgba(44,66,53,.10); }
+.av-stat-head { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 700; letter-spacing: .12em; color: #7c857d; }
+.av-stat-ico { font-size: 13px; }
+.av-stat-val { font-size: 26px; font-weight: 800; color: #24382e; line-height: 1.15; margin: 6px 0 2px; }
+.av-stat-note { font-size: 11px; color: #7c857d; margin-top: 4px; }
+.av-progress { height: 6px; margin-top: 8px; }
+.spk { width: 100%; height: 34px; display: block; margin-top: 2px; }
+
+/* ---------- sections ---------- */
+#dash-wrap { display: flex; gap: 18px; align-items: flex-start; }
 #dash-left  { flex: 1; min-width: 0; }
 #dash-right { width: 300px; flex-shrink: 0; }
 
-/* ---------------- hero ---------------- */
-.dash-hero {
-    position: relative;
-    display: flex;
-    justify-content: space-between;
-    gap: 24px;
-    padding: 26px 28px;
-    margin-bottom: 20px;
-    border-radius: 18px;
-    overflow: hidden;
-    background:
-        radial-gradient(900px 220px at 92% -30%, rgba(56,189,248,.45), transparent 60%),
-        linear-gradient(135deg, #0f172a 0%, #12324d 55%, #0b4a6f 100%);
-    color: #e7eef7;
-    box-shadow: 0 12px 30px rgba(15, 23, 42, .18);
-}
-.dash-hero::after {
-    content: "";
-    position: absolute;
-    right: -70px; bottom: -90px;
-    width: 260px; height: 260px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(14,165,233,.35), transparent 65%);
-}
-.hero-main { position: relative; z-index: 1; }
-.hero-kicker {
-    font-size: 11px; font-weight: 700; letter-spacing: .16em;
-    text-transform: uppercase; color: #7dd3fc;
-}
-.dash-hero h1 {
-    margin: 8px 0 8px;
-    font-size: 27px;
-    line-height: 1.15;
-    font-weight: 700;
-    color: #fff;
-}
-.dash-hero p { font-size: 13.5px; color: #b7c4d4; max-width: 56ch; }
-.dash-hero p strong { color: #e8f3ff; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-.hero-btn {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 9px 16px;
-    border-radius: 9px;
-    font-size: 13px;
-    font-weight: 600;
-    color: #dbeafe;
-    background: rgba(255,255,255,.08);
-    border: 1px solid rgba(255,255,255,.16);
-    transition: background .15s, transform .1s;
-}
-.hero-btn:hover { background: rgba(255,255,255,.16); color: #fff; transform: translateY(-1px); }
-.hero-btn.primary { background: #0ea5e9; border-color: #0ea5e9; color: #fff; }
-.hero-btn.primary:hover { background: #0284c7; }
-.hero-meta {
-    position: relative; z-index: 1;
-    min-width: 210px;
-    display: flex; flex-direction: column; gap: 10px;
-    padding: 14px 16px;
-    border-radius: 12px;
-    background: rgba(255,255,255,.06);
-    border: 1px solid rgba(255,255,255,.12);
-}
-.hero-row { display: flex; justify-content: space-between; gap: 14px; font-size: 12px; }
-.hero-row span { color: #93a8c2; }
-.hero-row strong { color: #eaf4ff; font-weight: 600; text-align: right; word-break: break-all; }
-.hero-date {
-    margin-top: 2px; padding-top: 10px;
-    border-top: 1px solid rgba(255,255,255,.12);
-    font-size: 12px; color: #7dd3fc; font-weight: 600;
-}
-
-/* ---------------- search ---------------- */
-.dash-search {
-    display: flex; align-items: center; gap: 10px;
-    padding: 10px 14px;
-    margin-bottom: 20px;
-    background: #fff;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    box-shadow: 0 1px 2px rgba(16,24,40,.04);
-    transition: border-color .15s, box-shadow .15s;
-}
-.dash-search:focus-within { border-color: #7dd3fc; box-shadow: 0 0 0 3px rgba(14,165,233,.12); }
-.dash-search-ico { font-size: 15px; line-height: 1; color: #94a3b8; }
-.dash-search input {
-    flex: 1; min-width: 0;
-    border: none; outline: none;
-    background: transparent;
-    font: inherit; font-size: 14px;
-    color: var(--text);
-}
-.dash-search input::placeholder { color: #94a3b8; }
-.dash-search-clear {
-    display: none;
-    width: 26px; height: 26px; flex-shrink: 0;
-    border: none; border-radius: 50%;
-    background: #f1f5f9; color: #64748b;
-    font-size: 17px; line-height: 1; cursor: pointer;
-}
-.dash-search-clear:hover { background: #e2e8f0; color: #0f172a; }
-.dash-search.has-value .dash-search-clear { display: block; }
-.dash-search-empty {
-    margin: -8px 0 20px;
-    padding: 22px 18px;
-    text-align: center;
-    font-size: 13px;
-    color: var(--muted);
-    background: #fff;
-    border: 1px dashed var(--border);
-    border-radius: 14px;
-}
-.dsh-hide { display: none !important; }
-
-/* ---------------- stat cards ---------------- */
-.dash-stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 14px;
-    margin-bottom: 20px;
-}
-.stat {
-    display: flex; align-items: center; gap: 14px;
-    padding: 16px 18px;
-    background: #fff;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    color: var(--text);
-    box-shadow: 0 1px 2px rgba(16,24,40,.04);
-    transition: transform .12s, box-shadow .15s, border-color .15s;
-}
-.stat:hover {
-    transform: translateY(-2px);
-    border-color: #bae6fd;
-    box-shadow: 0 10px 24px rgba(2,132,199,.12);
-}
-.stat-ico {
-    width: 48px; height: 48px; flex-shrink: 0;
-    border-radius: 12px;
-    display: grid; place-items: center;
-    font-size: 22px;
-}
-.stat-body { min-width: 0; flex: 1; }
-.stat-value { font-size: 23px; font-weight: 700; line-height: 1.15; }
-.stat-label { font-size: 12px; color: var(--muted); margin-top: 1px; }
-.stat-note { font-size: 11px; color: var(--muted); margin-top: 4px; }
-.stat .progress { height: 6px; margin-top: 7px; }
-
-/* ---------------- sections ---------------- */
 .dsec {
     background: #fff;
-    border: 1px solid var(--border);
-    border-radius: 14px;
+    border: 1px solid #e3e6da;
+    border-radius: 20px;
     margin-bottom: 16px;
     overflow: hidden;
-    box-shadow: 0 1px 2px rgba(16,24,40,.04);
+    box-shadow: 0 4px 14px rgba(44,66,53,.05);
 }
 .dsec-head {
     display: flex; align-items: center; gap: 12px;
-    padding: 13px 18px;
-    cursor: pointer;
-    user-select: none;
-    border-bottom: 1px solid #eef1f5;
+    padding: 14px 18px;
+    cursor: pointer; user-select: none;
+    border-bottom: 1px solid #eef0e6;
     background: #fff;
     transition: background .15s;
 }
-.dsec-head:hover { background: #f8fafc; }
-.dsec-ico {
-    width: 34px; height: 34px; flex-shrink: 0;
-    border-radius: 9px;
-    display: grid; place-items: center;
-    font-size: 16px;
-}
-.dsec-title { font-size: 14px; font-weight: 600; }
-.dsec-count {
-    margin-left: 2px;
-    padding: 1px 8px;
-    border-radius: 20px;
-    background: #f1f5f9;
-    color: #64748b;
-    font-size: 11px;
-    font-weight: 600;
-}
-.dsec-arrow {
-    margin-left: auto;
-    color: #94a3b8;
-    font-size: 18px;
-    line-height: 1;
-    transition: transform .2s;
-}
+.dsec-head:hover { background: #f7f8f2; }
+.dsec-ico { width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; display: grid; place-items: center; font-size: 16px; }
+.dsec-title { font-size: 14px; font-weight: 700; color: #24382e; letter-spacing: .02em; }
+.dsec-count { margin-left: 2px; padding: 1px 9px; border-radius: 999px; background: #f3ecd9; color: #8f6c22; font-size: 11px; font-weight: 700; }
+.dsec-arrow { margin-left: auto; color: #9aa596; font-size: 18px; line-height: 1; transition: transform .2s; }
 .dsec-body { padding: 16px 18px; }
-.dtiles {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-    gap: 10px;
-}
+.dtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
 .dtile {
-    display: flex; flex-direction: column; align-items: center;
-    gap: 9px;
-    padding: 14px 8px 12px;
-    border: 1px solid #eef1f5;
-    border-radius: 12px;
-    background: #fff;
-    color: var(--text);
+    display: flex; flex-direction: column; align-items: center; gap: 9px;
+    padding: 15px 8px 13px;
+    border: 1px solid #e7eadf; border-radius: 14px;
+    background: #fafbf5; color: #2b332e;
     text-align: center;
     transition: transform .12s, box-shadow .15s, border-color .15s, background .15s;
 }
-.dtile:hover {
-    transform: translateY(-2px);
-    border-color: #bae6fd;
-    background: #f0f9ff;
-    color: #0369a1;
-    box-shadow: 0 8px 18px rgba(2,132,199,.12);
-}
-.dtile-ico { font-size: 22px; line-height: 1; height: 26px; display: grid; place-items: center; }
-.dtile-label { font-size: 11.5px; font-weight: 500; line-height: 1.3; }
+.dtile:hover { transform: translateY(-2px); border-color: #e3b04b; background: #fff; box-shadow: 0 8px 18px rgba(44,66,53,.10); }
+.dtile-ico { font-size: 21px; line-height: 1; height: 26px; display: grid; place-items: center; color: #3b5648; }
+.dtile-label { font-size: 11.5px; font-weight: 600; line-height: 1.3; color: #3d473f; }
 
-/* ---------------- sidebar widgets ---------------- */
-.dw {
-    background: #fff;
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    margin-bottom: 14px;
-    overflow: hidden;
-    box-shadow: 0 1px 2px rgba(16,24,40,.04);
-}
+/* sidebar widgets */
+.dw { background: #fff; border: 1px solid #e3e6da; border-radius: 20px; margin-bottom: 14px; overflow: hidden; box-shadow: 0 4px 14px rgba(44,66,53,.05); }
 .dw-head {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 12px 16px;
-    font-weight: 600; font-size: 13px;
-    cursor: pointer; user-select: none;
-    background: #fbfcfe;
-    border-bottom: 1px solid #eef1f5;
+    padding: 13px 16px; font-weight: 700; font-size: 12.5px; letter-spacing: .04em; color: #24382e;
+    cursor: pointer; user-select: none; background: #f7f8f2; border-bottom: 1px solid #eef0e6;
 }
-.dw-head:hover { background: #f1f5f9; }
-.dw-arrow { color: #94a3b8; font-size: 17px; line-height: 1; transition: transform .2s; }
+.dw-head:hover { background: #f1f3ea; }
+.dw-arrow { color: #9aa596; font-size: 17px; line-height: 1; transition: transform .2s; }
 .dw-body { padding: 12px 16px; }
-.res-row {
-    display: flex; justify-content: space-between; align-items: center;
-    gap: 10px;
-    padding: 7px 0;
-    border-bottom: 1px solid #f2f5f8;
-    font-size: 12.5px;
-}
+.res-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #f0f2e8; font-size: 12.5px; }
 .res-row:last-child { border-bottom: none; }
-.res-label { color: var(--muted); }
-.res-value { font-weight: 600; color: var(--text); text-align: right; word-break: break-word; }
+.res-label { color: #7c857d; }
+.res-value { font-weight: 600; color: #24382e; text-align: right; word-break: break-word; }
 .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.info-box {
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
-    padding: 12px 8px;
-    border-radius: 10px;
-    background: #f8fafc;
-    border: 1px solid #eef1f5;
-    text-align: center;
-}
-.info-ico { font-size: 22px; line-height: 1.2; }
-.info-box strong { font-size: 12px; font-weight: 700; }
-.info-box small { font-size: 10.5px; color: var(--muted); }
+.info-box { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; border-radius: 12px; background: #f7f8f2; border: 1px solid #eef0e6; text-align: center; }
+.info-ico { font-size: 21px; line-height: 1.2; color: #3b5648; }
+.info-box strong { font-size: 12px; font-weight: 700; color: #24382e; }
+.info-box small { font-size: 10.5px; color: #7c857d; }
+.dash-search-empty { margin: -6px 0 18px; padding: 22px 18px; text-align: center; font-size: 13px; color: #7c857d; background: #fff; border: 1px dashed #d7dccd; border-radius: 16px; }
+.dsh-hide { display: none !important; }
 
 /* progress colors */
-.progress { background: #eef2f7; border-radius: 999px; overflow: hidden; }
-.progress-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0ea5e9, #22c55e); }
-.progress-fill.is-warn { background: linear-gradient(90deg, #f59e0b, #f97316); }
-.progress-fill.is-danger { background: linear-gradient(90deg, #ef4444, #b91c1c); }
-.progress-fill.is-ok { background: linear-gradient(90deg, #0ea5e9, #22c55e); }
+.progress { background: #eef0e6; border-radius: 999px; overflow: hidden; }
+.progress-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #3b5648, #7fa98d); }
+.progress-fill.is-warn { background: linear-gradient(90deg, #d9a53c, #e3b04b); }
+.progress-fill.is-danger { background: linear-gradient(90deg, #c46a4f, #a2484f); }
+.progress-fill.is-ok { background: linear-gradient(90deg, #3b5648, #7fa98d); }
 
-/* ---------------- responsive ---------------- */
+/* responsive */
 @media (max-width: 1150px) {
+    .av-top { grid-template-columns: 1fr; }
     #dash-right { width: 260px; }
-    .dtiles { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+    .dtiles { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 }
 @media (max-width: 860px) {
-    .dash-hero { flex-direction: column; padding: 22px; }
-    .hero-meta { width: 100%; }
+    .av-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #dash-wrap { flex-direction: column; }
     #dash-right { width: 100%; }
 }
 @media (max-width: 520px) {
-    .dash-hero { padding: 18px; border-radius: 14px; }
-    .dash-hero h1 { font-size: 21px; }
+    .av-search { padding: 12px; border-radius: 16px; }
+    .av-search-row { flex-direction: column; align-items: stretch; }
+    .av-btn { height: 42px; padding: 0 18px; }
+    .av-hero { padding: 18px 16px 14px; border-radius: 18px; }
+    .av-big { font-size: 23px; }
+    .av-stats { gap: 10px; }
+    .av-stat { padding: 12px; border-radius: 16px; }
+    .av-stat-val { font-size: 22px; }
     .dsec-body { padding: 14px 12px; }
     .dtiles { grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .dtile { padding: 12px 4px 10px; gap: 7px; }
     .dtile-label { font-size: 11px; }
+    .av-step-btn { margin-left: 0; }
 }
 </style>
 
@@ -686,7 +673,7 @@ function toggleWidget(id) { toggleSection(id); }
 /* ---------------- dashboard search ---------------- */
 function dshRunSearch() {
     const box   = document.getElementById('dash-search');
-    const wrap  = box ? box.closest('.dash-search') : null;
+    const wrap  = box ? box.closest('.av-field') : null;
     const clear = document.getElementById('dash-search-clear');
     const empty = document.getElementById('dash-search-empty');
     if (!box) return;

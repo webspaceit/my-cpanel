@@ -11,19 +11,19 @@ $totalDisk   = array_sum($diskByBox);
 <!-- Stats -->
 <div class="grid" style="margin-bottom:24px;">
     <div class="stat-card">
-        <div class="stat-icon" style="background:#0088cc;">&#9993;</div>
+        <div class="stat-icon" style="background:#3b5648;">&#9993;</div>
         <div><div class="stat-value"><?php echo count($mailboxes); ?></div><div class="stat-label">Email Accounts</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#5cb85c;">&#8626;</div>
+        <div class="stat-icon" style="background:#4f8a5f;">&#8626;</div>
         <div><div class="stat-value"><?php echo count($aliases); ?></div><div class="stat-label">Forwarders</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#9b59b6;">&#128233;</div>
+        <div class="stat-icon" style="background:#5f6b5a;">&#128233;</div>
         <div><div class="stat-value"><?php echo count($autoresponders); ?></div><div class="stat-label">Autoresponders</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#e67e22;">&#128190;</div>
+        <div class="stat-icon" style="background:#a86a3d;">&#128190;</div>
         <div>
             <div class="stat-value"><?php
                 echo $totalDisk >= 1048576
@@ -34,11 +34,11 @@ $totalDisk   = array_sum($diskByBox);
         </div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#16a085;">&#127760;</div>
+        <div class="stat-icon" style="background:#3d7a72;">&#127760;</div>
         <div><div class="stat-value"><?php echo count($mxEntries); ?></div><div class="stat-label">MX Entries</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#c0392b;">&#9881;</div>
+        <div class="stat-icon" style="background:#a2484f;">&#9881;</div>
         <div><div class="stat-value"><?php echo $webmailMode === 'local' ? 'Local' : 'IMAP'; ?></div><div class="stat-label">Mail Mode</div></div>
     </div>
 </div>
@@ -204,7 +204,7 @@ $totalDisk   = array_sum($diskByBox);
                 Password
                 <span title="Min 6 characters. Use the generator for a strong password."
                       style="display:inline-flex;align-items:center;justify-content:center;
-                             width:16px;height:16px;background:#0088cc;color:#fff;
+                             width:16px;height:16px;background:#3b5648;color:#fff;
                              border-radius:50%;font-size:10px;font-weight:700;
                              cursor:default;margin-left:4px;">i</span>
             </label>
@@ -219,17 +219,17 @@ $totalDisk   = array_sum($diskByBox);
                                    background:none;border:none;cursor:pointer;font-size:16px;
                                    color:var(--muted);padding:0;">&#128065;</button>
                 </div>
-                <button type="button" style="padding:7px 10px;background:#d9534f;border:none;
+                <button type="button" style="padding:7px 10px;background:#a2484f;border:none;
                         border-radius:6px;color:#fff;font-size:13px;cursor:default;letter-spacing:2px;"
                         title="Password strength">&#8226;&#8226;&#8226;</button>
                 <button type="button" onclick="generatePassword('box-pass','box-strength')"
                         title="Generate strong password"
-                        style="padding:7px 10px;background:#f1f3f5;border:1px solid var(--border);
+                        style="padding:7px 10px;background:#f1f3ea;border:1px solid var(--border);
                                border-radius:6px;font-size:16px;cursor:pointer;">&#128273;</button>
             </div>
             <div style="height:5px;background:#e6e9ee;border-radius:3px;margin-top:7px;overflow:hidden;">
                 <div id="box-strength" style="height:100%;width:0;border-radius:3px;
-                     transition:width .3s,background .3s;background:#d9534f;"></div>
+                     transition:width .3s,background .3s;background:#a2484f;"></div>
             </div>
 
             <!-- Password confirm -->
@@ -267,7 +267,7 @@ $totalDisk   = array_sum($diskByBox);
             <div style="margin-top:20px;border:1px solid var(--border);border-radius:8px;overflow:hidden;">
                 <button type="button" onclick="toggleRestriction()"
                         style="width:100%;display:flex;justify-content:space-between;align-items:center;
-                               padding:12px 16px;background:#f6f8fa;border:none;cursor:pointer;
+                               padding:12px 16px;background:#f7f8f2;border:none;cursor:pointer;
                                font-size:14px;font-weight:600;">
                     <span>Email Restriction</span>
                     <span id="restriction-arrow" style="font-size:18px;color:var(--muted);">&#8964;</span>
@@ -320,7 +320,7 @@ $totalDisk   = array_sum($diskByBox);
 
             <!-- SSL/TLS settings -->
             <div style="border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:14px;">
-                <div style="padding:10px 16px;background:#f6f8fa;font-weight:600;font-size:13px;border-bottom:1px solid var(--border);">
+                <div style="padding:10px 16px;background:#f7f8f2;font-weight:600;font-size:13px;border-bottom:1px solid var(--border);">
                     &#128274; Secure SSL/TLS Settings
                 </div>
                 <div style="padding:14px 16px;">
@@ -355,7 +355,7 @@ $totalDisk   = array_sum($diskByBox);
 
             <!-- Non-SSL settings -->
             <div style="border:1px solid var(--border);border-radius:8px;overflow:hidden;">
-                <div style="padding:10px 16px;background:#f6f8fa;font-weight:600;font-size:13px;border-bottom:1px solid var(--border);">
+                <div style="padding:10px 16px;background:#f7f8f2;font-weight:600;font-size:13px;border-bottom:1px solid var(--border);">
                     &#9888; Non-SSL Settings (not recommended)
                 </div>
                 <div style="padding:14px 16px;">
@@ -685,7 +685,7 @@ $totalDisk   = array_sum($diskByBox);
                     $used  = $diskByBox[$mb['id']] ?? 0;
                     $quota = $mb['quota_mb'] * 1048576;
                     $pct   = $quota > 0 ? min(100, round($used / $quota * 100)) : 0;
-                    $color = $pct >= 90 ? '#d9534f' : ($pct >= 70 ? '#f0ad4e' : '#5cb85c');
+                    $color = $pct >= 90 ? '#a2484f' : ($pct >= 70 ? '#b8862f' : '#4f8a5f');
                     $label = $used >= 1048576 ? number_format($used/1048576,2).' MB'
                            : ($used >= 1024 ? number_format($used/1024,1).' KB' : $used.' B');
                 ?>
@@ -715,8 +715,8 @@ $totalDisk   = array_sum($diskByBox);
 <style>
 .mail-tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+    gap: 10px;
 }
 .mail-tile {
     display: flex;
@@ -724,12 +724,12 @@ $totalDisk   = array_sum($diskByBox);
     align-items: center;
     justify-content: center;
     gap: 9px;
-    padding: 20px 8px 16px;
-    background: var(--card-bg, #fff);
-    border: 1px solid var(--border, #dde2e8);
-    border-radius: 10px;
+    padding: 15px 8px 13px;
+    background: #fafbf5;
+    border: 1px solid #e7eadf;
+    border-radius: 14px;
     cursor: pointer;
-    transition: box-shadow .15s, border-color .15s, transform .1s;
+    transition: box-shadow .15s, border-color .15s, transform .12s, background .15s;
     font-family: inherit;
     font-size: 13px;
     color: inherit;
@@ -737,12 +737,13 @@ $totalDisk   = array_sum($diskByBox);
     text-decoration: none;
 }
 .mail-tile:hover {
-    border-color: #0088cc;
-    box-shadow: 0 4px 14px rgba(0,136,204,.15);
+    border-color: #e3b04b;
+    background: #fff;
+    box-shadow: 0 8px 18px rgba(44,66,53,.10);
     transform: translateY(-2px);
 }
-.mail-tile-icon  { font-size: 26px; line-height: 1; }
-.mail-tile-label { font-size: 12.5px; font-weight: 500; line-height: 1.3; }
+.mail-tile-icon  { font-size: 21px; line-height: 1; height: 26px; display: grid; place-items: center; color: #3b5648; }
+.mail-tile-label { font-size: 11.5px; font-weight: 600; line-height: 1.3; color: #3d473f; }
 </style>
 
 <!-- ============================================================
@@ -841,7 +842,7 @@ function togglePassVis(inputId, btn) {
     if (!input) return;
     const isText = input.type === 'text';
     input.type   = isText ? 'password' : 'text';
-    btn.style.color = isText ? 'var(--muted)' : '#0088cc';
+    btn.style.color = isText ? 'var(--muted)' : '#3b5648';
 }
 
 function generatePassword(inputId, barId) {
@@ -868,7 +869,7 @@ function updateStrengthBar(val, barId) {
     if (/[0-9]/.test(val))         score++;
     if (/[^A-Za-z0-9]/.test(val)) score++;
     const pct   = score * 20;
-    const color = score <= 1 ? '#d9534f' : score <= 2 ? '#f0ad4e' : score <= 3 ? '#f0e04e' : score <= 4 ? '#5cb85c' : '#27ae60';
+    const color = score <= 1 ? '#a2484f' : score <= 2 ? '#b8862f' : score <= 3 ? '#f0e04e' : score <= 4 ? '#4f8a5f' : '#4f8a5f';
     bar.style.width      = pct + '%';
     bar.style.background = color;
 }
@@ -1128,7 +1129,7 @@ function openTrackDelivery() {
             <strong>Email Sent Summary</strong> below; inbound mail is stored per mailbox under
             <code>data/mail/&lt;domain&gt;/&lt;user&gt;/INBOX</code>.</p>
             <p>For bounced or deferred mail in <strong>IMAP/SMTP mode</strong>, review your mail server logs:</p>
-            <pre style="background:#f6f8fa;padding:10px;border-radius:6px;font-size:13px;margin-top:8px;">tail -f /var/log/maillog        # Postfix
+            <pre style="background:#f7f8f2;padding:10px;border-radius:6px;font-size:13px;margin-top:8px;">tail -f /var/log/maillog        # Postfix
 journalctl -u postfix --no-pager # systemd</pre>
             <p style="margin-top:10px;color:var(--muted);">Use the <strong>Sent Summary</strong> tile for messages sent through webmail.</p>
         </div>`;
@@ -1154,7 +1155,7 @@ function openEmailQueue() {
         <div style="font-size:14px;line-height:1.9;">
             <p>In <strong>local mode</strong> mail is delivered synchronously — there is no queue.</p>
             <p>In <strong>IMAP/SMTP mode</strong>, manage the mail queue directly on your server:</p>
-            <pre style="background:#f6f8fa;padding:10px;border-radius:6px;font-size:13px;margin-top:8px;">mailq          # list queue
+            <pre style="background:#f7f8f2;padding:10px;border-radius:6px;font-size:13px;margin-top:8px;">mailq          # list queue
 postsuper -d ALL   # flush/delete all</pre>
         </div>`;
 }
@@ -1213,7 +1214,7 @@ function openRelayers() {
         <div style="font-size:14px;line-height:1.9;">
             <p>Email relayers are SMTP servers authorised to relay mail on behalf of your domain.</p>
             <p>Configure relay hosts in your SMTP server settings (e.g. Postfix <code>/etc/postfix/main.cf</code>):</p>
-            <pre style="background:#f6f8fa;padding:10px;border-radius:6px;font-size:13px;margin-top:8px;">relayhost = [smtp.relay.example.com]:587</pre>
+            <pre style="background:#f7f8f2;padding:10px;border-radius:6px;font-size:13px;margin-top:8px;">relayhost = [smtp.relay.example.com]:587</pre>
             <p style="margin-top:8px;color:var(--muted);">Your SPF record should also list the relay server: <code>include:relay.example.com</code></p>
         </div>`;
 }

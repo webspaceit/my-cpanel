@@ -6,15 +6,15 @@
 <!-- Stats -->
 <div class="grid" style="margin-bottom:24px;">
     <div class="stat-card">
-        <div class="stat-icon" style="background:#0088cc;">&#128190;</div>
+        <div class="stat-icon" style="background:#3b5648;">&#128190;</div>
         <div><div class="stat-value"><?php echo count($backups); ?></div><div class="stat-label">Backups</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#5cb85c;">&#128451;</div>
+        <div class="stat-icon" style="background:#4f8a5f;">&#128451;</div>
         <div><div class="stat-value"><?php echo count($dbs); ?></div><div class="stat-label">Databases</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#f0ad4e;">&#128190;</div>
+        <div class="stat-icon" style="background:#b8862f;">&#128190;</div>
         <div>
             <div class="stat-value"><?php
                 $total = array_sum(array_map(fn($b) => $b['size'] ?? 0, $backups));

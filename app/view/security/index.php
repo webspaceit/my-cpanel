@@ -1,7 +1,18 @@
-<?php $section = $section ?? 'overview'; ?>
+<?php
+$section = $section ?? 'overview';
+$score = (int) ($audit['score'] ?? 0);
+$scoreOk = $score >= 80;
+$scoreColor = $scoreOk ? '#63d69a' : ($score >= 50 ? '#f3c56b' : '#ef8a7d');
+$checks = $audit['checks'] ?? [];
+$passed = count(array_filter($checks, fn($c) => !empty($c['ok'])));
+$totalChecks = count($checks);
+?>
 <div class="page-head">
-    <h1>&#128737; Security Center</h1>
-    <a class="btn btn-secondary" href="<?php echo $base; ?>/security/ssh">SSH Settings</a>
+    <div>
+        <h1>&#128737; Security Center</h1>
+        <p style="color:var(--muted);font-size:13px;margin-top:4px;">Audit your server security and manage the firewall, SSH and blocked IPs.</p>
+    </div>
+    <a class="btn btn-secondary" href="<?php echo $base; ?>/security/ssh">&#128272; SSH Settings</a>
 </div>
 
 <div class="tabs">
@@ -12,20 +23,30 @@
     <a href="<?php echo $base; ?>/security/ip-blocker" class="<?php echo $section === 'ip-blocker' ? 'active' : ''; ?>">IP Blocker</a>
 </div>
 
-<div class="grid" style="margin-bottom:20px;">
-    <div class="stat-card">
-        <div class="stat-icon" style="background:<?php echo $audit['score'] >= 80 ? '#5cb85c' : ($audit['score'] >= 50 ? '#f0ad4e' : '#d9534f'); ?>;">&#128737;</div>
-        <div><div class="stat-value"><?php echo (int)$audit['score']; ?>%</div><div class="stat-label">Security score</div></div>
+<div class="st-hero" style="margin-bottom:22px;">
+    <div class="st-hero-main" style="flex:1 1 360px;">
+        <div class="st-kicker">SECURITY OVERVIEW</div>
+        <div class="st-hero-title">
+            <span class="st-hero-dot <?php echo $scoreOk ? '' : 'warn'; ?>"></span>
+            <?php echo $scoreOk ? 'Your server is well protected' : 'Security needs attention'; ?>
+        </div>
+        <p class="st-hero-sub">Security score: <strong style="color:#fff;"><?php echo $score; ?>%</strong> &middot; <?php echo $passed; ?> of <?php echo $totalChecks; ?> checks passed.</p>
+        <div class="st-hero-bar"><i style="width:<?php echo max(0, min(100, $score)); ?>%;background:<?php echo $scoreColor; ?>;"></i></div>
     </div>
-    <div class="stat-card"><div class="stat-icon" style="background:<?php echo $firewall['active'] ? '#5cb85c' : '#d9534f'; ?>;">&#128293;</div><div><div class="stat-value"><?php echo $firewall['active'] ? 'On' : 'Off'; ?></div><div class="stat-label">Firewall (ufw)</div></div></div>
-    <div class="stat-card"><div class="stat-icon" style="background:<?php echo $fail2ban['active'] ? '#5cb85c' : '#d9534f'; ?>;">&#128683;</div><div><div class="stat-value"><?php echo $fail2ban['active'] ? count($fail2ban['jails']) : 'Off'; ?></div><div class="stat-label">Fail2ban <?php echo $fail2ban['active'] ? 'jails' : ''; ?></div></div></div>
-    <div class="stat-card"><div class="stat-icon" style="background:#0088cc;">&#128272;</div><div><div class="stat-value"><?php echo (int)$ssh['port']; ?></div><div class="stat-label">SSH port</div></div></div>
+    <div class="st-hero-meta">
+        <div><span>Firewall (ufw)</span><strong><?php echo $firewall['active'] ? 'Active' : 'Inactive'; ?></strong></div>
+        <div><span>Fail2ban</span><strong><?php echo $fail2ban['active'] ? count($fail2ban['jails']) . ' jail' . (count($fail2ban['jails']) === 1 ? '' : 's') : 'Inactive'; ?></strong></div>
+        <div><span>SSH Port</span><strong><?php echo (int) $ssh['port']; ?></strong></div>
+    </div>
 </div>
 
 <?php if ($section === 'overview'): ?>
 <div class="tool-grid">
     <div class="panel">
-        <div class="panel-head">&#9989; Security audit</div>
+        <div class="panel-head" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <span>Security audit</span>
+            <span class="badge <?php echo $passed === $totalChecks ? 'badge-ok' : 'badge-warn'; ?>"><?php echo $passed; ?> / <?php echo $totalChecks; ?> passed</span>
+        </div>
         <div class="panel-body" style="padding:0;">
             <table class="data table-compact">
                 <tbody>
@@ -41,7 +62,7 @@
         </div>
     </div>
     <div class="panel">
-        <div class="panel-head">&#9888; Recent failed logins</div>
+        <div class="panel-head">Recent failed logins</div>
         <div class="panel-body" style="padding:0;">
             <?php if (empty($failures['by_ip'])): ?><div class="empty-state">No failed SSH logins found.</div>
             <?php else: ?>
@@ -56,7 +77,7 @@
     </div>
 </div>
 <div class="panel mt">
-    <div class="panel-head">&#128272; Certificates</div>
+    <div class="panel-head">Certificates</div>
     <div class="panel-body" style="padding:0;">
         <?php if (empty($certs)): ?><div class="empty-state">No certificates installed. Visit <a href="<?php echo $base; ?>/ssl?tab=auto">Automatic SSL</a>.</div>
         <?php else: ?>

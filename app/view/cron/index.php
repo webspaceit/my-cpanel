@@ -9,19 +9,19 @@
 <!-- Stats -->
 <div class="grid" style="margin-bottom:24px;">
     <div class="stat-card">
-        <div class="stat-icon" style="background:#0088cc;">&#9200;</div>
+        <div class="stat-icon" style="background:#3b5648;">&#9200;</div>
         <div><div class="stat-value"><?php echo count($jobs); ?></div><div class="stat-label">Total Jobs</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#5cb85c;">&#9654;</div>
+        <div class="stat-icon" style="background:#4f8a5f;">&#9654;</div>
         <div><div class="stat-value"><?php echo count(array_filter($jobs, fn($j) => $j['enabled'])); ?></div><div class="stat-label">Active</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#d9534f;">&#9209;</div>
+        <div class="stat-icon" style="background:#a2484f;">&#9209;</div>
         <div><div class="stat-value"><?php echo count(array_filter($jobs, fn($j) => !$j['enabled'])); ?></div><div class="stat-label">Disabled</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#f0ad4e;">&#10003;</div>
+        <div class="stat-icon" style="background:#b8862f;">&#10003;</div>
         <div><div class="stat-value"><?php
             $ok = count(array_filter($jobs, fn($j) => $j['last_status'] === 'OK'));
             echo $ok;
@@ -59,7 +59,7 @@
                             <span class="badge badge-warn" style="margin-left:6px;">disabled</span>
                         <?php endif; ?>
                     </td>
-                    <td><code style="font-size:12px;background:#f6f8fa;padding:2px 6px;border-radius:4px;"><?php echo htmlspecialchars($j['expr']); ?></code></td>
+                    <td><code style="font-size:12px;background:#f7f8f2;padding:2px 6px;border-radius:4px;"><?php echo htmlspecialchars($j['expr']); ?></code></td>
                     <td style="font-size:13px;word-break:break-all;max-width:260px;"><?php echo htmlspecialchars($j['command']); ?></td>
                     <td style="font-size:13px;color:var(--muted);"><?php echo $j['last_run_at'] ? date('Y-m-d H:i', strtotime($j['last_run_at'])) : '&mdash;'; ?></td>
                     <td>
@@ -89,7 +89,7 @@
     <div class="panel-head">&#128221; Server Setup</div>
     <div class="panel-body" style="font-size:14px;line-height:1.8;">
         <p>Add this to your server crontab (<code>crontab -e</code>) to run jobs automatically every minute:</p>
-        <pre style="background:#f6f8fa;border:1px solid var(--border);border-radius:6px;padding:12px;margin-top:10px;font-size:13px;overflow-x:auto;">* * * * * cd <?php echo htmlspecialchars(dirname(dirname(__DIR__))); ?> &amp;&amp; php runtime/cron.php &gt;&gt; <?php echo htmlspecialchars(dirname(dirname(__DIR__))); ?>/data/cron.log 2&gt;&amp;1</pre>
+        <pre style="background:#f7f8f2;border:1px solid var(--border);border-radius:6px;padding:12px;margin-top:10px;font-size:13px;overflow-x:auto;">* * * * * cd <?php echo htmlspecialchars(dirname(dirname(__DIR__))); ?> &amp;&amp; php runtime/cron.php &gt;&gt; <?php echo htmlspecialchars(dirname(dirname(__DIR__))); ?>/data/cron.log 2&gt;&amp;1</pre>
         <p style="margin-top:10px;color:var(--muted);">On Windows, use Task Scheduler or run <code>php runtime/cron.php</code> on a timer.</p>
     </div>
 </div>
@@ -101,7 +101,7 @@
         <button class="btn btn-secondary btn-sm" onclick="document.getElementById('run-output-panel').style.display='none'">Close</button>
     </div>
     <div class="panel-body">
-        <pre id="run-output" style="background:#1d2127;color:#e8eaed;padding:14px;border-radius:6px;font-size:13px;white-space:pre-wrap;word-break:break-all;max-height:300px;overflow-y:auto;"></pre>
+        <pre id="run-output" style="background:#0b1511;color:#e8eaed;padding:14px;border-radius:6px;font-size:13px;white-space:pre-wrap;word-break:break-all;max-height:300px;overflow-y:auto;"></pre>
     </div>
 </div>
 

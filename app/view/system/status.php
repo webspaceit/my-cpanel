@@ -1,57 +1,113 @@
+<?php
+$svcTotal = count($services);
+$svcUp    = count(array_filter($services, fn($s) => ($s['status'] ?? '') === 'up'));
+$svcDown  = $svcTotal - $svcUp;
+$allUp    = $svcDown === 0;
+
+$diskPct   = min(100, (float) $diskPercent);
+$diskColor = $diskPct >= 90 ? '#b9554a' : ($diskPct >= 75 ? '#d9a53c' : '#3b5648');
+
+$memPct   = $memLimit > 0 ? min(100, round($memUsed / $memLimit * 100)) : 0;
+$memColor = $memPct >= 90 ? '#b9554a' : ($memPct >= 70 ? '#d9a53c' : '#4f8a5f');
+$memUsedH = $memUsed >= 1048576 ? number_format($memUsed / 1048576, 1) . ' MB' : number_format($memUsed / 1024, 1) . ' KB';
+$memLimH  = $memLimit >= 1048576 ? number_format($memLimit / 1048576, 0) . ' MB' : $memLimit . ' B';
+$memLimitPct = $memLimit > 0 ? round($memUsed / $memLimit * 100, 1) : 0;
+?>
+
 <div class="page-head">
-    <h1>&#9889; System Status</h1>
-    <span style="font-size:13px;color:var(--muted);">Last checked: <?php echo htmlspecialchars($currentTime); ?></span>
+    <div>
+        <h1>System Status</h1>
+        <p style="color:var(--muted);font-size:13px;margin-top:4px;">Live health, resources and configuration of your server.</p>
+    </div>
+    <span class="st-pill">&#128337; Last checked: <?php echo htmlspecialchars($currentTime); ?></span>
 </div>
 
-<!-- Top stat cards -->
-<div class="grid" style="margin-bottom:24px;">
-    <div class="stat-card">
-        <div class="stat-icon" style="background:#5cb85c;">&#10004;</div>
-        <div><div class="stat-value">Operational</div><div class="stat-label">Application</div></div>
+<!-- Overview banner -->
+<div class="st-hero">
+    <div class="st-hero-main">
+        <div class="st-kicker">SERVER OVERVIEW</div>
+        <div class="st-hero-title">
+            <span class="st-hero-dot <?php echo $allUp ? '' : 'warn'; ?>"></span>
+            <?php if ($allUp): ?>
+                All systems operational
+            <?php else: ?>
+                <?php echo $svcDown; ?> service<?php echo $svcDown !== 1 ? 's' : ''; ?> offline
+            <?php endif; ?>
+        </div>
+        <div class="st-hero-sub">
+            <?php echo htmlspecialchars($serverSoftware); ?> &middot; <?php echo htmlspecialchars($osInfo); ?>
+        </div>
     </div>
+    <div class="st-hero-meta">
+        <div>
+            <span>Services Online</span>
+            <strong><?php echo $svcUp; ?> / <?php echo $svcTotal; ?></strong>
+        </div>
+        <div>
+            <span>Uptime</span>
+            <strong><?php echo htmlspecialchars($uptime); ?></strong>
+        </div>
+        <div>
+            <span>PHP</span>
+            <strong><?php echo htmlspecialchars($phpVersion); ?></strong>
+        </div>
+        <div>
+            <span>MySQL</span>
+            <strong><?php echo htmlspecialchars($mysqlVersion); ?></strong>
+        </div>
+    </div>
+</div>
+
+<!-- Stat cards -->
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:24px;">
     <div class="stat-card">
-        <div class="stat-icon" style="background:#0088cc;">&#128269;</div>
+        <div class="stat-icon" style="background:#3b5648;">&#128187;</div>
         <div><div class="stat-value"><?php echo htmlspecialchars($phpVersion); ?></div><div class="stat-label">PHP Version</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#f39c12;">&#128451;</div>
+        <div class="stat-icon" style="background:#4f8a5f;">&#128451;</div>
         <div><div class="stat-value"><?php echo htmlspecialchars($mysqlVersion); ?></div><div class="stat-label">MySQL Version</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#9b59b6;">&#9203;</div>
+        <div class="stat-icon" style="background:#2c4235;">&#9203;</div>
         <div><div class="stat-value"><?php echo htmlspecialchars($uptime); ?></div><div class="stat-label">Server Uptime</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#16a085;">&#127760;</div>
+        <div class="stat-icon" style="background:#e3b04b;color:#24382e;">&#127760;</div>
         <div><div class="stat-value"><?php echo $domainCount; ?></div><div class="stat-label">Domains</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#c0392b;">&#9993;</div>
+        <div class="stat-icon" style="background:#5b7a64;">&#9993;</div>
         <div><div class="stat-value"><?php echo $mailboxCount; ?></div><div class="stat-label">Mailboxes</div></div>
     </div>
 </div>
 
-<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));margin-bottom:24px;">
+<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));margin-bottom:24px;align-items:start;">
 
     <!-- Service Status -->
-    <div class="panel">
-        <div class="panel-head">&#128268; Service Status</div>
+    <div class="panel" style="margin-bottom:0;">
+        <div class="panel-head" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <span>Service Status</span>
+            <span class="badge <?php echo $allUp ? 'badge-ok' : 'badge-warn'; ?>">
+                <?php echo $svcUp; ?> online<?php echo $svcDown ? ' &middot; ' . $svcDown . ' offline' : ''; ?>
+            </span>
+        </div>
         <div class="panel-body" style="padding:0;">
             <table class="data">
-                <thead><tr><th>Service</th><th>Status</th><th>Response</th></tr></thead>
+                <thead><tr><th>Service</th><th>Status</th><th style="text-align:right;">Response</th></tr></thead>
                 <tbody>
                     <?php foreach ($services as $svc): ?>
                     <tr>
                         <td style="font-weight:600;"><?php echo htmlspecialchars($svc['name']); ?></td>
                         <td>
                             <?php if ($svc['status'] === 'up'): ?>
-                                <span class="badge badge-ok">&#9679; Online</span>
+                                <span class="badge badge-ok"><span class="st-svc-dot"></span>Online</span>
                             <?php else: ?>
-                                <span class="badge" style="background:#fdecea;color:#a12633;">&#9679; Offline</span>
+                                <span class="badge badge-danger"><span class="st-svc-dot"></span>Offline</span>
                             <?php endif; ?>
                         </td>
-                        <td style="color:var(--muted);font-size:13px;">
-                            <?php echo $svc['ms'] !== null ? $svc['ms'].' ms' : '—'; ?>
+                        <td style="color:var(--muted);font-size:13px;text-align:right;">
+                            <?php echo $svc['ms'] !== null ? (int) $svc['ms'] . ' ms' : '&mdash;'; ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>
@@ -61,25 +117,25 @@
     </div>
 
     <!-- Server Information -->
-    <div class="panel">
-        <div class="panel-head">&#128196; Server Information</div>
+    <div class="panel" style="margin-bottom:0;">
+        <div class="panel-head">Server Information</div>
         <div class="panel-body" style="padding:0;">
             <table class="data">
                 <?php
                 $rows = [
-                    'Server Software' => $serverSoftware,
-                    'PHP Version'     => $phpVersion,
-                    'MySQL Version'   => $mysqlVersion,
-                    'Operating System'=> $osInfo,
-                    'Server Uptime'   => $uptime,
-                    'Server Time'     => $currentTime,
-                    'Memory Limit'    => $memoryLimit,
-                    'Databases'       => $dbCount,
-                    'Domains'         => $domainCount,
+                    'Server Software'  => $serverSoftware,
+                    'PHP Version'      => $phpVersion,
+                    'MySQL Version'    => $mysqlVersion,
+                    'Operating System' => $osInfo,
+                    'Server Uptime'    => $uptime,
+                    'Server Time'      => $currentTime,
+                    'Memory Limit'     => $memoryLimit,
+                    'Databases'        => $dbCount,
+                    'Domains'          => $domainCount,
                 ];
                 foreach ($rows as $label => $val): ?>
                 <tr>
-                    <th style="width:42%;font-size:12px;"><?php echo htmlspecialchars($label); ?></th>
+                    <th style="width:42%;"><?php echo htmlspecialchars($label); ?></th>
                     <td style="font-size:13px;"><?php echo htmlspecialchars($val); ?></td>
                 </tr>
                 <?php endforeach; ?>
@@ -89,55 +145,51 @@
 
 </div>
 
-<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));margin-bottom:24px;">
+<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));margin-bottom:24px;align-items:start;">
 
-    <!-- Disk Usage -->
-    <div class="panel">
-        <div class="panel-head">&#128190; Disk Usage</div>
+    <!-- Resources -->
+    <div class="panel" style="margin-bottom:0;">
+        <div class="panel-head">Resource Usage</div>
         <div class="panel-body">
-            <?php
-            $pct   = min(100, $diskPercent);
-            $color = $pct >= 90 ? '#d9534f' : ($pct >= 75 ? '#f0ad4e' : '#5cb85c');
-            ?>
-            <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px;">
-                <span><?php echo number_format($diskUsed / 1073741824, 2); ?> GB used</span>
-                <span><?php echo number_format($diskFree / 1073741824, 2); ?> GB free</span>
+            <div class="st-res">
+                <div class="st-res-head">
+                    <span class="st-res-name">&#128190; Disk Usage</span>
+                    <span class="st-res-pct"><?php echo $diskPct; ?>%</span>
+                </div>
+                <div class="progress">
+                    <div class="progress-fill" style="width:<?php echo $diskPct; ?>%;background:<?php echo $diskColor; ?>;"></div>
+                </div>
+                <div class="st-res-note">
+                    <span><?php echo number_format($diskUsed / 1073741824, 2); ?> GB used</span>
+                    <span><?php echo number_format($diskFree / 1073741824, 2); ?> GB free &middot; <?php echo number_format($diskTotal / 1073741824, 2); ?> GB total</span>
+                </div>
             </div>
-            <div class="progress">
-                <div class="progress-fill" style="width:<?php echo $pct; ?>%;background:<?php echo $color; ?>;"></div>
-            </div>
-            <p style="margin-top:10px;font-size:13px;color:var(--muted);">
-                <?php echo $pct; ?>% of <?php echo number_format($diskTotal / 1073741824, 2); ?> GB total
-            </p>
 
-            <div style="margin-top:18px;border-top:1px solid var(--border);padding-top:14px;">
-                <div style="font-weight:600;font-size:13px;margin-bottom:8px;">&#128241; PHP Memory Usage</div>
-                <?php
-                $memPct   = $memLimit > 0 ? min(100, round($memUsed / $memLimit * 100)) : 0;
-                $memColor = $memPct >= 90 ? '#d9534f' : ($memPct >= 70 ? '#f0ad4e' : '#0088cc');
-                $memUsedH = $memUsed >= 1048576 ? number_format($memUsed/1048576,1).' MB' : number_format($memUsed/1024,1).' KB';
-                $memLimH  = $memLimit >= 1048576 ? number_format($memLimit/1048576,0).' MB' : $memLimit.' B';
-                ?>
-                <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;">
-                    <span><?php echo $memUsedH; ?> peak</span>
-                    <span><?php echo $memLimH; ?> limit</span>
+            <div class="st-res" style="margin-bottom:0;border-bottom:none;padding-bottom:0;">
+                <div class="st-res-head">
+                    <span class="st-res-name">&#128241; PHP Memory Usage</span>
+                    <span class="st-res-pct"><?php echo $memLimitPct; ?>%</span>
                 </div>
                 <div class="progress">
                     <div class="progress-fill" style="width:<?php echo $memPct; ?>%;background:<?php echo $memColor; ?>;"></div>
+                </div>
+                <div class="st-res-note">
+                    <span><?php echo $memUsedH; ?> peak</span>
+                    <span><?php echo $memLimH; ?> limit</span>
                 </div>
             </div>
         </div>
     </div>
 
     <!-- PHP Configuration -->
-    <div class="panel">
-        <div class="panel-head">&#9881; PHP Configuration</div>
+    <div class="panel" style="margin-bottom:0;">
+        <div class="panel-head">PHP Configuration</div>
         <div class="panel-body" style="padding:0;">
             <table class="data">
                 <?php foreach ($ini as $k => $v): ?>
                 <tr>
-                    <th style="width:55%;font-size:12px;font-family:monospace;"><?php echo htmlspecialchars($k); ?></th>
-                    <td style="font-size:13px;"><?php echo htmlspecialchars($v !== '' && $v !== false ? $v : 'off'); ?></td>
+                    <th style="width:55%;font-family:Consolas,monospace;letter-spacing:0;text-transform:none;"><?php echo htmlspecialchars($k); ?></th>
+                    <td style="font-size:13px;font-weight:600;"><?php echo htmlspecialchars($v !== '' && $v !== false ? $v : 'off'); ?></td>
                 </tr>
                 <?php endforeach; ?>
             </table>
@@ -148,22 +200,18 @@
 
 <!-- PHP Extensions -->
 <div class="panel">
-    <div class="panel-head" style="display:flex;justify-content:space-between;align-items:center;">
-        <span>&#128268; PHP Extensions (<?php echo count($extensions); ?> loaded)</span>
-        <input type="text" id="ext-search" placeholder="Filter extensions…"
-               style="width:220px;"
+    <div class="panel-head" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <span>PHP Extensions <span class="badge badge-ok" style="margin-left:6px;"><?php echo count($extensions); ?> loaded</span></span>
+        <input type="text" id="ext-search" placeholder="Filter extensions…" class="st-search"
                oninput="filterExt(this.value)">
     </div>
     <div class="panel-body">
-        <div id="ext-grid" style="display:flex;flex-wrap:wrap;gap:6px;">
+        <div id="ext-grid" style="display:flex;flex-wrap:wrap;gap:8px;">
             <?php foreach ($extensions as $ext): ?>
-            <span class="badge badge-file ext-badge"
-                  style="font-size:12px;font-family:monospace;padding:4px 10px;">
-                <?php echo htmlspecialchars($ext); ?>
-            </span>
+            <span class="ext-chip"><?php echo htmlspecialchars($ext); ?></span>
             <?php endforeach; ?>
         </div>
-        <p id="ext-none" style="color:var(--muted);font-size:13px;display:none;">No extensions match.</p>
+        <p id="ext-none" style="color:var(--muted);font-size:13px;display:none;margin-top:10px;">No extensions match.</p>
     </div>
 </div>
 
@@ -171,7 +219,7 @@
 function filterExt(q) {
     q = q.toLowerCase();
     let shown = 0;
-    document.querySelectorAll('.ext-badge').forEach(el => {
+    document.querySelectorAll('.ext-chip').forEach(el => {
         const match = el.textContent.toLowerCase().includes(q);
         el.style.display = match ? '' : 'none';
         if (match) shown++;

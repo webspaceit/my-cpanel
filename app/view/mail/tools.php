@@ -15,8 +15,11 @@ $tabs = [
 $svc = $status;
 ?>
 <div class="page-head">
-    <h1>&#9993; Email Tools</h1>
-    <a class="btn btn-secondary" href="<?php echo $base; ?>/mail/accounts">Email Accounts</a>
+    <div>
+        <h1>&#9993; Email Tools</h1>
+        <p style="color:var(--muted);font-size:13px;margin-top:4px;">Spam, routing, queue, deliverability and DKIM tools for your mail server.</p>
+    </div>
+    <a class="btn btn-secondary" href="<?php echo $base; ?>/mail/accounts">&#128100; Email Accounts</a>
 </div>
 
 <div class="tabs">
@@ -124,17 +127,44 @@ $svc = $status;
 </div>
 
 <?php elseif ($tab === 'queue'): ?>
+<?php
+$qCount = (int) ($queue['summary']['requests'] ?? 0);
+$qKb = (float) ($queue['summary']['kb'] ?? 0);
+$qSize = $qKb >= 1024 ? number_format($qKb / 1024, 1) . ' MB' : number_format($qKb) . ' KB';
+?>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:22px;">
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#3b5648;">&#128228;</div>
+        <div><div class="stat-value"><?php echo $qCount; ?></div><div class="stat-label">Queued Messages</div></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:#e3b04b;color:#24382e;">&#128202;</div>
+        <div><div class="stat-value"><?php echo $qSize; ?></div><div class="stat-label">Queue Size</div></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:<?php echo $svc['postfix'] ? '#4f8a5f' : '#b9554a'; ?>;">&#9993;</div>
+        <div><div class="stat-value"><?php echo $svc['postfix'] ? 'Running' : 'Stopped'; ?></div><div class="stat-label">Postfix</div></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon" style="background:<?php echo $svc['dovecot'] ? '#4f8a5f' : '#b9554a'; ?>;">&#128229;</div>
+        <div><div class="stat-value"><?php echo $svc['dovecot'] ? 'Running' : 'Stopped'; ?></div><div class="stat-label">Dovecot</div></div>
+    </div>
+</div>
 <div class="panel">
-    <div class="panel-head" style="display:flex;justify-content:space-between;align-items:center;">
-        <span>&#128228; Mail Queue — <?php echo (int)($queue['summary']['requests'] ?? 0); ?> message(s), <?php echo number_format(($queue['summary']['kb'] ?? 0)); ?> KB</span>
-        <div style="display:flex;gap:8px;">
-            <button class="btn btn-secondary btn-sm" onclick="queueAction('flush',this)">Flush queue</button>
+    <div class="panel-head" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <span>Mail Queue <span class="badge badge-ok" style="margin-left:6px;"><?php echo $qCount; ?> message<?php echo $qCount !== 1 ? 's' : ''; ?></span></span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" onclick="queueAction('flush',this)">&#8635; Flush queue</button>
             <button class="btn btn-danger btn-sm" onclick="if(confirm('Delete every queued message?')) queueAction('delete-all',this)">Delete all</button>
         </div>
     </div>
     <div class="panel-body" style="padding:0;">
         <?php if (empty($queue['entries'])): ?>
-            <div class="empty-state">The mail queue is empty.</div>
+            <div class="empty-state" style="padding:52px 20px;">
+                <div style="font-size:32px;line-height:1;margin-bottom:10px;">&#128228;</div>
+                <strong style="display:block;color:var(--text);font-size:15px;margin-bottom:4px;">The mail queue is empty</strong>
+                <span style="font-size:13px;">New messages appear here while they wait to be delivered.</span>
+            </div>
         <?php else: ?>
         <table class="data">
             <thead><tr><th>Queue ID</th><th>Size</th><th>Arrival</th><th>Sender / Recipient</th><th class="right">Actions</th></tr></thead>
@@ -142,7 +172,7 @@ $svc = $status;
             <?php foreach ($queue['entries'] as $q): ?>
                 <tr><td class="mono"><?php echo e($q['id']); ?></td><td><?php echo number_format($q['size']); ?> B</td>
                 <td class="muted"><?php echo e($q['arrival']); ?></td>
-                <td><div><?php echo e($q['sender']); ?></div><div class="muted" style="font-size:12px;"><?php echo e($q['to']); ?></div></td>
+                <td><div style="font-weight:600;"><?php echo e($q['sender']); ?></div><div class="muted" style="font-size:12px;"><?php echo e($q['to']); ?></div></td>
                 <td class="right" style="white-space:nowrap;">
                     <button class="btn btn-secondary btn-sm" onclick="queueAction('hold','<?php echo e($q['id']); ?>',this)">Hold</button>
                     <button class="btn btn-danger btn-sm" onclick="queueAction('delete','<?php echo e($q['id']); ?>',this)">Delete</button>
@@ -153,7 +183,7 @@ $svc = $status;
         <?php endif; ?>
     </div>
 </div>
-<details class="mt"><summary class="muted" style="cursor:pointer;">Raw postqueue output</summary><pre class="codebox mt"><?php echo e($queue['raw']); ?></pre></details>
+<details class="raw-box mt"><summary>Raw postqueue output</summary><pre class="codebox mt"><?php echo e($queue['raw']); ?></pre></details>
 
 <?php elseif ($tab === 'deliverability'): ?>
 <div class="panel" style="margin-bottom:18px;">
@@ -249,8 +279,8 @@ info@example.com,Welcome2026,250</pre></div>
     </div>
     <div class="panel-body">
         <div class="grid" style="margin-bottom:18px;">
-            <div class="stat-card"><div class="stat-icon" style="background:#5cb85c;">&#9993;</div><div><div class="stat-value"><?php echo number_format($sent['total']); ?></div><div class="stat-label">Messages sent</div></div></div>
-            <div class="stat-card"><div class="stat-icon" style="background:#0088cc;">&#128200;</div><div><div class="stat-value"><?php echo number_format(count($sent['by_day'])); ?></div><div class="stat-label">Active days</div></div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:#4f8a5f;">&#9993;</div><div><div class="stat-value"><?php echo number_format($sent['total']); ?></div><div class="stat-label">Messages sent</div></div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:#3b5648;">&#128200;</div><div><div class="stat-value"><?php echo number_format(count($sent['by_day'])); ?></div><div class="stat-label">Active days</div></div></div>
         </div>
         <div class="tool-grid">
             <div>

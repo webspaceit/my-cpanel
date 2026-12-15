@@ -6,19 +6,19 @@
 <?php if ($stats): ?>
 <div class="grid" style="margin-bottom:24px;">
     <div class="stat-card">
-        <div class="stat-icon" style="background:#0088cc;">&#128200;</div>
+        <div class="stat-icon" style="background:#3b5648;">&#128200;</div>
         <div><div class="stat-value"><?php echo number_format($stats['requests_today']); ?></div><div class="stat-label">Requests Today</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#5cb85c;">&#10004;</div>
+        <div class="stat-icon" style="background:#4f8a5f;">&#10004;</div>
         <div><div class="stat-value"><?php echo (int)($stats['status'][200] ?? 0); ?></div><div class="stat-label">HTTP 200</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#d9534f;">&#9888;</div>
+        <div class="stat-icon" style="background:#a2484f;">&#9888;</div>
         <div><div class="stat-value"><?php echo (int)(($stats['status'][404] ?? 0) + ($stats['status'][500] ?? 0)); ?></div><div class="stat-label">4xx / 5xx Errors</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#f0ad4e;">&#9881;</div>
+        <div class="stat-icon" style="background:#b8862f;">&#9881;</div>
         <div><div class="stat-value"><?php echo htmlspecialchars(key($stats['methods']) ?: '—'); ?></div><div class="stat-label">Top Method</div></div>
     </div>
 </div>
@@ -47,7 +47,7 @@
 <div class="grid" style="margin-bottom:24px;">
     <?php foreach ($sources as $s): ?>
     <div class="stat-card" style="cursor:pointer;" onclick="selectSource('<?php echo htmlspecialchars($s['key']); ?>')">
-        <div class="stat-icon" style="background:<?php echo $s['exists'] ? '#5cb85c' : '#aaa'; ?>;">
+        <div class="stat-icon" style="background:<?php echo $s['exists'] ? '#4f8a5f' : '#aaa'; ?>;">
             <?php echo $s['exists'] ? '&#128220;' : '&#10060;'; ?>
         </div>
         <div>
@@ -88,7 +88,7 @@
         <div id="log-meta" style="font-size:12px;color:var(--muted);margin-bottom:8px;"><?php echo $initial ? htmlspecialchars($initial['file'] . '  |  ' . $initial['size_h'] . '  |  modified ' . $initial['mtime'] . '  |  ' . count($initial['lines']) . ' line(s) shown', ENT_QUOTES, 'UTF-8') : ''; ?></div>
     </div>
     <pre id="log-view" data-auto="<?php echo $initial ? '0' : '1'; ?>"
-         style="margin:0;padding:16px 18px 20px;font-size:12.5px;background:#1d2127;color:#e8eaed;
+         style="margin:0;padding:16px 18px 20px;font-size:12.5px;background:#0b1511;color:#e8eaed;
                 border-radius:0 0 10px 10px;white-space:pre-wrap;word-break:break-all;
                 max-height:520px;overflow-y:auto;min-height:80px;"><?php echo $initial ? htmlspecialchars(implode("\n", $initial['lines']), ENT_QUOTES, 'UTF-8') : 'Select a log source above to load entries.'; ?></pre>
 </div>

@@ -7,14 +7,33 @@ function csrfHeaders() {
     return CSRF ? { 'X-CSRF': CSRF } : {};
 }
 
+function hideToast() {
+    clearTimeout(toast._t);
+    const el = document.getElementById('toast');
+    if (el) el.classList.add('hidden');
+}
+
 function toast(message, type = 'ok') {
     const el = document.getElementById('toast');
     if (!el) return alert(message);
-    el.textContent = message;
-    el.className = 'toast ' + type;
-    el.classList.remove('hidden');
+    const kind = type === 'err' ? 'err' : (type === 'warn' ? 'warn' : 'ok');
+    const icons = {
+        ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+        err: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v8"/><path d="M12 18h.01"/></svg>',
+        warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v8"/><path d="M12 18h.01"/></svg>'
+    };
     clearTimeout(toast._t);
-    toast._t = setTimeout(() => el.classList.add('hidden'), 3000);
+    el.className = 'toast ' + kind;
+    el.setAttribute('role', 'status');
+    el.innerHTML = '<span class="toast-ico" aria-hidden="true">' + icons[kind] + '</span>'
+        + '<span class="toast-msg"></span>'
+        + '<button type="button" class="toast-x" aria-label="Close">&times;</button>'
+        + '<span class="toast-bar"><i></i></span>';
+    el.querySelector('.toast-msg').textContent = message;
+    el.querySelector('.toast-x').addEventListener('click', hideToast);
+    const ms = Math.max(3500, Math.min(9000, 3000 + String(message).length * 45));
+    el.querySelector('.toast-bar > i').style.animationDuration = ms + 'ms';
+    toast._t = setTimeout(hideToast, ms);
 }
 
 function apiRequest(endpoint, method = 'GET', data = null) {
@@ -46,9 +65,15 @@ function openChangePassword() {
 /* ---------- Generic modal ---------- */
 let modalOnSave = null;
 
+function decodeEntities(text) {
+    const ta = document.createElement('textarea');
+    ta.innerHTML = String(text == null ? '' : text);
+    return ta.value;
+}
+
 function openModal(opts) {
     const fields = document.getElementById('modal-fields');
-    document.getElementById('modal-title').textContent = opts.title || '';
+    document.getElementById('modal-title').textContent = decodeEntities(opts.title || '');
     document.getElementById('modal-submit').textContent = opts.submit || 'Save';
     modalOnSave = opts.onSave || null;
 
@@ -220,3 +245,34 @@ document.addEventListener('DOMContentLoaded', () => {
         wrap.appendChild(t);
     });
 });
+
+/* ---------- Hide / show sidebar ---------- */
+(function () {
+    const btn = document.getElementById('sideToggle');
+    if (!btn) return;
+    document.querySelectorAll('.sidebar .side-link').forEach(a => {
+        const icon = a.querySelector('.side-icon');
+        const label = Array.from(a.childNodes)
+            .filter(n => n.nodeType === 3)
+            .map(n => n.textContent)
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+        if (icon && label) icon.setAttribute('data-tip', label);
+    });
+    const sync = () => {
+        const collapsed = document.documentElement.classList.contains('side-collapsed');
+        const label = collapsed ? 'Show sidebar' : 'Hide sidebar';
+        btn.setAttribute('aria-label', label);
+        btn.setAttribute('title', label);
+        btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    };
+    btn.addEventListener('click', () => {
+        document.documentElement.classList.toggle('side-collapsed');
+        try {
+            localStorage.setItem('panelSideCollapsed', document.documentElement.classList.contains('side-collapsed') ? '1' : '0');
+        } catch (e) {}
+        sync();
+    });
+    sync();
+})();

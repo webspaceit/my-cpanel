@@ -1,9 +1,14 @@
 <div class="wm-toolbar">
     <h1 style="font-size:19px; font-weight:700; margin:0;">Compose</h1>
-    <?php if (isset($flash)): ?>
-        <span class="wm-flash <?php echo $flash['type']; ?>" style="margin:0 0 0 14px;"><?php echo htmlspecialchars($flash['msg']); ?></span>
-    <?php endif; ?>
 </div>
+
+<?php if (isset($flash)): ?>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    toast(<?php echo json_encode($flash['msg'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>, '<?php echo $flash['type'] === 'err' ? 'err' : 'ok'; ?>');
+});
+</script>
+<?php endif; ?>
 
 <form class="wm-compose" method="post" action="<?php echo $base; ?>/webmail/compose">
     <div class="row">
