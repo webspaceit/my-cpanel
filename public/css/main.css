@@ -201,6 +201,26 @@ button.side-link {
     background: radial-gradient(circle at 0% 100%, transparent 14px, var(--content-bg) 14.5px);
 }
 
+/* Collapsible parent menus (Panel Users, Plans, Resellers): no content notch,
+   because the submenu sits directly below the parent inside the sidebar. */
+.side-link.active[data-sub],
+.side-link.active[data-sub]:hover {
+    margin-left: 0;
+    margin-right: 0;
+    padding-left: 12px;
+    padding-right: 12px;
+    padding-top: 11px;
+    padding-bottom: 11px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.10);
+    color: #fff;
+    font-weight: 700;
+}
+.side-link.active[data-sub] .side-icon,
+.side-link.active[data-sub]:hover .side-icon { color: #f0c264; }
+.side-link.active[data-sub]::before,
+.side-link.active[data-sub]::after { display: none; }
+
 .side-link.active .side-icon,
 .side-link.active:hover .side-icon { color: #2c4235; }
 

@@ -207,9 +207,22 @@
             <span class="side-icon"><?php echo $sideIco('gear'); ?></span> Panel Configuration
         </a>
         <?php if (in_array(($_SESSION['panel_user']['role'] ?? ''), ['admin', 'reseller'], true)): ?>
-        <a class="<?php echo $sideCls('/resellers'); ?>" href="<?php echo $base; ?>/resellers">
+        <button type="button" class="<?php echo $sideCls('/resellers'); ?>" data-sub="sideSubResellers" aria-expanded="false">
             <span class="side-icon"><?php echo $sideIco('users'); ?></span> Resellers
-        </a>
+            <span class="side-chev" aria-hidden="true">&#9662;</span>
+        </button>
+        <div class="side-submenu" id="sideSubResellers">
+        <a class="side-sub<?php echo $sideOn('/resellers') && $avPath === '/resellers' ? ' active' : ''; ?>" href="<?php echo $base; ?>/resellers" style="padding-left:12px;font-size:10.5px;">List Resellers</a>
+        <a class="side-sub" href="<?php echo $base; ?>/resellers#show-accounts" style="padding-left:12px;font-size:10.5px;">Show Reseller Accounts</a>
+        <a class="side-sub" href="<?php echo $base; ?>/resellers#privilege-plan" style="padding-left:12px;font-size:10.5px;">Reseller Privileges Plan</a>
+        <a class="side-sub" href="<?php echo $base; ?>/resellers#privileges" style="padding-left:12px;font-size:10.5px;">Reseller Privileges</a>
+        <a class="side-sub" href="<?php echo $base; ?>/resellers#add-privileges" style="padding-left:12px;font-size:10.5px;">Add Reseller Privileges</a>
+        <a class="side-sub" href="<?php echo $base; ?>/resellers#shared-ip" style="padding-left:12px;font-size:10.5px;">Reseller's Shared IP</a>
+        <a class="side-sub" href="<?php echo $base; ?>/resellers#ip-delegation" style="padding-left:12px;font-size:10.5px;">Reseller's IP Delegation</a>
+        <a class="side-sub" href="<?php echo $base; ?>/resellers#ownership" style="padding-left:12px;font-size:10.5px;">Change Ownership Of Multiple Accounts</a>
+        <a class="side-sub" href="<?php echo $base; ?>/resellers#email-all" style="padding-left:12px;font-size:10.5px;">Email All Resellers</a>
+        <a class="side-sub" href="<?php echo $base; ?>/resellers#ip-pool" style="padding-left:12px;font-size:10.5px;">IP Pool</a>
+        </div>
         <?php endif; ?>
         <div class="sidebar-footer">
             <button class="btn btn-primary btn-block" onclick="openCreateUser()">+ Create User</button>
