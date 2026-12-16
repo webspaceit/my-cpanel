@@ -69,23 +69,67 @@ class DnsZone {
         return $zoneId;
     }
 
+    /* Settings from Panel Configuration (nameservers, primary IP, admin email). */
+    private function panelCfg() {
+        try {
+            $cfg = (new FeatureStore())->get('panel_config', []);
+            return is_array($cfg) ? $cfg : [];
+        } catch (Throwable $e) {
+            return [];
+        }
+    }
+
     private function serverIp() {
-        $ip = getenv('PANEL_PUBLIC_IP') ?: ($_SERVER['SERVER_ADDR'] ?? '');
-        if (!filter_var($ip, FILTER_VALIDATE_IP)) {
-            $ip = @gethostbyname(gethostname() ?: 'localhost');
+        $cfg = $this->panelCfg();
+        $ip = trim((string)($cfg['primary_ip'] ?? ''));
+        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            $ip = getenv('PANEL_PUBLIC_IP') ?: ($_SERVER['SERVER_ADDR'] ?? '');
+            if (!filter_var($ip, FILTER_VALIDATE_IP)) {
+                $ip = @gethostbyname(gethostname() ?: 'localhost');
+            }
         }
         return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '127.0.0.1';
     }
 
+    private function panelNameservers() {
+        $cfg = $this->panelCfg();
+        $out = [];
+        foreach (['ns1', 'ns2', 'ns3', 'ns4'] as $k) {
+            $v = strtolower(trim((string)($cfg[$k] ?? '')));
+            if ($v !== '' && preg_match('/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/', $v) && strpos($v, '..') === false) {
+                $out[] = $v;
+            }
+        }
+        return array_values(array_unique($out));
+    }
+
     private function addSeedRecords($zoneId, $domain) {
+        $domain = strtolower(trim($domain));
         $ip = $this->serverIp();
-        $this->addRecord(['zone_id' => $zoneId, 'type' => 'NS', 'name' => '@', 'value' => 'ns1.' . $domain, 'ttl' => 86400]);
-        $this->addRecord(['zone_id' => $zoneId, 'type' => 'NS', 'name' => '@', 'value' => 'ns2.' . $domain, 'ttl' => 86400]);
+        $cfg = $this->panelCfg();
+        $ip6 = trim((string)($cfg['primary_ipv6'] ?? ''));
+        $ns = $this->panelNameservers();
+        if (!$ns) $ns = ['ns1.' . $domain, 'ns2.' . $domain];
+        foreach ($ns as $host) {
+            $this->addRecord(['zone_id' => $zoneId, 'type' => 'NS', 'name' => '@', 'value' => $host, 'ttl' => 86400]);
+        }
         $this->addRecord(['zone_id' => $zoneId, 'type' => 'A', 'name' => '@', 'value' => $ip, 'ttl' => 3600]);
+        if (filter_var($ip6, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+            $this->addRecord(['zone_id' => $zoneId, 'type' => 'AAAA', 'name' => '@', 'value' => $ip6, 'ttl' => 3600]);
+        }
         $this->addRecord(['zone_id' => $zoneId, 'type' => 'A', 'name' => 'www', 'value' => $ip, 'ttl' => 3600]);
         $this->addRecord(['zone_id' => $zoneId, 'type' => 'A', 'name' => 'mail', 'value' => $ip, 'ttl' => 3600]);
-        $this->addRecord(['zone_id' => $zoneId, 'type' => 'A', 'name' => 'ns1', 'value' => $ip, 'ttl' => 86400]);
-        $this->addRecord(['zone_id' => $zoneId, 'type' => 'A', 'name' => 'ns2', 'value' => $ip, 'ttl' => 86400]);
+        /* Glue A records only for nameservers that live inside this zone. */
+        $suffix = '.' . $domain;
+        foreach ($ns as $host) {
+            if (substr($host, -strlen($suffix)) !== $suffix) continue;
+            $label = substr($host, 0, -strlen($suffix));
+            if ($label === '' || strpos($label, '.') !== false) continue;
+            $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM dns_records WHERE zone_id = ? AND type = 'A' AND name = ?");
+            $stmt->execute([$zoneId, $label]);
+            if ((int)$stmt->fetchColumn() > 0) continue;
+            $this->addRecord(['zone_id' => $zoneId, 'type' => 'A', 'name' => $label, 'value' => $ip, 'ttl' => 86400]);
+        }
         $this->addRecord(['zone_id' => $zoneId, 'type' => 'MX', 'name' => '@', 'value' => 'mail.' . $domain, 'ttl' => 3600, 'priority' => 10]);
         $this->addRecord(['zone_id' => $zoneId, 'type' => 'TXT', 'name' => '@', 'value' => 'v=spf1 a mx ~all', 'ttl' => 3600]);
     }
@@ -192,7 +236,15 @@ class DnsZone {
         $out[] = '$TTL 3600';
         $out[] = '$ORIGIN ' . $domain . '.';
         $out[] = '';
-        $out[] = $domain . ".\tIN\tSOA\tns1." . $domain . ". hostmaster." . $domain . ". (\n\t\t\t" . $zone['serial'] . "\n\t\t\t7200\n\t\t\t3600\n\t\t\t1209600\n\t\t\t86400 )";
+        $nsList = $this->panelNameservers();
+        $soaNs = ($nsList[0] ?? ('ns1.' . $domain)) . '.';
+        $cfg = $this->panelCfg();
+        $rname = 'hostmaster.' . $domain . '.';
+        $adminMail = strtolower(trim((string)($cfg['admin_email'] ?? '')));
+        if ($adminMail !== '' && filter_var($adminMail, FILTER_VALIDATE_EMAIL)) {
+            $rname = str_replace('@', '.', $adminMail) . '.';
+        }
+        $out[] = $domain . ".\tIN\tSOA\t" . $soaNs . ' ' . $rname . " (\n\t\t\t" . $zone['serial'] . "\n\t\t\t7200\n\t\t\t3600\n\t\t\t1209600\n\t\t\t86400 )";
         $out[] = '';
         foreach ($records as $r) {
             $name = $r['name'] === '@' ? '@' : $r['name'];

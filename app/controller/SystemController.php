@@ -494,6 +494,7 @@ class SystemController extends Controller {
                     $state[$k] = $v;
                 }
                 $apply['server_name'] = $this->panelServerNames($state);
+                $apply['enable_quota'] = !empty($state['enable_quota']);
             } elseif ($section === 'php') {
                 $state['php_max_execution_time']        = $int('php_max_execution_time', 30, 86400);
                 $state['php_max_post_size']             = $int('php_max_post_size', 128, 16384);
@@ -543,6 +544,15 @@ class SystemController extends Controller {
                 $state['enduser_alias'] = implode(', ', $eu);
                 $state['admin_alias']   = implode(', ', $ad);
                 $apply['server_name']   = $this->panelServerNames($state);
+                $apply['hostname']      = $state['hostname'];
+                $apply['redirect_ssl']  = !empty($state['redirect_ssl']);
+                $apply['redirect_hostname'] = !empty($state['redirect_hostname']);
+                $apply['ports'] = [
+                    'admin_port_ssl'      => (int)$state['admin_port_ssl'],
+                    'admin_port_non_ssl'  => (int)$state['admin_port_non_ssl'],
+                    'enduser_port_ssl'    => (int)$state['enduser_port_ssl'],
+                    'enduser_port_non_ssl'=> (int)$state['enduser_port_non_ssl'],
+                ];
             } else {
                 throw new RuntimeException('Unknown settings section');
             }
@@ -550,6 +560,10 @@ class SystemController extends Controller {
             (new FeatureStore())->put('panel_config', $state);
 
             $message = 'Settings saved.';
+            if ($section === 'info' && $state['from_email'] !== '') {
+                $this->writePanelUserIni(['sendmail_from' => $state['from_email']]);
+            }
+
             if ($section === 'php') {
                 $this->writePanelUserIni([
                     'max_execution_time' => $state['php_max_execution_time'],

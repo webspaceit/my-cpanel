@@ -63,6 +63,7 @@ $suffix = fn($s) => $s !== '' ? '<span class="pc-suffix">' . e($s) . '</span>' :
                 <input type="email" id="pc-from-email" name="from_email" value="<?php echo e($cfg['from_email']); ?>" placeholder="noreply@example.com">
             </div>
         </div>
+        <p class="pc-note">The hostname is applied to the panel web server. The primary IP, IPv6, nameservers and admin email are used for new DNS zones. The from email is used as the panel mail sender.</p>
         <div class="pc-actions"><button type="submit" class="btn btn-primary">Update</button></div>
     </div>
 </form>
@@ -73,24 +74,24 @@ $suffix = fn($s) => $s !== '' ? '<span class="pc-suffix">' . e($s) . '</span>' :
         <div class="pc-rows">
             <?php
             $rows = [
-                ['php_max_execution_time',        'PHP Max Execution Time',            'seconds', 'Sec', 30],
-                ['php_max_post_size',             'PHP Max POST Size',                 'MB',      'MB',  128],
-                ['php_max_upload_size',           'PHP Max Upload Size',               'MB',      'MB',  128],
-                ['php_max_input_vars',            'PHP Max Input Variables',           '',        '',    1000],
-                ['client_max_body_size',          'Service Client Max Body Size',      'MB',      'MB',  1],
-                ['fpm_max_children',              'PHP-FPM Max Children',              '',        '',    1],
-                ['fpm_start_servers',             'PHP-FPM Start Servers',             '',        '',    1],
-                ['fpm_min_spare_servers',         'PHP-FPM Min Spare Servers',         '',        '',    1],
-                ['fpm_max_spare_servers',         'PHP-FPM Max Spare Servers',         '',        '',    1],
-                ['fpm_max_requests',              'PHP-FPM Max Request',               '',        '',    1],
-                ['fpm_request_terminate_timeout', 'PHP-FPM Request Terminate Timeout', 'seconds', 'Sec', 1],
-                ['php_memory_limit',              'PHP Memory Limit',                  'MB',      'MB',  128],
+                ['php_max_execution_time',        'PHP Max Execution Time',            'seconds', 'Sec', 30,   0],
+                ['php_max_post_size',             'PHP Max POST Size',                 'MB',      'MB',  128,  16384],
+                ['php_max_upload_size',           'PHP Max Upload Size',               'MB',      'MB',  128,  16384],
+                ['php_max_input_vars',            'PHP Max Input Variables',           '',        '',    1000, 0],
+                ['client_max_body_size',          'Service Client Max Body Size',      'MB',      'MB',  1,    0],
+                ['fpm_max_children',              'PHP-FPM Max Children',              '',        '',    1,    0],
+                ['fpm_start_servers',             'PHP-FPM Start Servers',             '',        '',    1,    0],
+                ['fpm_min_spare_servers',         'PHP-FPM Min Spare Servers',         '',        '',    1,    0],
+                ['fpm_max_spare_servers',         'PHP-FPM Max Spare Servers',         '',        '',    1,    0],
+                ['fpm_max_requests',              'PHP-FPM Max Request',               '',        '',    1,    0],
+                ['fpm_request_terminate_timeout', 'PHP-FPM Request Terminate Timeout', 'seconds', 'Sec', 1,    0],
+                ['php_memory_limit',              'PHP Memory Limit',                  'MB',      'MB',  128,  0],
             ];
-            foreach ($rows as [$name, $label, $unit, $suf, $min]): ?>
+            foreach ($rows as [$name, $label, $unit, $suf, $min, $max]): ?>
             <div class="pc-row">
                 <div class="pc-row-main">
                     <label for="pc-<?php echo e($name); ?>"><?php echo e($label); ?></label>
-                    <div class="pc-hint">Minimum: <?php echo (int)$min; ?></div>
+                    <div class="pc-hint">Minimum: <?php echo (int)$min; ?><?php echo $max > 0 ? ' &middot; Maximum: ' . (int)$max : ''; ?></div>
                 </div>
                 <div class="pc-row-input">
                     <div class="pc-rec"><span class="pc-rec-dot"></span><?php echo (int)$rec[$name]; ?><?php echo $unit !== '' ? ' ' . e($unit) : ''; ?></div>
@@ -145,7 +146,7 @@ $suffix = fn($s) => $s !== '' ? '<span class="pc-suffix">' . e($s) . '</span>' :
                 <input type="text" id="pc-admin-alias" name="admin_alias" value="<?php echo e($cfg['admin_alias']); ?>" placeholder="admin.example.com">
             </div>
         </div>
-        <p class="pc-note">Hostname and panel aliases are written to the panel web server config. Custom ports and SSL redirect are saved as settings only. The panel keeps its current listening port, so you do not lose access.</p>
+        <p class="pc-note">Hostname, panel aliases, redirects and custom ports are applied to the panel web server config on the Linux server. Custom ports are added next to 80 and 443, so the panel stays reachable on the current port.</p>
         <div class="pc-actions"><button type="submit" class="btn btn-primary">Update</button></div>
     </div>
 </form>

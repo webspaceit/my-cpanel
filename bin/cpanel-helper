@@ -881,6 +881,50 @@ if vhost:
             txt=re.sub(r'(?m)^(\s*client_max_body_size\s+)[^;]+;', lambda m: m.group(1)+b+';', txt, count=1)
         elif re.search(r'(?m)^\s*listen\s+[^;]+;', txt):
             txt=re.sub(r'(?m)^(\s*listen\s+[^;]+;\s*)$', lambda m: m.group(1)+'\n    client_max_body_size '+b+';', txt, count=1)
+
+    # managed redirects (redirect_ssl / redirect_hostname)
+    rs_start='# cpanel-redirect-start'
+    rs_end='# cpanel-redirect-end'
+    txt=re.sub(r'[ \t]*'+re.escape(rs_start)+r'.*?'+re.escape(rs_end)+r'[ \t]*\n?', '', txt, flags=re.S)
+    if 'redirect_ssl' in d or 'redirect_hostname' in d:
+        rs=bool(d.get('redirect_ssl'))
+        rh=bool(d.get('redirect_hostname'))
+        host=str(d.get('hostname') or '').strip().lower()
+        rules=[]
+        if rh and host:
+            hpat=re.escape(host)
+            target='https://' if rs else '$scheme://'
+            rules.append('    if ($host !~* ^'+hpat+'$) { return 301 '+target+host+'$request_uri; }')
+        if rs:
+            rules.append('    if ($scheme = http) { return 301 https://$host$request_uri; }')
+        if rules:
+            block='    '+rs_start+'\n'+'\n'.join(rules)+'\n    '+rs_end+'\n'
+            m=re.search(r'(?m)^[ \t]*server_name[ \t]+[^;]+;[ \t]*\n', txt)
+            if not m: die('server_name line not found for redirect setup')
+            txt=txt[:m.end()]+block+txt[m.end():]
+
+    # managed custom listen ports
+    txt=re.sub(r'(?m)^[ \t]*listen[ \t]+[^\n]*# cpanel-port[^\n]*\n', '', txt)
+    ports=d.get('ports') or {}
+    new_ports=[]
+    if ports:
+        used=set([80,443])
+        for key,sslflag in [('admin_port_non_ssl',0),('admin_port_ssl',1),('enduser_port_non_ssl',0),('enduser_port_ssl',1)]:
+            try: p=int(str(ports.get(key,0) or 0))
+            except Exception: p=0
+            if p<=0 or p>65535 or p in used: continue
+            used.add(p)
+            new_ports.append((p,sslflag))
+    if new_ports:
+        lines=[]
+        for p,sslflag in new_ports:
+            tail=' ssl' if sslflag else ''
+            lines.append('    listen %d%s; # cpanel-port' % (p,tail))
+            lines.append('    listen [::]:%d%s; # cpanel-port' % (p,tail))
+        m=re.search(r'(?m)^[ \t]*listen[ \t]+[^\n]*\n', txt)
+        if not m: die('listen line not found for custom ports')
+        txt=txt[:m.end()]+'\n'.join(lines)+'\n'+txt[m.end():]
+
     if txt!=orig:
         open(vhost+'.cpanel-bak','w').write(orig)
         open(vhost,'w').write(txt)
@@ -890,6 +934,41 @@ if vhost:
             die('nginx rejected the configuration: '+out)
         vhost_changed=True
         changed.append('panel web server config updated')
+
+    if new_ports:
+        try:
+            st=subprocess.run(['ufw','status'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            if st.returncode==0 and 'Status: active' in st.stdout:
+                for p,_s in new_ports:
+                    subprocess.run(['ufw','allow','%d/tcp' % p], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception:
+            pass
+
+# ---- mail quota (Dovecot) ----
+if 'enable_quota' in d and os.path.isdir('/etc/dovecot'):
+    qpath='/etc/dovecot/conf.d/99-cpanel-quota.conf'
+    enable=bool(d.get('enable_quota'))
+    qconf=("# Managed by Web Control Panel - panel configuration\n"
+           "mail_plugins = $mail_plugins quota\n"
+           "protocol imap {\n  mail_plugins = $mail_plugins imap_quota\n}\n"
+           "protocol lda {\n  mail_plugins = $mail_plugins quota\n}\n"
+           "protocol lmtp {\n  mail_plugins = $mail_plugins quota\n}\n"
+           "plugin {\n  quota = maildir:User quota\n  quota_rule = *:storage=1024M\n}\n")
+    old=open(qpath).read() if os.path.isfile(qpath) else None
+    want=qconf if enable else None
+    if old!=want:
+        if enable: open(qpath,'w').write(qconf)
+        elif os.path.isfile(qpath): os.remove(qpath)
+        if shutil.which('doveconf'):
+            ok,out=check(['doveconf','-n'])
+            if not ok:
+                if old is None:
+                    if os.path.isfile(qpath): os.remove(qpath)
+                else: open(qpath,'w').write(old)
+                die('Dovecot rejected the quota config: '+out)
+        if shutil.which('systemctl'):
+            subprocess.run(['systemctl','reload-or-restart','dovecot'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        changed.append('mail quota '+('enabled' if enable else 'disabled'))
 
 # ---- PHP-FPM pool ----
 fpm=d.get('fpm') or {}
