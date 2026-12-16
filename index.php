@@ -11,7 +11,6 @@ env_load(__DIR__);
 require_once __DIR__ . '/app/Router.php';
 require_once __DIR__ . '/app/model/Database.php';
 require_once __DIR__ . '/app/model/PanelUser.php';
-require_once __DIR__ . '/app/model/User.php';
 require_once __DIR__ . '/app/model/FileManager.php';
 require_once __DIR__ . '/app/model/Mailbox.php';
 require_once __DIR__ . '/app/model/MailClient.php';
@@ -33,7 +32,6 @@ require_once __DIR__ . '/app/model/ImportManager.php';
 require_once __DIR__ . '/app/controller/BaseController.php';
 require_once __DIR__ . '/app/controller/AuthController.php';
 require_once __DIR__ . '/app/controller/SystemController.php';
-require_once __DIR__ . '/app/controller/UserController.php';
 require_once __DIR__ . '/app/controller/PanelUserController.php';
 require_once __DIR__ . '/app/controller/FileController.php';
 require_once __DIR__ . '/app/controller/MailController.php';
@@ -58,7 +56,7 @@ if (!defined('DATA_DIR')) {
     define('DATA_DIR', __DIR__ . '/data');
 }
 if (!defined('PANEL_ASSET_VER')) {
-    define('PANEL_ASSET_VER', '20261216m');
+    define('PANEL_ASSET_VER', '20261216n');
 }
 $GLOBALS['panelConfig'] = require __DIR__ . '/app/config/config.php';
 
@@ -94,8 +92,6 @@ $router->addRoute('POST', '/api/account/password', 'AuthController', 'changePass
 $router->addRoute('GET', '/', 'SystemController', 'dashboard');
 $router->addRoute('GET', '/features', 'SystemController', 'dashboard');
 $router->addRoute('GET', '/dashboard', 'SystemController', 'dashboard');
-$router->addRoute('GET', '/users', 'UserController', 'index');
-$router->addRoute('GET', '/users/{id}', 'UserController', 'show');
 $router->addRoute('GET', '/files', 'FileController', 'list');
 $router->addRoute('GET', '/files/view', 'FileController', 'viewFile');
 $router->addRoute('GET', '/status', 'SystemController', 'status');
@@ -301,11 +297,6 @@ $router->addRoute('POST', '/api/panel-users/convert-domain', 'PanelUserControlle
 $router->addRoute('POST', '/api/panel-users/rearrange', 'PanelUserController', 'apiRearrange');
 $router->addRoute('POST', '/api/panel-users/file-save', 'PanelUserController', 'apiFileSave');
 
-// User API (JSON)
-$router->addRoute('GET', '/api/users', 'UserController', 'apiList');
-$router->addRoute('POST', '/api/users', 'UserController', 'apiCreate');
-$router->addRoute('PUT', '/api/users/{id}', 'UserController', 'apiUpdate');
-$router->addRoute('DELETE', '/api/users/{id}', 'UserController', 'apiDelete');
 
 // File manager
 $router->addRoute('GET',  '/files',              'FileController', 'list');

@@ -6,7 +6,6 @@
 return [
     ['Overview', 'Dashboard', '/'],
     ['Overview', 'System Status', '/status'],
-    ['Overview', 'User Management', '/users'],
     ['Overview', 'Panel Users', '/panel-users'],
     ['Overview', 'List Panel Users', '/panel-users'],
     ['Overview', 'Create Panel User', '/panel-users/add'],

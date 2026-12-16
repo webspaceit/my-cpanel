@@ -19,7 +19,6 @@
         </a>
         <nav class="topnav">
             <a href="<?php echo $base; ?>/" class="<?php echo $activeNav === 'home' ? 'active' : ''; ?>">Home</a>
-            <a href="<?php echo $base; ?>/users" class="<?php echo $activeNav === 'users' ? 'active' : ''; ?>">Users</a>
             <a href="<?php echo $base; ?>/domains" class="<?php echo $activeNav === 'domains' ? 'active' : ''; ?>">Domains</a>
             <a href="<?php echo $base; ?>/databases" class="<?php echo $activeNav === 'databases' ? 'active' : ''; ?>">Databases</a>
             <a href="<?php echo $base; ?>/mail/accounts" class="<?php echo $activeNav === 'mail' ? 'active' : ''; ?>">Mail</a>
@@ -105,9 +104,6 @@
         <h3 class="sidebar-title">Quick Launch</h3>
         <a class="<?php echo $sideCls('/'); ?>" href="<?php echo $base; ?>/"<?php echo $sideOn('/') ? ' aria-current="page"' : ''; ?>>
             <span class="side-icon"><?php echo $sideIco('home'); ?></span> Home
-        </a>
-        <a class="<?php echo $sideCls('/users'); ?>" href="<?php echo $base; ?>/users">
-            <span class="side-icon"><?php echo $sideIco('user'); ?></span> User Management
         </a>
         <?php if (in_array(($_SESSION['panel_user']['role'] ?? ''), ['admin', 'reseller'], true)): ?>
         <a class="<?php echo $sideCls('/panel-users'); ?>" href="<?php echo $base; ?>/panel-users">
@@ -222,7 +218,6 @@
         if (strcasecmp($crumbTitle, 'Home') === 0) $crumbTitle = 'Dashboard';
         $crumbRole = $_SESSION['panel_user']['role'] ?? '';
         $crumbSections = [
-            'users'       => ['Users', '/users'],
             'panel_users' => [$crumbRole === 'admin' ? 'Panel Users' : 'My Customers', '/panel-users'],
             'domains'     => ['Domains', '/domains'],
             'databases'   => ['Databases', '/databases'],

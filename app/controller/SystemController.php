@@ -1,10 +1,7 @@
 <?php
 class SystemController extends Controller {
-    private $userModel;
-
     public function __construct() {
         parent::__construct();
-        $this->userModel = new User();
     }
 
     public function dashboard($params = []) {
@@ -50,7 +47,6 @@ class SystemController extends Controller {
         $this->render('system/dashboard', [
             'pageTitle'      => 'Home',
             'activeNav'      => 'home',
-            'users'          => $this->userModel->countAll(),
             'domainCount'    => $domainCount,
             'subdomainCount' => $subdomainCount,
             'addonCount'     => $addonCount,
