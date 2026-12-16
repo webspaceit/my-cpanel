@@ -118,7 +118,7 @@ a {
 
 /* Sidebar */
 .sidebar {
-    flex: 0 0 220px;
+    flex: 0 0 240px;
     background: var(--sidebar-bg);
     color: var(--sidebar-fg);
     padding: 18px 12px;
@@ -1950,6 +1950,7 @@ body.pl-body {
     letter-spacing: .06em;
     text-transform: none;
     margin-bottom: 1px;
+    white-space: nowrap;
 }
 .side-sub:hover { background: rgba(255,255,255,0.08); color: #fff; }
 .side-sub.active { color: #f0c264; font-weight: 700; }
