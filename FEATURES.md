@@ -153,15 +153,15 @@ Legend:
 | Feature | Route | Status | What it does |
 |---|---|---|---|
 | List Resellers | `/resellers` | Panel-level | Lists reseller accounts. |
-| Reseller Privileges | `/resellers` | Panel-level | Manages privilege sets for resellers. |
-| Reseller Privileges Plan | `/resellers` | Panel-level | Assigns a privilege set to a reseller. |
-| Add Reseller Privileges | `/resellers` | Panel-level | Creates a privilege set. |
-| Email All Resellers | `/resellers` | Panel-level | Sends an email to all resellers. |
-| Reseller's Shared IP | `/resellers` | Panel-level | Assigns a shared IP to a reseller. |
-| Reseller's IP Delegation | `/resellers` | Panel-level | Delegates IPs to a reseller. |
-| Change Ownership Of Multiple Accounts | `/resellers` | Panel-level | Bulk changes account ownership. |
-| Show Reseller Accounts | `/resellers` | Panel-level | Lists accounts owned by a reseller. |
-| Reseller Resource Usage | `/resellers` | Panel-level | Shows customer counts per reseller. |
+| Reseller Privileges | `/resellers/privileges` | Panel-level | Global reseller privileges and limits. |
+| Reseller Privileges Plan | `/resellers/privilege-plan` | Panel-level | Lists reseller privilege plans. |
+| Add Reseller Privileges | `/resellers/add-privileges` | Panel-level | Creates a reseller privilege plan. |
+| Email All Resellers | `/resellers/email-all` | Panel-level | Sends an email to all resellers. |
+| Reseller's Shared IP | `/resellers/shared-ip` | Panel-level | Assigns a shared IP to a reseller. |
+| Reseller's IP Delegation | `/resellers/ip-delegation` | Panel-level | Delegates IPs to a reseller. |
+| Change Ownership | `/resellers/ownership` | Panel-level | Bulk changes account ownership. |
+| Show Reseller Accounts | `/resellers/show-accounts` | Panel-level | Lists accounts owned by each reseller and root. |
+| Reseller Resource Usage | `/resellers/resource-usage` | Panel-level | Shows resource usage per reseller. |
 
 ## Requirements and honest limits
 

@@ -56,7 +56,7 @@ if (!defined('DATA_DIR')) {
     define('DATA_DIR', __DIR__ . '/data');
 }
 if (!defined('PANEL_ASSET_VER')) {
-    define('PANEL_ASSET_VER', '20261216y');
+    define('PANEL_ASSET_VER', '20261217d');
 }
 $GLOBALS['panelConfig'] = require __DIR__ . '/app/config/config.php';
 
@@ -269,7 +269,9 @@ $router->addRoute('DELETE', '/api/plans/feature-sets/{id}', 'PlanController', 'a
 
 // Resellers
 $router->addRoute('GET', '/resellers', 'ResellerController', 'index');
+$router->addRoute('GET', '/resellers/{section}', 'ResellerController', 'section');
 $router->addRoute('GET', '/api/resellers/privileges', 'ResellerController', 'apiPrivilegeList');
+$router->addRoute('POST', '/api/resellers/global-privileges', 'ResellerController', 'apiGlobalPrivilegesSave');
 $router->addRoute('POST', '/api/resellers/privileges', 'ResellerController', 'apiPrivilegeCreate');
 $router->addRoute('DELETE', '/api/resellers/privileges/{id}', 'ResellerController', 'apiPrivilegeDelete');
 $router->addRoute('POST', '/api/resellers/{id}/meta', 'ResellerController', 'apiResellerMetaSave');

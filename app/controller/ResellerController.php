@@ -28,6 +28,7 @@ class ResellerController extends Controller {
     private function privFile() { return dirname(__DIR__, 2) . '/data/features/reseller_privileges.json'; }
     private function metaFile() { return dirname(__DIR__, 2) . '/data/features/reseller_meta.json'; }
     private function ipsFile() { return dirname(__DIR__, 2) . '/data/features/server_ips.json'; }
+    private function settingsFile() { return dirname(__DIR__, 2) . '/data/features/reseller_privileges_settings.json'; }
 
     private function loadJson($file, $default) {
         if (!is_file($file)) return $default;
@@ -45,21 +46,36 @@ class ResellerController extends Controller {
     private function meta() { return $this->loadJson($this->metaFile(), []); }
     private function saveMeta($d) { $this->saveJson($this->metaFile(), $d); }
     private function serverIps() { return $this->loadJson($this->ipsFile(), []); }
+    private function privilegeSettings() { return $this->loadJson($this->settingsFile(), ['global' => [], 'resellers' => []]); }
 
     public function index($params = []) {
         $this->staffOnly();
+        $this->loadAndRender('list-resellers');
+    }
+
+    /* Render a single reseller subsection as its own page */
+    public function section($params = []) {
+        $this->staffOnly();
+        $section = $params['section'] ?? 'list-resellers';
+        $allowed = ['list-resellers','ip-pool','privileges','privilege-plan','add-privileges','shared-ip','ip-delegation','show-accounts','ownership','email-all','resource-usage'];
+        if (!in_array($section, $allowed, true)) $section = 'list-resellers';
+        $isAdmin = ($_SESSION['panel_user']['role'] ?? '') === 'admin';
+        $adminOnly = ['ip-pool','privileges','privilege-plan','add-privileges','shared-ip','ip-delegation','ownership','email-all'];
+        if (!$isAdmin && in_array($section, $adminOnly, true)) $section = 'list-resellers';
+        $this->loadAndRender($section);
+    }
+
+    private function loadAndRender($activeSection) {
         $isAdmin = ($_SESSION['panel_user']['role'] ?? '') === 'admin';
         $resellers = [];
         $all = $this->userModel->listAll();
         foreach ($all as $u) {
             if (($u['role'] ?? '') === 'reseller') $resellers[] = $u;
         }
-        // reseller sees only self
         if (!$isAdmin) {
             $uid = (int)($_SESSION['panel_user']['id'] ?? 0);
             $resellers = array_values(array_filter($resellers, fn($r) => (int)$r['id'] === $uid));
         }
-        // accounts per reseller
         $accountsByOwner = [];
         foreach ($all as $u) {
             if (!empty($u['owner_id'])) $accountsByOwner[(int)$u['owner_id']][] = $u;
@@ -67,22 +83,47 @@ class ResellerController extends Controller {
         $meta = $this->meta();
         $privs = $this->privileges();
         $ips = $this->serverIps();
-
-        // resource usage: customer count and plan counts
+        $plans = [];
+        try {
+            $planModel = new HostingPlan();
+            $plans = $planModel->listAll();
+        } catch (Throwable $e) { $plans = []; }
         $usage = [];
         foreach ($resellers as $r) {
             $rid = (int)$r['id'];
+            $diskUsed = 0; $bwUsed = 0;
+            foreach (($accountsByOwner[$rid] ?? []) as $a) {
+                $diskUsed += (int)($a['disk_quota_mb'] ?? 0);
+                $bwUsed += (int)($a['bandwidth_used_mb'] ?? 0);
+            }
             $usage[$rid] = [
                 'customers' => count($accountsByOwner[$rid] ?? []),
                 'shared_ip' => $meta[$rid]['shared_ip'] ?? '',
                 'privilege_set' => $meta[$rid]['privilege_set'] ?? '',
                 'delegated_ips' => $meta[$rid]['delegated_ips'] ?? [],
+                'disk_used_mb' => $diskUsed,
+                'bandwidth_used_mb' => $bwUsed,
             ];
         }
-
+        $sectionTitles = [
+            'list-resellers' => 'Resellers',
+            'privileges' => 'Global Reseller Privileges',
+            'privilege-plan' => 'List Reseller Privileges Plan',
+            'add-privileges' => 'Add Reseller Privileges Plan',
+            'email-all' => 'Send Email To All Resellers',
+            'shared-ip' => 'Resellers Shared IPs',
+            'ip-delegation' => "Reseller's IP Delegation",
+            'ownership' => 'Change Ownership',
+            'show-accounts' => 'Show Reseller Accounts',
+            'resource-usage' => 'Reseller Resource Usage',
+            'ip-pool' => 'Server IP Pool',
+        ];
+        $title = $sectionTitles[$activeSection] ?? 'Resellers';
+        $selectedReseller = (int)($_GET['reseller'] ?? 0);
         $this->render('resellers/index', [
-            'pageTitle' => 'Resellers',
+            'pageTitle' => $title,
             'activeNav' => 'resellers',
+            'activeSection' => $activeSection,
             'resellers' => $resellers,
             'accountsByOwner' => $accountsByOwner,
             'privileges' => $privs,
@@ -90,6 +131,9 @@ class ResellerController extends Controller {
             'ips' => $ips,
             'usage' => $usage,
             'allUsers' => $all,
+            'plans' => $plans,
+            'privSettings' => $this->privilegeSettings(),
+            'selectedReseller' => $selectedReseller,
             'isAdmin' => $isAdmin,
         ]);
     }
@@ -105,9 +149,20 @@ class ResellerController extends Controller {
         header('Content-Type: application/json');
         $d = json_decode(file_get_contents('php://input'), true) ?? [];
         $name = trim($d['name'] ?? '');
-        if ($name === '') { http_response_code(400); echo json_encode(['success'=>false,'error'=>'Name required']); return; }
+        if ($name === '') { http_response_code(400); echo json_encode(['success'=>false,'error'=>'Plan name required']); return; }
         $privs = $this->privileges();
-        $set = ['id' => bin2hex(random_bytes(6)), 'name' => $name, 'privileges' => array_values($d['privileges'] ?? [])];
+        $set = [
+            'id' => bin2hex(random_bytes(6)),
+            'name' => $name,
+            'owner' => 'root',
+            'users' => [],
+            'privileges' => array_values($d['privileges'] ?? []),
+            'limits' => is_array($d['limits'] ?? null) ? $d['limits'] : [],
+            'creation' => is_array($d['creation'] ?? null) ? $d['creation'] : [],
+            'features' => array_values($d['features'] ?? []),
+            'management' => is_array($d['management'] ?? null) ? $d['management'] : [],
+            'created_at' => date('Y-m-d H:i:s'),
+        ];
         $privs[] = $set;
         $this->savePrivileges($privs);
         echo json_encode(['success'=>true,'set'=>$set]);
@@ -119,6 +174,29 @@ class ResellerController extends Controller {
         if (!$id) { http_response_code(400); echo json_encode(['success'=>false,'error'=>'ID required']); return; }
         $privs = array_values(array_filter($this->privileges(), fn($p) => ($p['id'] ?? '') !== $id));
         $this->savePrivileges($privs);
+        echo json_encode(['success'=>true]);
+    }
+
+    /* ---------- Global reseller privileges save ---------- */
+    public function apiGlobalPrivilegesSave($params = []) {
+        $this->adminOnly();
+        header('Content-Type: application/json');
+        $d = json_decode(file_get_contents('php://input'), true) ?? [];
+        $rid = (int)($d['reseller_id'] ?? 0);
+        $config = [
+            'reseller_plan' => trim((string)($d['reseller_plan'] ?? '')),
+            'limits' => is_array($d['limits'] ?? null) ? $d['limits'] : [],
+            'creation' => is_array($d['creation'] ?? null) ? $d['creation'] : [],
+            'features' => array_values($d['features'] ?? []),
+            'management' => is_array($d['management'] ?? null) ? $d['management'] : [],
+            'root_plans' => !empty($d['root_plans']),
+            'updated_at' => date('Y-m-d H:i:s'),
+        ];
+        $settings = $this->privilegeSettings();
+        if (!isset($settings['resellers']) || !is_array($settings['resellers'])) $settings['resellers'] = [];
+        if ($rid > 0) $settings['resellers'][(string)$rid] = $config;
+        else $settings['global'] = $config;
+        $this->saveJson($this->settingsFile(), $settings);
         echo json_encode(['success'=>true]);
     }
 
@@ -145,7 +223,7 @@ class ResellerController extends Controller {
         header('Content-Type: application/json');
         $d = json_decode(file_get_contents('php://input'), true) ?? [];
         $userIds = $d['user_ids'] ?? [];
-        $newOwner = $d['owner_id']; // null or int
+        $newOwner = $d['owner_id'] ?? null;
         if (!is_array($userIds) || empty($userIds)) { http_response_code(400); echo json_encode(['success'=>false,'error'=>'Select at least one account']); return; }
         $owner = ($newOwner === '' || $newOwner === null) ? null : (int)$newOwner;
         $pdo = Database::getInstance()->getConnection();
@@ -161,14 +239,16 @@ class ResellerController extends Controller {
         header('Content-Type: application/json');
         $d = json_decode(file_get_contents('php://input'), true) ?? [];
         $subject = trim($d['subject'] ?? '');
-        $body = trim($d['body'] ?? '');
-        if ($subject === '' || $body === '') { http_response_code(400); echo json_encode(['success'=>false,'error'=>'Subject and body are required']); return; }
+        $body = trim($d['content'] ?? $d['body'] ?? '');
+        $sender = trim($d['sender'] ?? '');
+        if ($subject === '' || $body === '') { http_response_code(400); echo json_encode(['success'=>false,'error'=>'Subject and message body are required']); return; }
         $resellers = array_filter($this->userModel->listAll(), fn($u) => ($u['role'] ?? '') === 'reseller');
         $sent = 0;
+        $headers = $sender !== '' ? ['From: ' . $sender] : [];
         foreach ($resellers as $r) {
             $to = $r['email'] ?? '';
             if ($to === '') continue;
-            @mail($to, $subject, $body);
+            @mail($to, $subject, $body, $headers ? implode("\r\n", $headers) : '');
             $sent++;
         }
         echo json_encode(['success'=>true,'sent'=>$sent,'total'=>count($resellers)]);

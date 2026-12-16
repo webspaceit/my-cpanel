@@ -373,15 +373,15 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
                 <?php
                 $resellerTiles = [
                     ['&#128101;', 'List Resellers', '/resellers'],
-                    ['&#9881;',   'Reseller Privileges', '/resellers'],
-                    ['&#128203;', 'Reseller Privileges Plan', '/resellers'],
-                    ['&#43;',     'Add Reseller Privileges', '/resellers'],
-                    ['&#9993;',   'Email All Resellers', '/resellers'],
-                    ['&#127760;','Reseller\'s Shared IP', '/resellers'],
-                    ['&#128268;','Reseller\'s IP Delegation', '/resellers'],
-                    ['&#8618;',   'Change Ownership Of Multiple Accounts', '/resellers'],
-                    ['&#128101;','Show Reseller Accounts', '/resellers'],
-                    ['&#128200;','Reseller Resource Usage', '/resellers'],
+                    ['&#9881;',   'Reseller Privileges', '/resellers/privileges'],
+                    ['&#128203;', 'Reseller Privileges Plan', '/resellers/privilege-plan'],
+                    ['&#43;',     'Add Reseller Privileges', '/resellers/add-privileges'],
+                    ['&#9993;',   'Email All Resellers', '/resellers/email-all'],
+                    ['&#127760;','Reseller\'s Shared IP', '/resellers/shared-ip'],
+                    ['&#128268;','Reseller\'s IP Delegation', '/resellers/ip-delegation'],
+                    ['&#8618;',   'Change Ownership', '/resellers/ownership'],
+                    ['&#128101;','Show Reseller Accounts', '/resellers/show-accounts'],
+                    ['&#128200;','Reseller Resource Usage', '/resellers/resource-usage'],
                 ];
                 foreach ($resellerTiles as [$i, $l, $h]) dshTile($i, $l, $h, $base);
                 ?>
