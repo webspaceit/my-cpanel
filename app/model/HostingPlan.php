@@ -21,9 +21,17 @@ class HostingPlan {
             databases_count INT NOT NULL DEFAULT 0,
             ftp_accounts INT NOT NULL DEFAULT 0,
             feature_set VARCHAR(191) NOT NULL DEFAULT '',
+            settings TEXT NULL,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        // migrate: settings column
+        try {
+            $cols = $pdo->query("SHOW COLUMNS FROM hosting_plans LIKE 'settings'")->fetchAll();
+            if (empty($cols)) {
+                $pdo->exec("ALTER TABLE hosting_plans ADD COLUMN settings TEXT NULL");
+            }
+        } catch (\Throwable $e) { /* ignore */ }
     }
 
     public function listAll() {
@@ -38,7 +46,9 @@ class HostingPlan {
     }
 
     public function create($data) {
-        $stmt = $this->pdo->prepare("INSERT INTO hosting_plans (name, disk_mb, bandwidth_mb, domains, subdomains, emails, databases_count, ftp_accounts, feature_set) VALUES (?,?,?,?,?,?,?,?,?)");
+        $settings = $data['settings'] ?? null;
+        if (is_array($settings)) $settings = json_encode($settings, JSON_UNESCAPED_SLASHES);
+        $stmt = $this->pdo->prepare("INSERT INTO hosting_plans (name, disk_mb, bandwidth_mb, domains, subdomains, emails, databases_count, ftp_accounts, feature_set, settings) VALUES (?,?,?,?,?,?,?,?,?,?)");
         $stmt->execute([
             trim($data['name'] ?? ''),
             (int)($data['disk_mb'] ?? 1024),
@@ -49,12 +59,15 @@ class HostingPlan {
             (int)($data['databases_count'] ?? 0),
             (int)($data['ftp_accounts'] ?? 0),
             trim($data['feature_set'] ?? ''),
+            $settings,
         ]);
         return (int)$this->pdo->lastInsertId();
     }
 
     public function update($id, $data) {
-        $stmt = $this->pdo->prepare("UPDATE hosting_plans SET name=?, disk_mb=?, bandwidth_mb=?, domains=?, subdomains=?, emails=?, databases_count=?, ftp_accounts=?, feature_set=? WHERE id=?");
+        $settings = $data['settings'] ?? null;
+        if (is_array($settings)) $settings = json_encode($settings, JSON_UNESCAPED_SLASHES);
+        $stmt = $this->pdo->prepare("UPDATE hosting_plans SET name=?, disk_mb=?, bandwidth_mb=?, domains=?, subdomains=?, emails=?, databases_count=?, ftp_accounts=?, feature_set=?, settings=? WHERE id=?");
         $stmt->execute([
             trim($data['name'] ?? ''),
             (int)($data['disk_mb'] ?? 1024),
@@ -65,6 +78,7 @@ class HostingPlan {
             (int)($data['databases_count'] ?? 0),
             (int)($data['ftp_accounts'] ?? 0),
             trim($data['feature_set'] ?? ''),
+            $settings,
             (int)$id,
         ]);
         return $stmt->rowCount();

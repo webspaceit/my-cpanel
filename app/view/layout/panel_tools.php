@@ -82,10 +82,10 @@ return [
     ['Configuration', 'Panel Configuration', '/config/panel'],
 
     ['Plans', 'List Plans', '/plans'],
-    ['Plans', 'Add Plan', '/plans'],
-    ['Plans', 'Feature Sets', '/plans'],
-    ['Plans', 'Add Feature Sets', '/plans'],
-    ['Plans', 'Disable Features', '/plans'],
+    ['Plans', 'Add Plan', '/plans/add'],
+    ['Plans', 'Feature Sets', '/plans/feature-sets'],
+    ['Plans', 'Add Feature Sets', '/plans/feature-sets/add'],
+    ['Plans', 'Disable Features', '/plans/feature-sets/disable'],
 
     ['Resellers', 'List Resellers', '/resellers'],
     ['Resellers', 'Reseller Privileges', '/resellers'],

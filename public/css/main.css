@@ -1939,3 +1939,17 @@ body.pl-body {
     .pl-pane { padding: 22px 18px 20px; }
     .pl-side { padding: 20px 18px 16px; }
 }
+
+.side-sub {
+    display: block;
+    color: #cfe0cc;
+    padding: 6px 12px 6px 34px;
+    border-radius: 8px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: none;
+    margin-bottom: 1px;
+}
+.side-sub:hover { background: rgba(255,255,255,0.08); color: #fff; }
+.side-sub.active { color: #f0c264; font-weight: 700; }

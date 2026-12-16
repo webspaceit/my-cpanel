@@ -58,7 +58,7 @@ if (!defined('DATA_DIR')) {
     define('DATA_DIR', __DIR__ . '/data');
 }
 if (!defined('PANEL_ASSET_VER')) {
-    define('PANEL_ASSET_VER', '20261216i');
+    define('PANEL_ASSET_VER', '20261216j');
 }
 $GLOBALS['panelConfig'] = require __DIR__ . '/app/config/config.php';
 
@@ -235,11 +235,20 @@ $router->addRoute('GET', '/panel-users', 'PanelUserController', 'index');
 
 // Plans (hosting plans / packages)
 $router->addRoute('GET', '/plans', 'PlanController', 'index');
+$router->addRoute('GET', '/plans/add', 'PlanController', 'add');
+$router->addRoute('GET', '/plans/{id}/edit', 'PlanController', 'edit');
+$router->addRoute('GET', '/plans/feature-sets', 'PlanController', 'featureSets');
+$router->addRoute('GET', '/plans/feature-sets/add', 'PlanController', 'featureSetAdd');
+$router->addRoute('GET', '/plans/feature-sets/disable', 'PlanController', 'featureSetDisable');
 $router->addRoute('GET', '/api/plans', 'PlanController', 'apiList');
 $router->addRoute('POST', '/api/plans', 'PlanController', 'apiCreate');
 $router->addRoute('PUT', '/api/plans/{id}', 'PlanController', 'apiUpdate');
 $router->addRoute('DELETE', '/api/plans/{id}', 'PlanController', 'apiDelete');
 $router->addRoute('GET', '/api/plans/feature-sets', 'PlanController', 'apiFeatureSetList');
+$router->addRoute('GET', '/api/plans/features', 'PlanController', 'apiFeaturesList');
+$router->addRoute('GET', '/api/plans/disabled-features', 'PlanController', 'apiDisabledFeaturesGet');
+$router->addRoute('POST', '/api/plans/disabled-features', 'PlanController', 'apiDisabledFeaturesSave');
+$router->addRoute('GET', '/api/plans/{id}', 'PlanController', 'apiShow');
 $router->addRoute('POST', '/api/plans/feature-sets', 'PlanController', 'apiFeatureSetCreate');
 $router->addRoute('PUT', '/api/plans/feature-sets/{id}', 'PlanController', 'apiFeatureSetUpdate');
 $router->addRoute('DELETE', '/api/plans/feature-sets/{id}', 'PlanController', 'apiFeatureSetDelete');

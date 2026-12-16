@@ -180,6 +180,13 @@
         <a class="<?php echo $sideCls('/plans'); ?>" href="<?php echo $base; ?>/plans">
             <span class="side-icon"><?php echo $sideIco('archive'); ?></span> Plans
         </a>
+        <?php if ($sideOn('/plans')): ?>
+        <a class="side-sub<?php echo $sideOn('/plans') && $avPath === '/plans' ? ' active' : ''; ?>" href="<?php echo $base; ?>/plans" style="padding-left:34px;font-size:10.5px;">List Plans</a>
+        <a class="side-sub<?php echo $sideOn('/plans/add') ? ' active' : ''; ?>" href="<?php echo $base; ?>/plans/add" style="padding-left:34px;font-size:10.5px;">Add Plan</a>
+        <a class="side-sub<?php echo $sideOn('/plans/feature-sets') && $avPath === '/plans/feature-sets' ? ' active' : ''; ?>" href="<?php echo $base; ?>/plans/feature-sets" style="padding-left:34px;font-size:10.5px;">Feature Sets</a>
+        <a class="side-sub<?php echo $sideOn('/plans/feature-sets/add') ? ' active' : ''; ?>" href="<?php echo $base; ?>/plans/feature-sets/add" style="padding-left:34px;font-size:10.5px;">Add Feature Sets</a>
+        <a class="side-sub<?php echo $sideOn('/plans/feature-sets/disable') ? ' active' : ''; ?>" href="<?php echo $base; ?>/plans/feature-sets/disable" style="padding-left:34px;font-size:10.5px;">Disable Features</a>
+        <?php endif; ?>
         <a class="<?php echo $sideCls('/resellers'); ?>" href="<?php echo $base; ?>/resellers">
             <span class="side-icon"><?php echo $sideIco('users'); ?></span> Resellers
         </a>
