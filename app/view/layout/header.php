@@ -176,6 +176,14 @@
         <a class="<?php echo $sideCls('/config/panel'); ?>" href="<?php echo $base; ?>/config/panel">
             <span class="side-icon"><?php echo $sideIco('gear'); ?></span> Panel Configuration
         </a>
+        <?php if (in_array(($_SESSION['panel_user']['role'] ?? ''), ['admin', 'reseller'], true)): ?>
+        <a class="<?php echo $sideCls('/plans'); ?>" href="<?php echo $base; ?>/plans">
+            <span class="side-icon"><?php echo $sideIco('archive'); ?></span> Plans
+        </a>
+        <a class="<?php echo $sideCls('/resellers'); ?>" href="<?php echo $base; ?>/resellers">
+            <span class="side-icon"><?php echo $sideIco('users'); ?></span> Resellers
+        </a>
+        <?php endif; ?>
         <div class="sidebar-footer">
             <button class="btn btn-primary btn-block" onclick="openCreateUser()">+ Create User</button>
         </div>
@@ -202,6 +210,8 @@
             'backups'     => ['Backups', '/backups'],
             'logs'        => ['Logs', '/logs'],
             'status'      => ['System Status', '/status'],
+            'plans'       => ['Plans', '/plans'],
+            'resellers'   => ['Resellers', '/resellers'],
         ];
         $crumbParent = ($activeNav !== '' && $activeNav !== 'home') ? ($crumbSections[$activeNav] ?? null) : null;
         if ($crumbParent !== null && strcasecmp($crumbParent[0], $crumbTitle) === 0) $crumbParent = null;

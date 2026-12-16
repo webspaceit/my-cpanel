@@ -81,6 +81,23 @@ return [
     ['Configuration', 'PHP Extensions', '/config/extensions'],
     ['Configuration', 'Panel Configuration', '/config/panel'],
 
+    ['Plans', 'List Plans', '/plans'],
+    ['Plans', 'Add Plan', '/plans'],
+    ['Plans', 'Feature Sets', '/plans'],
+    ['Plans', 'Add Feature Sets', '/plans'],
+    ['Plans', 'Disable Features', '/plans'],
+
+    ['Resellers', 'List Resellers', '/resellers'],
+    ['Resellers', 'Reseller Privileges', '/resellers'],
+    ['Resellers', 'Reseller Privileges Plan', '/resellers'],
+    ['Resellers', 'Add Reseller Privileges', '/resellers'],
+    ['Resellers', 'Email All Resellers', '/resellers'],
+    ['Resellers', 'Reseller\'s Shared IP', '/resellers'],
+    ['Resellers', 'Reseller\'s IP Delegation', '/resellers'],
+    ['Resellers', 'Change Ownership Of Multiple Accounts', '/resellers'],
+    ['Resellers', 'Show Reseller Accounts', '/resellers'],
+    ['Resellers', 'Reseller Resource Usage', '/resellers'],
+
     ['Security', 'Security Center', '/security'],
     ['Security', 'Firewall', '/security/firewall'],
     ['Security', 'Fail2ban', '/security/fail2ban'],

@@ -26,6 +26,7 @@ require_once __DIR__ . '/app/model/BackupAdmin.php';
 require_once __DIR__ . '/app/model/Host.php';
 require_once __DIR__ . '/app/model/FeatureStore.php';
 require_once __DIR__ . '/app/model/Hosting.php';
+require_once __DIR__ . '/app/model/HostingPlan.php';
 require_once __DIR__ . '/app/model/MailSystem.php';
 require_once __DIR__ . '/app/model/Security.php';
 require_once __DIR__ . '/app/model/ImportManager.php';
@@ -50,13 +51,14 @@ require_once __DIR__ . '/app/controller/SecurityController.php';
 require_once __DIR__ . '/app/controller/EmailToolsController.php';
 require_once __DIR__ . '/app/controller/AppsController.php';
 require_once __DIR__ . '/app/controller/McpController.php';
-require_once __DIR__ . '/app/controller/WebdavController.php';
+require_once __DIR__ . '/app/controller/PlanController.php';
+require_once __DIR__ . '/app/controller/ResellerController.php';
 
 if (!defined('DATA_DIR')) {
     define('DATA_DIR', __DIR__ . '/data');
 }
 if (!defined('PANEL_ASSET_VER')) {
-    define('PANEL_ASSET_VER', '20261216h');
+    define('PANEL_ASSET_VER', '20261216i');
 }
 $GLOBALS['panelConfig'] = require __DIR__ . '/app/config/config.php';
 
@@ -230,6 +232,28 @@ $router->addRoute('POST', '/api/remote-hosts/remove', 'DatabaseController', 'api
 
 // Panel users (logins)
 $router->addRoute('GET', '/panel-users', 'PanelUserController', 'index');
+
+// Plans (hosting plans / packages)
+$router->addRoute('GET', '/plans', 'PlanController', 'index');
+$router->addRoute('GET', '/api/plans', 'PlanController', 'apiList');
+$router->addRoute('POST', '/api/plans', 'PlanController', 'apiCreate');
+$router->addRoute('PUT', '/api/plans/{id}', 'PlanController', 'apiUpdate');
+$router->addRoute('DELETE', '/api/plans/{id}', 'PlanController', 'apiDelete');
+$router->addRoute('GET', '/api/plans/feature-sets', 'PlanController', 'apiFeatureSetList');
+$router->addRoute('POST', '/api/plans/feature-sets', 'PlanController', 'apiFeatureSetCreate');
+$router->addRoute('PUT', '/api/plans/feature-sets/{id}', 'PlanController', 'apiFeatureSetUpdate');
+$router->addRoute('DELETE', '/api/plans/feature-sets/{id}', 'PlanController', 'apiFeatureSetDelete');
+
+// Resellers
+$router->addRoute('GET', '/resellers', 'ResellerController', 'index');
+$router->addRoute('GET', '/api/resellers/privileges', 'ResellerController', 'apiPrivilegeList');
+$router->addRoute('POST', '/api/resellers/privileges', 'ResellerController', 'apiPrivilegeCreate');
+$router->addRoute('DELETE', '/api/resellers/privileges/{id}', 'ResellerController', 'apiPrivilegeDelete');
+$router->addRoute('POST', '/api/resellers/{id}/meta', 'ResellerController', 'apiResellerMetaSave');
+$router->addRoute('POST', '/api/resellers/change-ownership', 'ResellerController', 'apiChangeOwnership');
+$router->addRoute('POST', '/api/resellers/email-all', 'ResellerController', 'apiEmailAll');
+$router->addRoute('POST', '/api/resellers/ips', 'ResellerController', 'apiIpAdd');
+$router->addRoute('DELETE', '/api/resellers/ips/{ip}', 'ResellerController', 'apiIpDelete');
 $router->addRoute('GET', '/api/panel-users', 'PanelUserController', 'apiList');
 $router->addRoute('POST', '/api/panel-users', 'PanelUserController', 'apiCreate');
 $router->addRoute('DELETE', '/api/panel-users/{id}', 'PanelUserController', 'apiDelete');

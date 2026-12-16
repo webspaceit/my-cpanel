@@ -32,6 +32,11 @@ class SystemController extends Controller {
         $mailboxCount = 0;
         try { Mailbox::ensureTables(); $mailboxCount = count((new Mailbox())->getAll()); } catch (Exception $e) {}
 
+        $planCount = 0;
+        try { HostingPlan::ensureTables(); $planCount = count((new HostingPlan())->listAll()); } catch (Exception $e) {}
+        $resellerCount = 0;
+        try { PanelUser::ensureTables(); $resellerCount = count(array_filter((new PanelUser())->listAll(), fn($u) => ($u['role'] ?? '') === 'reseller')); } catch (Exception $e) {}
+
         $diskTotal   = @disk_total_space(dirname(__DIR__)) ?: 0;
         $diskFree    = @disk_free_space(dirname(__DIR__))  ?: 0;
         $diskUsed    = $diskTotal - $diskFree;
@@ -53,6 +58,8 @@ class SystemController extends Controller {
             'mainDomain'     => $mainDomain ?? 'localhost',
             'dbCount'        => $dbCount,
             'mailboxCount'   => $mailboxCount,
+            'planCount'      => $planCount,
+            'resellerCount'  => $resellerCount,
             'phpVersion'     => phpversion(),
             'serverSoftware' => $_SERVER['SERVER_SOFTWARE'] ?? 'N/A',
             'mysqlVersion'   => $mysqlVersion,

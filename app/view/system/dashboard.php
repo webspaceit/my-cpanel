@@ -353,6 +353,41 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
             </div>
             <?php dshSectionEnd(); ?>
 
+            <?php dshSection('plans', '&#128203;', '#5f6b5a', 'Plans', (int)($planCount ?? 0)); ?>
+            <div class="dtiles">
+                <?php
+                $planTiles = [
+                    ['&#128203;', 'List Plans', '/plans'],
+                    ['&#43;',     'Add Plan', '/plans'],
+                    ['&#9881;',   'Feature Sets', '/plans'],
+                    ['&#43;',     'Add Feature Sets', '/plans'],
+                    ['&#128683;', 'Disable Features', '/plans'],
+                ];
+                foreach ($planTiles as [$i, $l, $h]) dshTile($i, $l, $h, $base);
+                ?>
+            </div>
+            <?php dshSectionEnd(); ?>
+
+            <?php dshSection('resellers', '&#128101;', '#3d7a72', 'Resellers', (int)($resellerCount ?? 0)); ?>
+            <div class="dtiles">
+                <?php
+                $resellerTiles = [
+                    ['&#128101;', 'List Resellers', '/resellers'],
+                    ['&#9881;',   'Reseller Privileges', '/resellers'],
+                    ['&#128203;', 'Reseller Privileges Plan', '/resellers'],
+                    ['&#43;',     'Add Reseller Privileges', '/resellers'],
+                    ['&#9993;',   'Email All Resellers', '/resellers'],
+                    ['&#127760;','Reseller\'s Shared IP', '/resellers'],
+                    ['&#128268;','Reseller\'s IP Delegation', '/resellers'],
+                    ['&#8618;',   'Change Ownership Of Multiple Accounts', '/resellers'],
+                    ['&#128101;','Show Reseller Accounts', '/resellers'],
+                    ['&#128200;','Reseller Resource Usage', '/resellers'],
+                ];
+                foreach ($resellerTiles as [$i, $l, $h]) dshTile($i, $l, $h, $base);
+                ?>
+            </div>
+            <?php dshSectionEnd(); ?>
+
         </div><!-- /dash-left -->
 
         <!-- ================= SIDEBAR ================= -->

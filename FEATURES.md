@@ -138,6 +138,31 @@ Legend:
 | Web Disk | `/server/webdisk` | Native | WebDAV accounts and endpoint `/webdav/`. |
 | Backups & Restore | `/backups` | Native | Creates archives, restores databases/mail, downloads backups. |
 
+## Plans
+
+| Feature | Route | Status | What it does |
+|---|---|---|---|
+| List Plans | `/plans` | Panel-level | Lists hosting plans (packages) with resource limits. |
+| Add Plan | `/plans` | Panel-level | Creates a hosting plan with disk, bandwidth, domain and mailbox limits. |
+| Feature Sets | `/plans` | Panel-level | Defines reusable feature lists for plans. |
+| Add Feature Sets | `/plans` | Panel-level | Creates a feature set. |
+| Disable Features | `/plans` | Panel-level | Disables a feature set. |
+
+## Resellers
+
+| Feature | Route | Status | What it does |
+|---|---|---|---|
+| List Resellers | `/resellers` | Panel-level | Lists reseller accounts. |
+| Reseller Privileges | `/resellers` | Panel-level | Manages privilege sets for resellers. |
+| Reseller Privileges Plan | `/resellers` | Panel-level | Assigns a privilege set to a reseller. |
+| Add Reseller Privileges | `/resellers` | Panel-level | Creates a privilege set. |
+| Email All Resellers | `/resellers` | Panel-level | Sends an email to all resellers. |
+| Reseller's Shared IP | `/resellers` | Panel-level | Assigns a shared IP to a reseller. |
+| Reseller's IP Delegation | `/resellers` | Panel-level | Delegates IPs to a reseller. |
+| Change Ownership Of Multiple Accounts | `/resellers` | Panel-level | Bulk changes account ownership. |
+| Show Reseller Accounts | `/resellers` | Panel-level | Lists accounts owned by a reseller. |
+| Reseller Resource Usage | `/resellers` | Panel-level | Shows customer counts per reseller. |
+
 ## Requirements and honest limits
 
 - **Linux only.** The hosting, mail, DNS, FTP and security features call the
