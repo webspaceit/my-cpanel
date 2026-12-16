@@ -25,7 +25,7 @@ $svc = $status;
 <div class="tabs">
     <?php foreach ($tabs as $key => [$label, $icon]): ?>
         <a href="<?php echo $base; ?>/mail/tools?tab=<?php echo $key; ?>" class="<?php echo $tab === $key ? 'active' : ''; ?>">
-            <?php echo $icon; ?> <?php echo $label; ?>
+            <span class="tab-ico"><?php echo $icon; ?></span> <?php echo $label; ?>
         </a>
     <?php endforeach; ?>
 </div>

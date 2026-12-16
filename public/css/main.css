@@ -1329,6 +1329,8 @@ input[type="number"]:focus, input[type="search"]:focus, textarea:focus, select:f
     font-weight: 600;
 }
 .tabs a.active, .tabs button.active { background: #3b5648; border-color: #3b5648; color: #fff; }
+.tabs .tab-ico { display: inline-block; line-height: 1; }
+.tabs a.active .tab-ico, .tabs button.active .tab-ico { filter: brightness(0) invert(1); }
 
 /* Code boxes and raw output */
 .codebox {

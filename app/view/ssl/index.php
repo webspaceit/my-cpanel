@@ -24,7 +24,7 @@ $tabs = [
 
 <div class="tabs">
     <?php foreach ($tabs as $key => [$label, $icon]): ?>
-        <a href="<?php echo $base; ?>/ssl?tab=<?php echo $key; ?>" class="<?php echo $tab === $key ? 'active' : ''; ?>"><?php echo $icon; ?> <?php echo $label; ?></a>
+        <a href="<?php echo $base; ?>/ssl?tab=<?php echo $key; ?>" class="<?php echo $tab === $key ? 'active' : ''; ?>"><span class="tab-ico"><?php echo $icon; ?></span> <?php echo $label; ?></a>
     <?php endforeach; ?>
 </div>
 
