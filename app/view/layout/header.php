@@ -106,29 +106,43 @@
             <span class="side-icon"><?php echo $sideIco('home'); ?></span> Home
         </a>
         <?php if (in_array(($_SESSION['panel_user']['role'] ?? ''), ['admin', 'reseller'], true)): ?>
-        <a class="<?php echo $sideCls('/panel-users'); ?>" href="<?php echo $base; ?>/panel-users">
+        <button type="button" class="<?php echo $sideCls('/panel-users'); ?>" data-sub="sideSubPanelUsers" aria-expanded="false">
             <span class="side-icon"><?php echo $sideIco('users'); ?></span> <?php echo ($_SESSION['panel_user']['role'] ?? '') === 'admin' ? 'Panel Users' : 'My Customers'; ?>
-        </a>
-        <?php if ($sideOn('/panel-users')): ?>
-        <a class="side-sub<?php echo $sideOn('/panel-users') && $avPath === '/panel-users' ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users" style="padding-left:34px;font-size:10.5px;">List Users</a>
-        <a class="side-sub<?php echo $sideOn('/panel-users/add') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/add" style="padding-left:34px;font-size:10.5px;">Create New Account</a>
-        <a class="side-sub<?php echo $sideOn('/panel-users/demo') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/demo" style="padding-left:34px;font-size:10.5px;">Demo Users</a>
-        <a class="side-sub<?php echo $sideOn('/panel-users/suspended') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/suspended" style="padding-left:34px;font-size:10.5px;">Suspended Users</a>
-        <a class="side-sub<?php echo $sideOn('/panel-users/suspended-email') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/suspended-email" style="padding-left:34px;font-size:10.5px;">Suspended Email Users</a>
-        <a class="side-sub<?php echo $sideOn('/panel-users/suspension') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/suspension" style="padding-left:34px;font-size:10.5px;">Manage Account Suspension</a>
-        <a class="side-sub<?php echo $sideOn('/panel-users/email-all') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/email-all" style="padding-left:34px;font-size:10.5px;">Email All Users</a>
-        <a class="side-sub<?php echo $sideOn('/panel-users/modify-multiple') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/modify-multiple" style="padding-left:34px;font-size:10.5px;">Modify Multiple Accounts</a>
-        <a class="side-sub<?php echo $sideOn('/panel-users/shell-access') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/shell-access" style="padding-left:34px;font-size:10.5px;">Manage Shell Access</a>
-        <a class="side-sub<?php echo $sideOn('/panel-users/skeleton') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/skeleton" style="padding-left:34px;font-size:10.5px;">Skeleton Directory</a>
-        <a class="side-sub<?php echo $sideOn('/panel-users/resource-usage') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/resource-usage" style="padding-left:34px;font-size:10.5px;">Users Resource Usage</a>
-        <a class="side-sub<?php echo $sideOn('/panel-users/web-template') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/web-template" style="padding-left:34px;font-size:10.5px;">Web Template Editor</a>
-        <a class="side-sub<?php echo $sideOn('/panel-users/quota-modification') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/quota-modification" style="padding-left:34px;font-size:10.5px;">Quota Modification</a>
-        <a class="side-sub<?php echo $sideOn('/panel-users/bandwidth-usage') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/bandwidth-usage" style="padding-left:34px;font-size:10.5px;">View Bandwidth Usage</a>
-        <a class="side-sub<?php echo $sideOn('/panel-users/resource-limits') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/resource-limits" style="padding-left:34px;font-size:10.5px;">Resource Limits</a>
-        <a class="side-sub<?php echo $sideOn('/panel-users/convert-domain') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/convert-domain" style="padding-left:34px;font-size:10.5px;">Convert Domain to User</a>
-        <a class="side-sub<?php echo $sideOn('/panel-users/rearrange') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/rearrange" style="padding-left:34px;font-size:10.5px;">Rearrange User Account</a>
-        <a class="side-sub<?php echo $sideOn('/panel-users/reset-bandwidth') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/reset-bandwidth" style="padding-left:34px;font-size:10.5px;">Reset User Bandwidth Limit</a>
+            <span class="side-chev" aria-hidden="true">&#9662;</span>
+        </button>
+        <div class="side-submenu" id="sideSubPanelUsers">
+        <a class="side-sub<?php echo $sideOn('/panel-users') && $avPath === '/panel-users' ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users" style="padding-left:12px;font-size:10.5px;">List Users</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/add') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/add" style="padding-left:12px;font-size:10.5px;">Create New Account</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/demo') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/demo" style="padding-left:12px;font-size:10.5px;">Demo Users</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/suspended') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/suspended" style="padding-left:12px;font-size:10.5px;">Suspended Users</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/suspended-email') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/suspended-email" style="padding-left:12px;font-size:10.5px;">Suspended Email Users</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/suspension') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/suspension" style="padding-left:12px;font-size:10.5px;">Manage Account Suspension</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/email-all') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/email-all" style="padding-left:12px;font-size:10.5px;">Email All Users</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/modify-multiple') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/modify-multiple" style="padding-left:12px;font-size:10.5px;">Modify Multiple Accounts</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/shell-access') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/shell-access" style="padding-left:12px;font-size:10.5px;">Manage Shell Access</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/skeleton') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/skeleton" style="padding-left:12px;font-size:10.5px;">Skeleton Directory</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/resource-usage') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/resource-usage" style="padding-left:12px;font-size:10.5px;">Users Resource Usage</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/web-template') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/web-template" style="padding-left:12px;font-size:10.5px;">Web Template Editor</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/quota-modification') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/quota-modification" style="padding-left:12px;font-size:10.5px;">Quota Modification</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/bandwidth-usage') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/bandwidth-usage" style="padding-left:12px;font-size:10.5px;">View Bandwidth Usage</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/resource-limits') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/resource-limits" style="padding-left:12px;font-size:10.5px;">Resource Limits</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/convert-domain') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/convert-domain" style="padding-left:12px;font-size:10.5px;">Convert Domain to User</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/rearrange') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/rearrange" style="padding-left:12px;font-size:10.5px;">Rearrange User Account</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/reset-bandwidth') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/reset-bandwidth" style="padding-left:12px;font-size:10.5px;">Reset User Bandwidth Limit</a>
+        </div>
         <?php endif; ?>
+        <?php if (in_array(($_SESSION['panel_user']['role'] ?? ''), ['admin', 'reseller'], true)): ?>
+        <button type="button" class="<?php echo $sideCls('/plans'); ?>" data-sub="sideSubPlans" aria-expanded="false">
+            <span class="side-icon"><?php echo $sideIco('archive'); ?></span> Plans
+            <span class="side-chev" aria-hidden="true">&#9662;</span>
+        </button>
+        <div class="side-submenu" id="sideSubPlans">
+        <a class="side-sub<?php echo $sideOn('/plans') && $avPath === '/plans' ? ' active' : ''; ?>" href="<?php echo $base; ?>/plans" style="padding-left:12px;font-size:10.5px;">List Plans</a>
+        <a class="side-sub<?php echo $sideOn('/plans/add') ? ' active' : ''; ?>" href="<?php echo $base; ?>/plans/add" style="padding-left:12px;font-size:10.5px;">Add Plan</a>
+        <a class="side-sub<?php echo $sideOn('/plans/feature-sets') && $avPath === '/plans/feature-sets' ? ' active' : ''; ?>" href="<?php echo $base; ?>/plans/feature-sets" style="padding-left:12px;font-size:10.5px;">Feature Sets</a>
+        <a class="side-sub<?php echo $sideOn('/plans/feature-sets/add') ? ' active' : ''; ?>" href="<?php echo $base; ?>/plans/feature-sets/add" style="padding-left:12px;font-size:10.5px;">Add Feature Sets</a>
+        <a class="side-sub<?php echo $sideOn('/plans/feature-sets/disable') ? ' active' : ''; ?>" href="<?php echo $base; ?>/plans/feature-sets/disable" style="padding-left:12px;font-size:10.5px;">Disable Features</a>
+        </div>
         <?php endif; ?>
         <a class="<?php echo $sideCls('/domains'); ?>" href="<?php echo $base; ?>/domains">
             <span class="side-icon"><?php echo $sideIco('globe'); ?></span> Domains
@@ -193,16 +207,6 @@
             <span class="side-icon"><?php echo $sideIco('gear'); ?></span> Panel Configuration
         </a>
         <?php if (in_array(($_SESSION['panel_user']['role'] ?? ''), ['admin', 'reseller'], true)): ?>
-        <a class="<?php echo $sideCls('/plans'); ?>" href="<?php echo $base; ?>/plans">
-            <span class="side-icon"><?php echo $sideIco('archive'); ?></span> Plans
-        </a>
-        <?php if ($sideOn('/plans')): ?>
-        <a class="side-sub<?php echo $sideOn('/plans') && $avPath === '/plans' ? ' active' : ''; ?>" href="<?php echo $base; ?>/plans" style="padding-left:34px;font-size:10.5px;">List Plans</a>
-        <a class="side-sub<?php echo $sideOn('/plans/add') ? ' active' : ''; ?>" href="<?php echo $base; ?>/plans/add" style="padding-left:34px;font-size:10.5px;">Add Plan</a>
-        <a class="side-sub<?php echo $sideOn('/plans/feature-sets') && $avPath === '/plans/feature-sets' ? ' active' : ''; ?>" href="<?php echo $base; ?>/plans/feature-sets" style="padding-left:34px;font-size:10.5px;">Feature Sets</a>
-        <a class="side-sub<?php echo $sideOn('/plans/feature-sets/add') ? ' active' : ''; ?>" href="<?php echo $base; ?>/plans/feature-sets/add" style="padding-left:34px;font-size:10.5px;">Add Feature Sets</a>
-        <a class="side-sub<?php echo $sideOn('/plans/feature-sets/disable') ? ' active' : ''; ?>" href="<?php echo $base; ?>/plans/feature-sets/disable" style="padding-left:34px;font-size:10.5px;">Disable Features</a>
-        <?php endif; ?>
         <a class="<?php echo $sideCls('/resellers'); ?>" href="<?php echo $base; ?>/resellers">
             <span class="side-icon"><?php echo $sideIco('users'); ?></span> Resellers
         </a>
@@ -210,6 +214,32 @@
         <div class="sidebar-footer">
             <button class="btn btn-primary btn-block" onclick="openCreateUser()">+ Create User</button>
         </div>
+        <script>
+        (function () {
+            var links = document.querySelectorAll('.side-link[data-sub]');
+            links.forEach(function (link) {
+                var chev = link.querySelector('.side-chev');
+                if (chev) chev.style.cursor = 'pointer';
+                function toggle() {
+                    link.classList.toggle('open');
+                    var sub = document.getElementById(link.getAttribute('data-sub'));
+                    if (sub) sub.classList.toggle('open');
+                    link.setAttribute('aria-expanded', link.classList.contains('open') ? 'true' : 'false');
+                }
+                link.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    toggle();
+                });
+                if (chev) {
+                    chev.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        toggle();
+                    });
+                }
+            });
+        })();
+        </script>
     </aside>
     <main class="content">
         <?php

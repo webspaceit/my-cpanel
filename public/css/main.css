@@ -140,6 +140,7 @@ a {
 
 .side-link {
     display: flex;
+    font-family: inherit;
     align-items: center;
     gap: 12px;
     color: #e2ecdf;
@@ -156,6 +157,14 @@ a {
 .side-link:hover {
     background: rgba(255, 255, 255, 0.10);
     color: #fff;
+}
+button.side-link {
+    background: transparent;
+    border: 0;
+    width: 100%;
+    text-align: left;
+    cursor: pointer;
+    padding: 11px 12px;
 }
 
 .side-link.active,
@@ -1943,14 +1952,25 @@ body.pl-body {
 .side-sub {
     display: block;
     color: #cfe0cc;
-    padding: 6px 12px 6px 34px;
+    padding: 6px 12px;
     border-radius: 8px;
     font-size: 10.5px;
     font-weight: 600;
     letter-spacing: .06em;
     text-transform: none;
     margin-bottom: 1px;
+    margin-left: 0;
     white-space: nowrap;
 }
 .side-sub:hover { background: rgba(255,255,255,0.08); color: #fff; }
 .side-sub.active { color: #f0c264; font-weight: 700; }
+
+.side-submenu { display: none; margin-bottom: 4px; }
+.side-link.active + .side-submenu,
+.side-link.open + .side-submenu,
+.side-submenu.open { display: block; }
+.side-chev { margin-left: auto; font-size: 18px; opacity: .8; transition: transform .18s; }
+.side-link.active .side-chev,
+.side-link.open .side-chev { transform: rotate(180deg); }
+html.side-collapsed .side-submenu { display: none !important; }
+@media (max-width: 860px) { .side-submenu { display: none !important; } }
