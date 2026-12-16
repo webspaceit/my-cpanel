@@ -217,3 +217,87 @@
             <span class="crumb-current" aria-current="page"><?php echo htmlspecialchars($crumbTitle); ?></span>
         </nav>
         <?php endif; ?>
+        <?php if (($activeNav ?? '') !== 'home'):
+            $toolSearchList = require __DIR__ . '/panel_tools.php';
+        ?>
+        <div class="av-search pg-search" id="pgSearch">
+            <div class="av-search-row">
+                <div class="av-field av-field-grow" id="pgToolField">
+                    <span class="av-field-ico">&#128269;</span>
+                    <input type="search" id="pgToolInput" placeholder="Search tools and features" autocomplete="off" aria-label="Search tools and features">
+                    <button type="button" id="pgToolClear" class="av-clear" aria-label="Clear search">&times;</button>
+                </div>
+                <button type="button" class="av-btn av-btn-yellow" id="pgToolSearch">SEARCH</button>
+            </div>
+            <div class="av-search-quick">
+                <span class="av-chip">&#128193; <a href="<?php echo $base; ?>/files">File Manager</a></span>
+                <span class="av-chip">&#127760; <a href="<?php echo $base; ?>/domains">Domains</a></span>
+                <span class="av-chip">&#128451; <a href="<?php echo $base; ?>/databases">Databases</a></span>
+                <span class="av-chip">&#9993; <a href="<?php echo $base; ?>/mail/accounts">Email</a></span>
+                <span class="av-chip">&#128274; <a href="<?php echo $base; ?>/ssl">SSL</a></span>
+            </div>
+            <div class="pg-search-drop" id="pgToolDrop" hidden></div>
+        </div>
+        <script type="application/json" id="pgToolData"><?php echo json_encode($toolSearchList, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
+        <script>
+        (function () {
+            var input = document.getElementById('pgToolInput');
+            if (!input) return;
+            var drop  = document.getElementById('pgToolDrop');
+            var field = document.getElementById('pgToolField');
+            var clear = document.getElementById('pgToolClear');
+            var btn   = document.getElementById('pgToolSearch');
+            var tools = [];
+            try { tools = JSON.parse(document.getElementById('pgToolData').textContent || '[]'); } catch (e) {}
+            var base = document.body.getAttribute('data-base') || '';
+            function urlFor(p) {
+                if (/^https?:\/\//i.test(p)) return p;
+                if (p.charAt(0) !== '/') p = '/' + p;
+                return base + p;
+            }
+            function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+            function search(q) {
+                var words = q.toLowerCase().split(/\s+/).filter(Boolean);
+                if (!words.length) return [];
+                return tools.filter(function (t) {
+                    var hay = (t[0] + ' ' + t[1]).toLowerCase();
+                    return words.every(function (w) { return hay.indexOf(w) !== -1; });
+                }).slice(0, 14);
+            }
+            function render(list, q) {
+                if (field) field.classList.toggle('has-value', q !== '');
+                if (!q) { drop.hidden = true; drop.innerHTML = ''; return; }
+                if (!list.length) { drop.innerHTML = '<div class="pg-search-empty">No tools match your search.</div>'; drop.hidden = false; return; }
+                drop.innerHTML = list.map(function (t, i) {
+                    return '<a class="pg-search-item' + (i === 0 ? ' is-first' : '') + '" href="' + esc(urlFor(t[2])) + '"><span class="pg-search-item-label">' + esc(t[1]) + '</span><span class="pg-search-item-sec">' + esc(t[0]) + '</span></a>';
+                }).join('');
+                drop.hidden = false;
+            }
+            function run() {
+                var q = input.value.trim();
+                render(search(q), q);
+            }
+            input.addEventListener('input', run);
+            input.addEventListener('focus', run);
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    var first = drop.querySelector('.pg-search-item');
+                    if (first) { e.preventDefault(); window.location.href = first.getAttribute('href'); }
+                } else if (e.key === 'Escape') {
+                    input.value = ''; run(); input.blur();
+                }
+            });
+            if (clear) clear.addEventListener('click', function () { input.value = ''; run(); input.focus(); });
+            if (btn) btn.addEventListener('click', function () {
+                var q = input.value.trim();
+                if (!q) { input.focus(); return; }
+                var list = search(q);
+                if (list.length) window.location.href = urlFor(list[0][2]);
+                else render([], q);
+            });
+            document.addEventListener('click', function (e) {
+                if (!e.target.closest('#pgSearch')) drop.hidden = true;
+            });
+        })();
+        </script>
+        <?php endif; ?>
