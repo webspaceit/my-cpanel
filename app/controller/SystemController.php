@@ -284,6 +284,300 @@ class SystemController extends Controller {
     }
 
     /* ============================================================
+       Panel Configuration
+       ============================================================ */
+
+    public function panelConfig($params = []) {
+        $this->render('config/panel', [
+            'pageTitle'   => 'Panel Configuration',
+            'activeNav'   => 'server',
+            'cfg'         => $this->panelConfigState(),
+            'recommended' => $this->panelRecommended(),
+            'helperOk'    => Host::hasHelper(),
+        ]);
+    }
+
+    private function panelRecommended() {
+        return [
+            'php_max_execution_time'        => 600,
+            'php_max_post_size'             => 1024,
+            'php_max_upload_size'           => 1024,
+            'php_max_input_vars'            => 1000,
+            'client_max_body_size'          => 128,
+            'fpm_max_children'              => 10,
+            'fpm_start_servers'             => 3,
+            'fpm_min_spare_servers'         => 2,
+            'fpm_max_spare_servers'         => 4,
+            'fpm_max_requests'              => 500,
+            'fpm_request_terminate_timeout' => 300,
+            'php_memory_limit'              => 1024,
+        ];
+    }
+
+    private function panelConfigLive() {
+        if (!Host::hasHelper()) return [];
+        $out = Host::priv(['panel-config-get']);
+        if (!$out['ok']) return [];
+        $data = json_decode($out['output'], true);
+        return is_array($data) ? $data : [];
+    }
+
+    private function panelIniMb($key, $default) {
+        $v = trim((string)ini_get($key));
+        if ($v === '' || !is_numeric($v[0] ?? '')) return $default;
+        $bytes = $this->parseBytes($v);
+        $mb = (int)round($bytes / 1048576);
+        return $mb > 0 ? $mb : $default;
+    }
+
+    private function panelConfigState() {
+        $saved = (new FeatureStore())->get('panel_config', []);
+        $live  = $this->panelConfigLive();
+        $rec   = $this->panelRecommended();
+
+        $appUrl = getenv('APP_URL') ?: ('http://' . ($_SERVER['HTTP_HOST'] ?? 'localhost'));
+        $fallbackHost = parse_url($appUrl, PHP_URL_HOST) ?: ($_SERVER['HTTP_HOST'] ?? 'localhost');
+        $names = array_values(array_filter($live['server_name'] ?? []));
+        $hostname = $names[0] ?? $fallbackHost;
+
+        $ip = (string)($live['primary_ip'] ?? '');
+        if ($ip === '') {
+            $ip = (string)($_SERVER['SERVER_ADDR'] ?? '');
+            if ($ip === '' || $ip === '127.0.0.1' || $ip === '::1') {
+                $ip = getenv('PANEL_PUBLIC_IP') ?: ($ip ?: '127.0.0.1');
+            }
+        }
+
+        $bodyMb = $rec['client_max_body_size'];
+        if (!empty($live['client_max_body_size'])) {
+            $n = (int)preg_replace('/[^0-9]/', '', $live['client_max_body_size']);
+            if ($n > 0) $bodyMb = $n;
+        }
+        $fpm = $live['fpm'] ?? [];
+
+        $exec = (int)ini_get('max_execution_time');
+        $inputVars = (int)ini_get('max_input_vars');
+
+        $state = [
+            'hostname'                      => $hostname,
+            'enable_quota'                  => true,
+            'primary_ip'                    => $ip,
+            'primary_ipv6'                  => '',
+            'ns1' => '', 'ns2' => '', 'ns3' => '', 'ns4' => '',
+            'admin_email'                   => 'admin@' . $hostname,
+            'from_email'                    => 'noreply@' . $hostname,
+            'php_max_execution_time'        => $exec > 0 ? $exec : $rec['php_max_execution_time'],
+            'php_max_post_size'             => $this->panelIniMb('post_max_size', $rec['php_max_post_size']),
+            'php_max_upload_size'           => $this->panelIniMb('upload_max_filesize', $rec['php_max_upload_size']),
+            'php_max_input_vars'            => $inputVars >= 1000 ? $inputVars : $rec['php_max_input_vars'],
+            'client_max_body_size'          => $bodyMb,
+            'fpm_max_children'              => (int)($fpm['pm.max_children'] ?? $rec['fpm_max_children']),
+            'fpm_start_servers'             => (int)($fpm['pm.start_servers'] ?? $rec['fpm_start_servers']),
+            'fpm_min_spare_servers'         => (int)($fpm['pm.min_spare_servers'] ?? $rec['fpm_min_spare_servers']),
+            'fpm_max_spare_servers'         => (int)($fpm['pm.max_spare_servers'] ?? $rec['fpm_max_spare_servers']),
+            'fpm_max_requests'              => (int)($fpm['pm.max_requests'] ?? $rec['fpm_max_requests']),
+            'fpm_request_terminate_timeout' => (int)($fpm['request_terminate_timeout'] ?? $rec['fpm_request_terminate_timeout']),
+            'php_memory_limit'              => $this->panelIniMb('memory_limit', $rec['php_memory_limit']),
+            'redirect_ssl'                  => false,
+            'redirect_hostname'             => true,
+            'disable_panel_alias'           => false,
+            'admin_port_ssl'                => 0,
+            'admin_port_non_ssl'            => 0,
+            'enduser_port_ssl'              => 0,
+            'enduser_port_non_ssl'          => 0,
+            'enduser_alias'                 => implode(', ', array_slice($names, 1)),
+            'admin_alias'                   => '',
+        ];
+
+        foreach ($saved as $k => $v) {
+            if (array_key_exists($k, $state)) $state[$k] = $v;
+        }
+        foreach (['enable_quota','redirect_ssl','redirect_hostname','disable_panel_alias'] as $k) {
+            $state[$k] = !empty($state[$k]);
+        }
+        foreach (['hostname','primary_ip','primary_ipv6','ns1','ns2','ns3','ns4','admin_email','from_email','enduser_alias','admin_alias'] as $k) {
+            $state[$k] = (string)$state[$k];
+        }
+        return $state;
+    }
+
+    private function panelDomainValid($name) {
+        return (bool)preg_match('/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i', $name)
+            && strlen($name) <= 191
+            && strpos($name, '..') === false;
+    }
+
+    private function panelAliasList($text) {
+        $out = [];
+        foreach (preg_split('/[\s,]+/', (string)$text) as $a) {
+            $a = strtolower(trim($a));
+            if ($a === '') continue;
+            if (!$this->panelDomainValid($a)) return null;
+            $out[] = $a;
+        }
+        return array_values(array_unique($out));
+    }
+
+    private function panelServerNames($state) {
+        $names = [strtolower(trim((string)$state['hostname']))];
+        if (empty($state['disable_panel_alias'])) {
+            foreach (['enduser_alias', 'admin_alias'] as $k) {
+                foreach (preg_split('/[\s,]+/', (string)($state[$k] ?? '')) as $a) {
+                    $a = strtolower(trim($a));
+                    if ($a !== '' && $this->panelDomainValid($a)) $names[] = $a;
+                }
+            }
+        }
+        return array_values(array_unique($names));
+    }
+
+    private function writePanelUserIni(array $values) {
+        $file = dirname(__DIR__, 2) . '/.user.ini';
+        $lines = is_file($file) ? file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) : [];
+        foreach ($values as $k => $v) {
+            $lines = array_filter($lines, fn($l) => !preg_match('/^\s*' . preg_quote($k, '/') . '\s*=/', $l));
+            $lines[] = $k . ' = ' . $v;
+        }
+        @file_put_contents($file, implode("\n", $lines) . "\n");
+    }
+
+    public function apiPanelConfigSave($params = []) {
+        header('Content-Type: application/json');
+        try {
+            $d = json_decode(file_get_contents('php://input'), true) ?? [];
+            $section = (string)($d['section'] ?? 'info');
+            $state = $this->panelConfigState();
+            $apply = [];
+
+            $bool = fn($k) => !empty($d[$k]) && $d[$k] !== '0' && $d[$k] !== 'false';
+            $int  = function ($k, $min, $max) use ($d) {
+                $raw = trim((string)($d[$k] ?? ''));
+                $label = ucfirst(str_replace('_', ' ', $k));
+                if ($raw === '' || !preg_match('/^\d+$/', $raw)) throw new RuntimeException($label . ' must be a whole number');
+                $v = (int)$raw;
+                if ($v < $min || $v > $max) throw new RuntimeException($label . " must be between $min and $max");
+                return $v;
+            };
+
+            if ($section === 'info') {
+                $host = strtolower(trim((string)($d['hostname'] ?? '')));
+                if ($host === '' || !$this->panelDomainValid($host)) {
+                    throw new RuntimeException('Enter a valid hostname, for example cpanel.example.com');
+                }
+                $state['hostname'] = $host;
+                $state['enable_quota'] = $bool('enable_quota');
+
+                $ip = trim((string)($d['primary_ip'] ?? ''));
+                if ($ip !== '' && !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+                    throw new RuntimeException('Primary IPv4 address is not valid');
+                }
+                $state['primary_ip'] = $ip;
+
+                $ip6 = trim((string)($d['primary_ipv6'] ?? ''));
+                if ($ip6 !== '' && !filter_var($ip6, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
+                    throw new RuntimeException('Primary IPv6 address is not valid');
+                }
+                $state['primary_ipv6'] = $ip6;
+
+                foreach (['ns1', 'ns2', 'ns3', 'ns4'] as $k) {
+                    $v = strtolower(trim((string)($d[$k] ?? '')));
+                    if ($v !== '' && !$this->panelDomainValid($v)) {
+                        throw new RuntimeException('Nameserver ' . strtoupper($k) . ' is not a valid hostname');
+                    }
+                    $state[$k] = $v;
+                }
+                foreach (['admin_email', 'from_email'] as $k) {
+                    $v = trim((string)($d[$k] ?? ''));
+                    if ($v !== '' && !filter_var($v, FILTER_VALIDATE_EMAIL)) {
+                        throw new RuntimeException(ucfirst(str_replace('_', ' ', $k)) . ' is not a valid email address');
+                    }
+                    $state[$k] = $v;
+                }
+                $apply['server_name'] = $this->panelServerNames($state);
+            } elseif ($section === 'php') {
+                $state['php_max_execution_time']        = $int('php_max_execution_time', 30, 86400);
+                $state['php_max_post_size']             = $int('php_max_post_size', 128, 16384);
+                $state['php_max_upload_size']           = $int('php_max_upload_size', 128, 16384);
+                $state['php_max_input_vars']            = $int('php_max_input_vars', 1000, 100000);
+                $state['client_max_body_size']          = $int('client_max_body_size', 1, 65536);
+                $state['fpm_max_children']              = $int('fpm_max_children', 1, 10000);
+                $state['fpm_start_servers']             = $int('fpm_start_servers', 1, 10000);
+                $state['fpm_min_spare_servers']         = $int('fpm_min_spare_servers', 1, 10000);
+                $state['fpm_max_spare_servers']         = $int('fpm_max_spare_servers', 1, 10000);
+                $state['fpm_max_requests']              = $int('fpm_max_requests', 1, 10000000);
+                $state['fpm_request_terminate_timeout'] = $int('fpm_request_terminate_timeout', 1, 86400);
+                $state['php_memory_limit']              = $int('php_memory_limit', 128, 65536);
+
+                if (!($state['fpm_min_spare_servers'] <= $state['fpm_start_servers']
+                    && $state['fpm_start_servers'] <= $state['fpm_max_spare_servers']
+                    && $state['fpm_max_spare_servers'] <= $state['fpm_max_children'])) {
+                    throw new RuntimeException('PHP-FPM server counts must satisfy: min spare <= start servers <= max spare <= max children');
+                }
+
+                $apply['fpm'] = [
+                    'pm.max_children'            => $state['fpm_max_children'],
+                    'pm.start_servers'           => $state['fpm_start_servers'],
+                    'pm.min_spare_servers'       => $state['fpm_min_spare_servers'],
+                    'pm.max_spare_servers'       => $state['fpm_max_spare_servers'],
+                    'pm.max_requests'            => $state['fpm_max_requests'],
+                    'request_terminate_timeout'  => $state['fpm_request_terminate_timeout'],
+                ];
+                $apply['client_max_body_size'] = $state['client_max_body_size'] . 'm';
+            } elseif ($section === 'ports') {
+                $state['redirect_ssl']        = $bool('redirect_ssl');
+                $state['redirect_hostname']   = $bool('redirect_hostname');
+                $state['disable_panel_alias'] = $bool('disable_panel_alias');
+                foreach (['admin_port_ssl', 'admin_port_non_ssl', 'enduser_port_ssl', 'enduser_port_non_ssl'] as $k) {
+                    $raw = trim((string)($d[$k] ?? '0'));
+                    if ($raw === '') $raw = '0';
+                    if (!preg_match('/^\d+$/', $raw) || (int)$raw > 65535) {
+                        throw new RuntimeException(ucfirst(str_replace('_', ' ', $k)) . ' must be between 0 and 65535');
+                    }
+                    $state[$k] = (int)$raw;
+                }
+                $eu = $this->panelAliasList($d['enduser_alias'] ?? '');
+                $ad = $this->panelAliasList($d['admin_alias'] ?? '');
+                if ($eu === null || $ad === null) {
+                    throw new RuntimeException('Panel aliases must be valid hostnames separated by commas');
+                }
+                $state['enduser_alias'] = implode(', ', $eu);
+                $state['admin_alias']   = implode(', ', $ad);
+                $apply['server_name']   = $this->panelServerNames($state);
+            } else {
+                throw new RuntimeException('Unknown settings section');
+            }
+
+            (new FeatureStore())->put('panel_config', $state);
+
+            $message = 'Settings saved.';
+            if ($section === 'php') {
+                $this->writePanelUserIni([
+                    'max_execution_time' => $state['php_max_execution_time'],
+                    'post_max_size'      => $state['php_max_post_size'] . 'M',
+                    'upload_max_filesize'=> $state['php_max_upload_size'] . 'M',
+                    'max_input_vars'     => $state['php_max_input_vars'],
+                    'memory_limit'       => $state['php_memory_limit'] . 'M',
+                ]);
+            }
+
+            if (Host::hasHelper() && $apply) {
+                $out = Host::priv(['panel-config'], json_encode($apply));
+                if (!$out['ok']) {
+                    throw new RuntimeException('Settings saved, but the server rejected them: ' . $out['output']);
+                }
+                $message = 'Settings saved and applied. ' . $out['output'];
+            } elseif ($section === 'php') {
+                $message = 'Settings saved. PHP values written to .user.ini. Server values apply on the Linux server.';
+            }
+
+            echo json_encode(['success' => true, 'message' => $message]);
+        } catch (Throwable $e) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+        }
+    }
+
+    /* ============================================================
        MCP Configuration
        ============================================================ */
 

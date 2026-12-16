@@ -96,6 +96,7 @@
                 'cron'    => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
                 'archive' => '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8"/><path d="M10 12h4"/>',
                 'logs'    => '<path d="M4 6h16M4 12h16M4 18h10"/>',
+                'gear'    => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
             ];
             $sideIco = function (string $k) use ($sidePaths): string {
                 return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($sidePaths[$k] ?? '') . '</svg>';
@@ -171,6 +172,9 @@
         </a>
         <a class="<?php echo $sideCls('/logs'); ?>" href="<?php echo $base; ?>/logs">
             <span class="side-icon"><?php echo $sideIco('logs'); ?></span> Logs &amp; Metrics
+        </a>
+        <a class="<?php echo $sideCls('/config/panel'); ?>" href="<?php echo $base; ?>/config/panel">
+            <span class="side-icon"><?php echo $sideIco('gear'); ?></span> Panel Configuration
         </a>
         <div class="sidebar-footer">
             <button class="btn btn-primary btn-block" onclick="openCreateUser()">+ Create User</button>

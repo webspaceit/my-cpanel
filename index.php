@@ -56,7 +56,7 @@ if (!defined('DATA_DIR')) {
     define('DATA_DIR', __DIR__ . '/data');
 }
 if (!defined('PANEL_ASSET_VER')) {
-    define('PANEL_ASSET_VER', '20261215v');
+    define('PANEL_ASSET_VER', '20261216a');
 }
 $GLOBALS['panelConfig'] = require __DIR__ . '/app/config/config.php';
 
@@ -110,6 +110,8 @@ $router->addRoute('GET', '/config/php-editor',     'SystemController', 'phpEdito
 $router->addRoute('POST', '/api/config/php-editor','SystemController', 'apiPhpEditorSave');
 $router->addRoute('GET', '/config/pear',           'SystemController', 'pearPackages');
 $router->addRoute('GET', '/config/extensions',     'SystemController', 'phpExtensions');
+$router->addRoute('GET', '/config/panel',          'SystemController', 'panelConfig');
+$router->addRoute('POST', '/api/config/panel',     'SystemController', 'apiPanelConfigSave');
 $router->addRoute('GET', '/domains', 'DomainController', 'index');
 $router->addRoute('GET', '/dns', 'DnsController', 'index');
 $router->addRoute('GET', '/dns/zone', 'DnsController', 'zone');

@@ -803,6 +803,153 @@ disk)
     df -hP -x tmpfs -x devtmpfs 2>/dev/null || df -hP
     ;;
 
+panel-config-get)
+    python3 - <<'PY'
+import glob,json,os,re
+out={"vhost":"","server_name":[],"client_max_body_size":"","fpm":{},"fpm_pool":"","php_version":""}
+paths=["/etc/nginx/sites-available/cpanel.conf"]+sorted(glob.glob("/etc/nginx/sites-available/*.conf"))
+seen=set()
+for path in paths:
+    if path in seen or not os.path.isfile(path): continue
+    seen.add(path)
+    txt=open(path,errors="replace").read()
+    if re.search(r'(?m)^\s*root\s+/var/www/cpanel\s*;', txt):
+        out["vhost"]=path
+        m=re.search(r'(?m)^\s*server_name\s+([^;]+);', txt)
+        if m: out["server_name"]=m.group(1).split()
+        m=re.search(r'(?m)^\s*client_max_body_size\s+([^;]+);', txt)
+        if m: out["client_max_body_size"]=m.group(1).strip()
+        break
+pools=sorted(glob.glob('/etc/php/*/fpm/pool.d/www.conf'))
+if pools:
+    pool=pools[-1]
+    out["fpm_pool"]=pool
+    m=re.search(r'/etc/php/([0-9.]+)/fpm/', pool)
+    if m: out["php_version"]=m.group(1)
+    txt=open(pool,errors="replace").read()
+    for k in ['pm.max_children','pm.start_servers','pm.min_spare_servers','pm.max_spare_servers','pm.max_requests','request_terminate_timeout']:
+        m=re.search(r'(?m)^\s*'+re.escape(k)+r'\s*=\s*([^\s;]+)', txt)
+        if m: out["fpm"][k]=m.group(1)
+print(json.dumps(out))
+PY
+    ;;
+
+panel-config)
+    payload="$(read_stdin)"
+    CPANEL_PAYLOAD="$payload" python3 - <<'PY'
+import glob,json,os,re,shutil,subprocess,sys
+d=json.loads(os.environ.get('CPANEL_PAYLOAD','{}'))
+
+def die(msg):
+    print(msg, file=sys.stderr)
+    sys.exit(1)
+
+def check(cmd):
+    p=subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    return p.returncode==0, (p.stdout or '').strip()
+
+changed=[]
+
+# ---- panel web server vhost ----
+vhost=''
+for path in ['/etc/nginx/sites-available/cpanel.conf'] + sorted(glob.glob('/etc/nginx/sites-available/*.conf')):
+    if os.path.isfile(path):
+        t=open(path,errors='replace').read()
+        if re.search(r'(?m)^\s*root\s+/var/www/cpanel\s*;', t):
+            vhost=path
+            break
+
+vhost_changed=False
+if vhost:
+    orig=open(vhost).read()
+    txt=orig
+    names=d.get('server_name')
+    if names is not None:
+        if isinstance(names,str): names=[x.strip() for x in names.split(',')]
+        names=[str(x).strip().lower() for x in names if str(x).strip()]
+        if not names: die('server_name list is empty')
+        for n in names:
+            if not re.match(r'^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$', n) or len(n)>191 or '..' in n:
+                die('invalid server name: '+n)
+        if re.search(r'(?m)^\s*server_name\s+[^;]+;', txt):
+            txt=re.sub(r'(?m)^(\s*server_name\s+)[^;]+;', lambda m: m.group(1)+' '.join(names)+';', txt, count=1)
+    body=d.get('client_max_body_size')
+    if body not in (None,''):
+        b=str(body).strip().lower()
+        if not re.match(r'^\d+[kmg]?$', b): die('invalid client_max_body_size')
+        if re.search(r'(?m)^\s*client_max_body_size\s+[^;]+;', txt):
+            txt=re.sub(r'(?m)^(\s*client_max_body_size\s+)[^;]+;', lambda m: m.group(1)+b+';', txt, count=1)
+        elif re.search(r'(?m)^\s*listen\s+[^;]+;', txt):
+            txt=re.sub(r'(?m)^(\s*listen\s+[^;]+;\s*)$', lambda m: m.group(1)+'\n    client_max_body_size '+b+';', txt, count=1)
+    if txt!=orig:
+        open(vhost+'.cpanel-bak','w').write(orig)
+        open(vhost,'w').write(txt)
+        ok,out=check(['nginx','-t'])
+        if not ok:
+            open(vhost,'w').write(orig)
+            die('nginx rejected the configuration: '+out)
+        vhost_changed=True
+        changed.append('panel web server config updated')
+
+# ---- PHP-FPM pool ----
+fpm=d.get('fpm') or {}
+if fpm:
+    ranges={
+        'pm.max_children':(1,10000),
+        'pm.start_servers':(1,10000),
+        'pm.min_spare_servers':(1,10000),
+        'pm.max_spare_servers':(1,10000),
+        'pm.max_requests':(1,10000000),
+        'request_terminate_timeout':(1,86400),
+    }
+    pools=sorted(glob.glob('/etc/php/*/fpm/pool.d/www.conf'))
+    if not pools: die('PHP-FPM pool file not found')
+    pool=pools[-1]
+    ver=''
+    m=re.search(r'/etc/php/([0-9.]+)/fpm/', pool)
+    if m: ver=m.group(1)
+    orig=open(pool).read()
+    txt=orig
+    for k,val in fpm.items():
+        if k not in ranges: die('unknown PHP-FPM setting: '+k)
+        try: v=int(str(val).strip())
+        except Exception: die('invalid value for '+k)
+        lo,hi=ranges[k]
+        if v<lo or v>hi: die('value out of range for '+k)
+        if re.search(r'(?m)^\s*'+re.escape(k)+r'\s*=', txt):
+            txt=re.sub(r'(?m)^(\s*'+re.escape(k)+r'\s*=\s*)[^\s;]+', lambda mm: mm.group(1)+str(v), txt, count=1)
+        else:
+            txt=txt.rstrip('\n')+'\n'+k+' = '+str(v)+'\n'
+    if txt!=orig:
+        open(pool+'.cpanel-bak','w').write(orig)
+        open(pool,'w').write(txt)
+        cmd=['php-fpm'+ver,'-t'] if (ver and shutil.which('php-fpm'+ver)) else ['php-fpm','-t']
+        if not shutil.which(cmd[0]):
+            open(pool,'w').write(orig)
+            die('php-fpm test binary not found')
+        ok,out=check(cmd)
+        if not ok:
+            open(pool,'w').write(orig)
+            die('PHP-FPM rejected the configuration: '+out)
+        changed.append('PHP-FPM pool updated')
+        if ver and shutil.which('systemctl'):
+            r=subprocess.run(['systemctl','reload','php'+ver+'-fpm'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            if r.returncode!=0:
+                r=subprocess.run(['systemctl','restart','php'+ver+'-fpm'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            if r.returncode!=0:
+                die('PHP-FPM reload failed: '+(r.stdout or '').strip())
+
+if vhost_changed and shutil.which('systemctl'):
+    r=subprocess.run(['systemctl','reload','nginx'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if r.returncode!=0:
+        r=subprocess.run(['systemctl','reload','apache2'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if r.returncode!=0:
+        die('web server reload failed: '+(r.stdout or '').strip())
+
+print('panel configuration applied' + (': '+'; '.join(changed) if changed else ' (no changes)'))
+PY
+    ;;
+
 *)
     echo "cpanel-helper: unknown command" >&2
     exit 2
