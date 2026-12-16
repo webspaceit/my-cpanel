@@ -81,25 +81,35 @@ function openModal(opts) {
         const val = f.value != null ? f.value : '';
         const ph = f.placeholder ? ` placeholder="${f.placeholder}"` : '';
         const step = f.type === 'number' ? ' step="1"' : '';
+        const hint = f.hint ? `<div class="fm-hint">${f.hint}</div>` : '';
+        const label = `<label for="${f.id}">${f.label || f.id}</label>`;
         if (f.type === 'select') {
             const optsHtml = (f.options || []).map(o =>
                 `<option value="${o.value}" ${String(val) === String(o.value) ? 'selected' : ''}>${o.label}</option>`
             ).join('');
-            return `<label for="${f.id}">${f.label || f.id}</label><select id="${f.id}">${optsHtml}</select>`;
+            return `<div class="fm-field">${label}<select id="${f.id}">${optsHtml}</select>${hint}</div>`;
         }
         if (f.type === 'textarea') {
-            return `<label for="${f.id}">${f.label || f.id}</label><textarea id="${f.id}" rows="${f.rows || 6}" required>${val}</textarea>`;
+            return `<div class="fm-field">${label}<textarea id="${f.id}" rows="${f.rows || 6}" required>${val}</textarea>${hint}</div>`;
         }
-        return `
-            <label for="${f.id}">${f.label || f.id}</label>
-            <input type="${f.type || 'text'}" id="${f.id}" value="${val}"${ph}${step} required>
-        `;
+        if (f.type === 'password') {
+            return `<div class="fm-field">${label}<div class="fm-pass-wrap"><input type="password" id="${f.id}" value="${val}"${ph} autocomplete="new-password" required><button type="button" class="fm-eye" onclick="toggleFmPass(this)" title="Show or hide password" aria-label="Show or hide password">&#128065;</button></div>${hint}</div>`;
+        }
+        return `<div class="fm-field">${label}<input type="${f.type || 'text'}" id="${f.id}" value="${val}"${ph}${step} required>${hint}</div>`;
     }).join('');
 
     const overlay = document.getElementById('modal-overlay');
     overlay.classList.remove('hidden');
     const first = fields.querySelector('input');
     if (first) first.focus();
+}
+
+function toggleFmPass(btn) {
+    const input = btn && btn.parentElement ? btn.parentElement.querySelector('input') : null;
+    if (!input) return;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.style.color = show ? '#3b5648' : 'var(--muted)';
 }
 
 async function closeModal() {

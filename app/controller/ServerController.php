@@ -436,9 +436,8 @@ class ServerController extends Controller {
     }
 
     private function webdiskUrl() {
-        $https = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
         $base = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
-        return ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $base . '/webdav/';
+        return 'http://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $base . '/webdav/';
     }
 
     public function apiWebdiskCreate($params = []) {

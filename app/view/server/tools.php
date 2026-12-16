@@ -314,15 +314,32 @@ Type a command below and press Enter. Working directory:
         </div>
     </div>
     <div class="panel">
-        <div class="panel-head">Create Web Disk account</div>
-        <div class="panel-body">
-            <label for="wd-user" style="margin-top:0;">Username</label><input id="wd-user" placeholder="designer">
-            <label for="wd-pass">Password</label><input type="password" id="wd-pass" autocomplete="new-password">
-            <div class="mt"><button class="btn btn-primary" onclick="createWebdisk(this)">Create account</button></div>
-            <div class="alert info mt" style="font-size:12px;">
-                <strong>WebDAV URL:</strong><br><code><?php echo e($url); ?></code><br>
-                Windows: Map network drive → <code><?php echo e($url); ?></code><br>
-                macOS Finder: Go → Connect to Server.
+        <div class="panel-head">&#128190; Create Web Disk account</div>
+        <div class="panel-body wd-form">
+            <div class="wd-field">
+                <label for="wd-user">Username</label>
+                <input id="wd-user" type="text" placeholder="designer" autocomplete="off" spellcheck="false">
+                <div class="wd-hint">3 to 32 characters. Use letters, numbers, dot, dash or underscore.</div>
+            </div>
+            <div class="wd-field">
+                <label for="wd-pass">Password</label>
+                <div class="wd-pass-wrap">
+                    <input type="password" id="wd-pass" placeholder="At least 8 characters" autocomplete="new-password">
+                    <button type="button" class="wd-eye" onclick="toggleWdPass(this)" title="Show or hide password" aria-label="Show or hide password">&#128065;</button>
+                </div>
+                <div class="wd-hint">At least 8 characters.</div>
+            </div>
+            <button class="btn btn-primary wd-submit" onclick="createWebdisk(this)">Create account</button>
+            <div class="wd-conn">
+                <div class="wd-conn-title">&#128279; WebDAV URL</div>
+                <div class="wd-url">
+                    <code id="wd-url"><?php echo e($url); ?></code>
+                    <button type="button" class="wd-copy" onclick="copyWdUrl()">Copy</button>
+                </div>
+                <div class="wd-tips">
+                    <div><b>Windows:</b> Map network drive, then paste the URL.</div>
+                    <div><b>macOS Finder:</b> Go &rarr; Connect to Server, then paste the URL.</div>
+                </div>
             </div>
         </div>
     </div>
@@ -404,6 +421,21 @@ async function createWebdisk(btn) {
     apiRequest('/server/webdisk', 'POST', {username: document.getElementById('wd-user').value, password: document.getElementById('wd-pass').value})
         .then(r => { toast(r.message || 'Created'); setTimeout(() => location.reload(), 500); })
         .catch(e => { toast(e.message, 'err'); btn.disabled = false; });
+}
+function toggleWdPass(btn) {
+    const input = document.getElementById('wd-pass');
+    if (!input) return;
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.style.color = show ? '#3b5648' : 'var(--muted)';
+}
+function copyWdUrl() {
+    const el = document.getElementById('wd-url');
+    if (!el) return;
+    const text = el.textContent.trim();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => toast('WebDAV URL copied')).catch(() => toast('Copy failed', 'err'));
+    }
 }
 async function deleteWebdisk(user, btn) {
     if (!(await confirmDialog('Delete Web Disk account ' + user + '? Files are kept.'))) return;
