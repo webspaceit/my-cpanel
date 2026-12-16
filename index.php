@@ -58,7 +58,7 @@ if (!defined('DATA_DIR')) {
     define('DATA_DIR', __DIR__ . '/data');
 }
 if (!defined('PANEL_ASSET_VER')) {
-    define('PANEL_ASSET_VER', '20261216j');
+    define('PANEL_ASSET_VER', '20261216l');
 }
 $GLOBALS['panelConfig'] = require __DIR__ . '/app/config/config.php';
 
@@ -232,6 +232,14 @@ $router->addRoute('POST', '/api/remote-hosts/remove', 'DatabaseController', 'api
 
 // Panel users (logins)
 $router->addRoute('GET', '/panel-users', 'PanelUserController', 'index');
+$router->addRoute('GET', '/panel-users/add', 'PanelUserController', 'add');
+$router->addRoute('GET', '/panel-users/{id}/edit', 'PanelUserController', 'edit');
+$router->addRoute('GET', '/panel-users/demo', 'PanelUserController', 'demoUsers');
+$router->addRoute('GET', '/panel-users/suspended', 'PanelUserController', 'suspendedUsers');
+$router->addRoute('GET', '/panel-users/suspended-email', 'PanelUserController', 'suspendedEmailUsers');
+$router->addRoute('GET', '/panel-users/suspension', 'PanelUserController', 'suspension');
+$router->addRoute('GET', '/panel-users/email-all', 'PanelUserController', 'emailAllPage');
+$router->addRoute('GET', '/panel-users/modify-multiple', 'PanelUserController', 'modifyMultiple');
 
 // Plans (hosting plans / packages)
 $router->addRoute('GET', '/plans', 'PlanController', 'index');
@@ -268,6 +276,13 @@ $router->addRoute('POST', '/api/panel-users', 'PanelUserController', 'apiCreate'
 $router->addRoute('DELETE', '/api/panel-users/{id}', 'PanelUserController', 'apiDelete');
 $router->addRoute('PUT', '/api/panel-users/{id}', 'PanelUserController', 'apiUpdate');
 $router->addRoute('POST', '/api/panel-users/{id}/password', 'PanelUserController', 'apiResetPassword');
+$router->addRoute('POST', '/api/panel-users/{id}/suspend', 'PanelUserController', 'apiSuspend');
+$router->addRoute('POST', '/api/panel-users/{id}/unsuspend', 'PanelUserController', 'apiUnsuspend');
+$router->addRoute('POST', '/api/panel-users/{id}/email-suspend', 'PanelUserController', 'apiEmailSuspend');
+$router->addRoute('POST', '/api/panel-users/{id}/email-unsuspend', 'PanelUserController', 'apiEmailUnsuspend');
+$router->addRoute('POST', '/api/panel-users/{id}/demo', 'PanelUserController', 'apiDemoSet');
+$router->addRoute('POST', '/api/panel-users/bulk-update', 'PanelUserController', 'apiBulkUpdate');
+$router->addRoute('POST', '/api/panel-users/email-all', 'PanelUserController', 'apiEmailAll');
 
 // User API (JSON)
 $router->addRoute('GET', '/api/users', 'UserController', 'apiList');

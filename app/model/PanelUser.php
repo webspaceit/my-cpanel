@@ -18,6 +18,10 @@ class PanelUser {
             role ENUM('admin','reseller','user') NOT NULL DEFAULT 'user',
             owner_id INT NULL,
             last_login_at DATETIME NULL,
+            status ENUM('active','suspended') NOT NULL DEFAULT 'active',
+            is_demo TINYINT(1) NOT NULL DEFAULT 0,
+            demo_expires_at DATETIME NULL,
+            email_suspended TINYINT(1) NOT NULL DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
@@ -41,6 +45,11 @@ class PanelUser {
         } catch (Throwable $e) {
             // Column already exists; safe to ignore.
         }
+
+        try { $pdo->exec("ALTER TABLE panel_users ADD COLUMN status ENUM('active','suspended') NOT NULL DEFAULT 'active' AFTER last_login_at"); } catch (Throwable $e) {}
+        try { $pdo->exec("ALTER TABLE panel_users ADD COLUMN is_demo TINYINT(1) NOT NULL DEFAULT 0 AFTER status"); } catch (Throwable $e) {}
+        try { $pdo->exec("ALTER TABLE panel_users ADD COLUMN demo_expires_at DATETIME NULL AFTER is_demo"); } catch (Throwable $e) {}
+        try { $pdo->exec("ALTER TABLE panel_users ADD COLUMN email_suspended TINYINT(1) NOT NULL DEFAULT 0 AFTER demo_expires_at"); } catch (Throwable $e) {}
 
         $count = (int)$pdo->query("SELECT COUNT(*) FROM panel_users")->fetchColumn();
         if ($count === 0) {
@@ -82,7 +91,8 @@ class PanelUser {
      */
     public function listAll($ownerId = null) {
         $sql = "SELECT pu.id, pu.username, pu.full_name, pu.email, pu.role, pu.owner_id,
-                       pu.last_login_at, pu.created_at, o.username AS owner_name
+                       pu.last_login_at, pu.status, pu.is_demo, pu.demo_expires_at, pu.email_suspended,
+                       pu.created_at, o.username AS owner_name
                 FROM panel_users pu
                 LEFT JOIN panel_users o ON o.id = pu.owner_id";
         $args = [];
@@ -96,16 +106,17 @@ class PanelUser {
         return $stmt->fetchAll();
     }
 
-    public function create($username, $password, $fullName = '', $email = '', $role = 'user', $ownerId = null) {
+    public function create($username, $password, $fullName = '', $email = '', $role = 'user', $ownerId = null, $status = 'active', $isDemo = 0, $demoExpires = null, $emailSuspended = 0) {
         $username = strtolower(trim($username));
         if ($username === '' || strlen($password) < 8) return false;
         if (!in_array($role, ['admin', 'reseller', 'user'], true)) $role = 'user';
-        $stmt = $this->pdo->prepare("INSERT INTO panel_users (username, password_hash, full_name, email, role, owner_id) VALUES (?, ?, ?, ?, ?, ?)");
-        $stmt->execute([$username, password_hash($password, PASSWORD_DEFAULT), $fullName, $email, $role, $ownerId !== null ? (int)$ownerId : null]);
+        if (!in_array($status, ['active','suspended'], true)) $status = 'active';
+        $stmt = $this->pdo->prepare("INSERT INTO panel_users (username, password_hash, full_name, email, role, owner_id, status, is_demo, demo_expires_at, email_suspended) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        $stmt->execute([$username, password_hash($password, PASSWORD_DEFAULT), $fullName, $email, $role, $ownerId !== null ? (int)$ownerId : null, $status, (int)$isDemo, $demoExpires, (int)$emailSuspended]);
         return (int)$this->pdo->lastInsertId();
     }
 
-    public function updateProfile($id, $fullName, $email, $role = null, $username = null) {
+    public function updateProfile($id, $fullName, $email, $role = null, $username = null, $status = null, $isDemo = null, $demoExpires = null, $emailSuspended = null) {
         $fields = ['full_name = ?', 'email = ?'];
         $values = [$fullName, $email];
         if ($role !== null && in_array($role, ['admin', 'reseller', 'user'], true)) {
@@ -116,6 +127,22 @@ class PanelUser {
             $fields[] = 'username = ?';
             $values[] = strtolower(trim($username));
         }
+        if ($status !== null && in_array($status, ['active','suspended'], true)) {
+            $fields[] = 'status = ?';
+            $values[] = $status;
+        }
+        if ($isDemo !== null) {
+            $fields[] = 'is_demo = ?';
+            $values[] = (int)$isDemo;
+        }
+        if ($demoExpires !== null) {
+            $fields[] = 'demo_expires_at = ?';
+            $values[] = $demoExpires === '' ? null : $demoExpires;
+        }
+        if ($emailSuspended !== null) {
+            $fields[] = 'email_suspended = ?';
+            $values[] = (int)$emailSuspended;
+        }
         $values[] = $id;
         $stmt = $this->pdo->prepare('UPDATE panel_users SET ' . implode(', ', $fields) . ' WHERE id = ?');
         $stmt->execute($values);
@@ -125,6 +152,98 @@ class PanelUser {
     public function delete($id) {
         $stmt = $this->pdo->prepare("DELETE FROM panel_users WHERE id = ? AND role != 'admin'");
         $stmt->execute([$id]);
+        return $stmt->rowCount();
+    }
+
+    public function setStatus($id, $status) {
+        if (!in_array($status, ['active','suspended'], true)) return 0;
+        $stmt = $this->pdo->prepare("UPDATE panel_users SET status = ? WHERE id = ?");
+        $stmt->execute([$status, $id]);
+        return $stmt->rowCount();
+    }
+
+    public function setEmailSuspended($id, $flag) {
+        $stmt = $this->pdo->prepare("UPDATE panel_users SET email_suspended = ? WHERE id = ?");
+        $stmt->execute([(int)$flag, $id]);
+        return $stmt->rowCount();
+    }
+
+    public function setDemo($id, $isDemo, $expires = null) {
+        $stmt = $this->pdo->prepare("UPDATE panel_users SET is_demo = ?, demo_expires_at = ? WHERE id = ?");
+        $stmt->execute([(int)$isDemo, $expires === '' ? null : $expires, $id]);
+        return $stmt->rowCount();
+    }
+
+    private function ownerClause($ownerId, &$sql, &$args) {
+        if ($ownerId !== null) {
+            $sql .= " AND pu.owner_id = ?";
+            $args[] = (int)$ownerId;
+        }
+    }
+
+    public function listByStatus($status, $ownerId = null) {
+        $sql = "SELECT pu.id, pu.username, pu.full_name, pu.email, pu.role, pu.owner_id,
+                       pu.last_login_at, pu.status, pu.is_demo, pu.demo_expires_at, pu.email_suspended,
+                       pu.created_at, o.username AS owner_name
+                FROM panel_users pu
+                LEFT JOIN panel_users o ON o.id = pu.owner_id
+                WHERE pu.status = ?";
+        $args = [$status];
+        $this->ownerClause($ownerId, $sql, $args);
+        $sql .= " ORDER BY pu.id";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($args);
+        return $stmt->fetchAll();
+    }
+
+    public function listDemo($ownerId = null) {
+        $sql = "SELECT pu.id, pu.username, pu.full_name, pu.email, pu.role, pu.owner_id,
+                       pu.last_login_at, pu.status, pu.is_demo, pu.demo_expires_at, pu.email_suspended,
+                       pu.created_at, o.username AS owner_name
+                FROM panel_users pu
+                LEFT JOIN panel_users o ON o.id = pu.owner_id
+                WHERE pu.is_demo = 1";
+        $args = [];
+        $this->ownerClause($ownerId, $sql, $args);
+        $sql .= " ORDER BY pu.id";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($args);
+        return $stmt->fetchAll();
+    }
+
+    public function listEmailSuspended($ownerId = null) {
+        $sql = "SELECT pu.id, pu.username, pu.full_name, pu.email, pu.role, pu.owner_id,
+                       pu.last_login_at, pu.status, pu.is_demo, pu.demo_expires_at, pu.email_suspended,
+                       pu.created_at, o.username AS owner_name
+                FROM panel_users pu
+                LEFT JOIN panel_users o ON o.id = pu.owner_id
+                WHERE pu.email_suspended = 1";
+        $args = [];
+        $this->ownerClause($ownerId, $sql, $args);
+        $sql .= " ORDER BY pu.id";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($args);
+        return $stmt->fetchAll();
+    }
+
+    public function bulkUpdate($ids, $data) {
+        if (empty($ids)) return 0;
+        $sets = [];
+        $vals = [];
+        if (isset($data['role']) && in_array($data['role'], ['admin','reseller','user'], true)) {
+            $sets[] = 'role = ?'; $vals[] = $data['role'];
+        }
+        if (isset($data['status']) && in_array($data['status'], ['active','suspended'], true)) {
+            $sets[] = 'status = ?'; $vals[] = $data['status'];
+        }
+        if (isset($data['email_suspended'])) {
+            $sets[] = 'email_suspended = ?'; $vals[] = (int)$data['email_suspended'];
+        }
+        if (empty($sets)) return 0;
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $sql = 'UPDATE panel_users SET ' . implode(', ', $sets) . ' WHERE id IN (' . $placeholders . ') AND role != "admin"';
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute(array_merge($vals, array_map('intval', $ids)));
         return $stmt->rowCount();
     }
 }

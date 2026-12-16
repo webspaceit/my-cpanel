@@ -113,6 +113,16 @@
         <a class="<?php echo $sideCls('/panel-users'); ?>" href="<?php echo $base; ?>/panel-users">
             <span class="side-icon"><?php echo $sideIco('users'); ?></span> <?php echo ($_SESSION['panel_user']['role'] ?? '') === 'admin' ? 'Panel Users' : 'My Customers'; ?>
         </a>
+        <?php if ($sideOn('/panel-users')): ?>
+        <a class="side-sub<?php echo $sideOn('/panel-users') && $avPath === '/panel-users' ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users" style="padding-left:34px;font-size:10.5px;">List Users</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/add') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/add" style="padding-left:34px;font-size:10.5px;">Create New Account</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/demo') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/demo" style="padding-left:34px;font-size:10.5px;">Demo Users</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/suspended') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/suspended" style="padding-left:34px;font-size:10.5px;">Suspended Users</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/suspended-email') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/suspended-email" style="padding-left:34px;font-size:10.5px;">Suspended Email Users</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/suspension') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/suspension" style="padding-left:34px;font-size:10.5px;">Manage Account Suspension</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/email-all') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/email-all" style="padding-left:34px;font-size:10.5px;">Email All Users</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/modify-multiple') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/modify-multiple" style="padding-left:34px;font-size:10.5px;">Modify Multiple Accounts</a>
+        <?php endif; ?>
         <?php endif; ?>
         <a class="<?php echo $sideCls('/domains'); ?>" href="<?php echo $base; ?>/domains">
             <span class="side-icon"><?php echo $sideIco('globe'); ?></span> Domains

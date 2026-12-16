@@ -47,10 +47,42 @@ class PanelUserController extends Controller {
         $this->requireStaff();
         $users = $this->isAdmin() ? $this->model->listAll() : $this->model->listAll((int)$this->currentUser()['id']);
         $this->render('panel_users/index', [
-            'pageTitle' => 'Panel Users',
+            'pageTitle' => $this->isAdmin() ? 'Panel Users' : 'My Customers',
             'activeNav' => 'panel_users',
             'users' => $users,
-            'viewerRole' => $this->currentUser()['role'] ?? 'user'
+            'viewerRole' => $this->currentUser()['role'] ?? 'user',
+            'isAdminViewer' => $this->isAdmin(),
+        ]);
+    }
+
+    public function add($params = []) {
+        $this->requireStaff();
+        $viewerRole = $this->currentUser()['role'] ?? 'user';
+        $this->render('panel_users/add', [
+            'pageTitle' => 'Add New user',
+            'activeNav' => 'panel_users',
+            'user' => null,
+            'viewerRole' => $viewerRole,
+            'isAdminViewer' => $viewerRole === 'admin',
+        ]);
+    }
+
+    public function edit($params = []) {
+        $this->requireStaff();
+        $id = $params['id'] ?? null;
+        $target = $id ? $this->model->getById($id) : false;
+        if (!$target || !$this->canManage($target)) {
+            http_response_code(403);
+            echo 'You cannot manage this account';
+            return;
+        }
+        $viewerRole = $this->currentUser()['role'] ?? 'user';
+        $this->render('panel_users/add', [
+            'pageTitle' => 'Edit User',
+            'activeNav' => 'panel_users',
+            'user' => $target,
+            'viewerRole' => $viewerRole,
+            'isAdminViewer' => $viewerRole === 'admin',
         ]);
     }
 
@@ -79,6 +111,10 @@ class PanelUserController extends Controller {
         $fullName = trim($data['full_name'] ?? '');
         $email = trim($data['email'] ?? '');
         $role = $data['role'] ?? 'user';
+        $status = $data['status'] ?? 'active';
+        $isDemo = !empty($data['is_demo']) ? 1 : 0;
+        $demoExpires = trim($data['demo_expires_at'] ?? '') ?: null;
+        $emailSuspended = !empty($data['email_suspended']) ? 1 : 0;
 
         if ($username === '' || strlen($password) < 8) {
             http_response_code(400);
@@ -97,7 +133,7 @@ class PanelUserController extends Controller {
         }
 
         try {
-            $id = $this->model->create($username, $password, $fullName, $email, $role, $ownerId);
+            $id = $this->model->create($username, $password, $fullName, $email, $role, $ownerId, $status, $isDemo, $demoExpires, $emailSuspended);
         } catch (Throwable $e) {
             http_response_code(400);
             echo json_encode(['success' => false, 'error' => 'Could not create user (username may already exist)']);
@@ -168,6 +204,10 @@ class PanelUserController extends Controller {
         $email = trim($data['email'] ?? '');
         $role = $data['role'] ?? null;
         $password = $data['password'] ?? '';
+        $status = $data['status'] ?? null;
+        $isDemo = array_key_exists('is_demo', $data) ? (!empty($data['is_demo']) ? 1 : 0) : null;
+        $demoExpires = array_key_exists('demo_expires_at', $data) ? (trim($data['demo_expires_at'] ?? '') ?: null) : null;
+        $emailSuspended = array_key_exists('email_suspended', $data) ? (!empty($data['email_suspended']) ? 1 : 0) : null;
 
         if ($username === '') {
             http_response_code(400);
@@ -210,7 +250,7 @@ class PanelUserController extends Controller {
         }
 
         try {
-            $this->model->updateProfile($id, $fullName, $email, $role, $username);
+            $this->model->updateProfile($id, $fullName, $email, $role, $username, $status, $isDemo, $demoExpires, $emailSuspended);
         } catch (Throwable $e) {
             http_response_code(400);
             echo json_encode(['success' => false, 'error' => 'Could not update user (username may already exist)']);
@@ -233,6 +273,135 @@ class PanelUserController extends Controller {
             }
         }
         echo json_encode(['success' => true]);
+    }
+
+    private function ownerIdForList() {
+        return $this->isAdmin() ? null : (int)$this->currentUser()['id'];
+    }
+
+    public function demoUsers($params = []) {
+        $this->requireStaff();
+        $users = $this->model->listDemo($this->ownerIdForList());
+        $this->render('panel_users/demo', ['pageTitle' => 'Demo Users', 'activeNav' => 'panel_users', 'users' => $users, 'viewerRole' => $this->currentUser()['role'] ?? 'user', 'isAdminViewer' => $this->isAdmin()]);
+    }
+
+    public function suspendedUsers($params = []) {
+        $this->requireStaff();
+        $users = $this->model->listByStatus('suspended', $this->ownerIdForList());
+        $this->render('panel_users/suspended', ['pageTitle' => 'Suspended Users', 'activeNav' => 'panel_users', 'users' => $users, 'viewerRole' => $this->currentUser()['role'] ?? 'user', 'isAdminViewer' => $this->isAdmin()]);
+    }
+
+    public function suspendedEmailUsers($params = []) {
+        $this->requireStaff();
+        $users = $this->model->listEmailSuspended($this->ownerIdForList());
+        $this->render('panel_users/suspended_email', ['pageTitle' => 'Suspended Email Users', 'activeNav' => 'panel_users', 'users' => $users, 'viewerRole' => $this->currentUser()['role'] ?? 'user', 'isAdminViewer' => $this->isAdmin()]);
+    }
+
+    public function suspension($params = []) {
+        $this->requireStaff();
+        $users = $this->isAdmin() ? $this->model->listAll() : $this->model->listAll((int)$this->currentUser()['id']);
+        $this->render('panel_users/suspension', ['pageTitle' => 'Manage Account Suspension', 'activeNav' => 'panel_users', 'users' => $users, 'viewerRole' => $this->currentUser()['role'] ?? 'user', 'isAdminViewer' => $this->isAdmin()]);
+    }
+
+    public function emailAllPage($params = []) {
+        $this->requireStaff();
+        $this->render('panel_users/email_all', ['pageTitle' => 'Email All Users', 'activeNav' => 'panel_users', 'viewerRole' => $this->currentUser()['role'] ?? 'user', 'isAdminViewer' => $this->isAdmin()]);
+    }
+
+    public function modifyMultiple($params = []) {
+        $this->requireStaff();
+        $users = $this->isAdmin() ? $this->model->listAll() : $this->model->listAll((int)$this->currentUser()['id']);
+        $this->render('panel_users/modify_multiple', ['pageTitle' => 'Modify Multiple Accounts', 'activeNav' => 'panel_users', 'users' => $users, 'viewerRole' => $this->currentUser()['role'] ?? 'user', 'isAdminViewer' => $this->isAdmin()]);
+    }
+
+    public function apiSuspend($params = []) {
+        $this->requireStaff();
+        header('Content-Type: application/json');
+        $id = $params['id'] ?? null;
+        $target = $id ? $this->model->getById($id) : false;
+        if (!$this->canManage($target)) { http_response_code(403); echo json_encode(['success'=>false,'error'=>'Cannot manage']); return; }
+        $rows = $this->model->setStatus($id, 'suspended');
+        echo json_encode(['success' => (bool)$rows]);
+    }
+
+    public function apiUnsuspend($params = []) {
+        $this->requireStaff();
+        header('Content-Type: application/json');
+        $id = $params['id'] ?? null;
+        $target = $id ? $this->model->getById($id) : false;
+        if (!$this->canManage($target)) { http_response_code(403); echo json_encode(['success'=>false,'error'=>'Cannot manage']); return; }
+        $rows = $this->model->setStatus($id, 'active');
+        echo json_encode(['success' => (bool)$rows]);
+    }
+
+    public function apiEmailSuspend($params = []) {
+        $this->requireStaff();
+        header('Content-Type: application/json');
+        $id = $params['id'] ?? null;
+        $target = $id ? $this->model->getById($id) : false;
+        if (!$this->canManage($target)) { http_response_code(403); echo json_encode(['success'=>false,'error'=>'Cannot manage']); return; }
+        $rows = $this->model->setEmailSuspended($id, 1);
+        echo json_encode(['success' => (bool)$rows]);
+    }
+
+    public function apiEmailUnsuspend($params = []) {
+        $this->requireStaff();
+        header('Content-Type: application/json');
+        $id = $params['id'] ?? null;
+        $target = $id ? $this->model->getById($id) : false;
+        if (!$this->canManage($target)) { http_response_code(403); echo json_encode(['success'=>false,'error'=>'Cannot manage']); return; }
+        $rows = $this->model->setEmailSuspended($id, 0);
+        echo json_encode(['success' => (bool)$rows]);
+    }
+
+    public function apiDemoSet($params = []) {
+        $this->requireStaff();
+        header('Content-Type: application/json');
+        $id = $params['id'] ?? null;
+        $target = $id ? $this->model->getById($id) : false;
+        if (!$this->canManage($target)) { http_response_code(403); echo json_encode(['success'=>false,'error'=>'Cannot manage']); return; }
+        $data = json_decode(file_get_contents('php://input'), true);
+        $isDemo = !empty($data['is_demo']) ? 1 : 0;
+        $expires = trim($data['demo_expires_at'] ?? '') ?: null;
+        $rows = $this->model->setDemo($id, $isDemo, $expires);
+        echo json_encode(['success' => (bool)$rows]);
+    }
+
+    public function apiBulkUpdate($params = []) {
+        $this->requireStaff();
+        header('Content-Type: application/json');
+        $data = json_decode(file_get_contents('php://input'), true);
+        $ids = $data['ids'] ?? [];
+        $payload = [];
+        if (isset($data['role'])) $payload['role'] = $data['role'];
+        if (isset($data['status'])) $payload['status'] = $data['status'];
+        if (isset($data['email_suspended'])) $payload['email_suspended'] = (int)$data['email_suspended'];
+        // Resellers cannot change roles.
+        if ($this->isReseller()) unset($payload['role']);
+        $rows = $this->model->bulkUpdate($ids, $payload);
+        echo json_encode(['success' => true, 'updated' => $rows]);
+    }
+
+    public function apiEmailAll($params = []) {
+        $this->requireStaff();
+        header('Content-Type: application/json');
+        $data = json_decode(file_get_contents('php://input'), true);
+        $subject = trim($data['subject'] ?? '');
+        $body = trim($data['body'] ?? '');
+        if ($subject === '' || $body === '') {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'Subject and body are required']);
+            return;
+        }
+        $users = $this->isAdmin() ? $this->model->listAll() : $this->model->listAll((int)$this->currentUser()['id']);
+        $sent = 0;
+        foreach ($users as $u) {
+            $to = trim($u['email'] ?? '');
+            if ($to === '') continue;
+            $headers = "From: panel@localhost\r\nContent-Type: text/plain; charset=UTF-8";
+            if (@mail($to, $subject, $body, $headers)) $sent++;
+        }
+        echo json_encode(['success' => true, 'sent' => $sent, 'total' => count($users)]);
     }
 }
 ?>
