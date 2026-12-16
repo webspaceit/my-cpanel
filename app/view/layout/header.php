@@ -103,7 +103,7 @@
             };
         ?>
         <h3 class="sidebar-title">Quick Launch</h3>
-        <a class="<?php echo $sideCls('/'); ?>" href="<?php echo $base; ?>">
+        <a class="<?php echo $sideCls('/'); ?>" href="<?php echo $base; ?>/"<?php echo $sideOn('/') ? ' aria-current="page"' : ''; ?>>
             <span class="side-icon"><?php echo $sideIco('home'); ?></span> Home
         </a>
         <a class="<?php echo $sideCls('/users'); ?>" href="<?php echo $base; ?>/users">

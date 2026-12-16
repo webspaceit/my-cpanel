@@ -59,7 +59,7 @@ $memLimitPct = $memLimit > 0 ? round($memUsed / $memLimit * 100, 1) : 0;
 </div>
 
 <!-- Stat cards -->
-<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:24px;">
+<div class="st-stats">
     <div class="stat-card">
         <div class="stat-icon" style="background:#3b5648;">&#128187;</div>
         <div><div class="stat-value"><?php echo htmlspecialchars($phpVersion); ?></div><div class="stat-label">PHP Version</div></div>
@@ -82,10 +82,10 @@ $memLimitPct = $memLimit > 0 ? round($memUsed / $memLimit * 100, 1) : 0;
     </div>
 </div>
 
-<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));margin-bottom:24px;align-items:start;">
+<div class="st-grid">
 
     <!-- Service Status -->
-    <div class="panel" style="margin-bottom:0;">
+    <div class="panel">
         <div class="panel-head" style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
             <span>Service Status</span>
             <span class="badge <?php echo $allUp ? 'badge-ok' : 'badge-warn'; ?>">
@@ -117,7 +117,7 @@ $memLimitPct = $memLimit > 0 ? round($memUsed / $memLimit * 100, 1) : 0;
     </div>
 
     <!-- Server Information -->
-    <div class="panel" style="margin-bottom:0;">
+    <div class="panel">
         <div class="panel-head">Server Information</div>
         <div class="panel-body" style="padding:0;">
             <table class="data">
@@ -145,10 +145,10 @@ $memLimitPct = $memLimit > 0 ? round($memUsed / $memLimit * 100, 1) : 0;
 
 </div>
 
-<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));margin-bottom:24px;align-items:start;">
+<div class="st-grid">
 
     <!-- Resources -->
-    <div class="panel" style="margin-bottom:0;">
+    <div class="panel">
         <div class="panel-head">Resource Usage</div>
         <div class="panel-body">
             <div class="st-res">
@@ -182,7 +182,7 @@ $memLimitPct = $memLimit > 0 ? round($memUsed / $memLimit * 100, 1) : 0;
     </div>
 
     <!-- PHP Configuration -->
-    <div class="panel" style="margin-bottom:0;">
+    <div class="panel">
         <div class="panel-head">PHP Configuration</div>
         <div class="panel-body" style="padding:0;">
             <table class="data">
