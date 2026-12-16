@@ -58,7 +58,7 @@ if (!defined('DATA_DIR')) {
     define('DATA_DIR', __DIR__ . '/data');
 }
 if (!defined('PANEL_ASSET_VER')) {
-    define('PANEL_ASSET_VER', '20261216l');
+    define('PANEL_ASSET_VER', '20261216m');
 }
 $GLOBALS['panelConfig'] = require __DIR__ . '/app/config/config.php';
 
@@ -240,6 +240,16 @@ $router->addRoute('GET', '/panel-users/suspended-email', 'PanelUserController', 
 $router->addRoute('GET', '/panel-users/suspension', 'PanelUserController', 'suspension');
 $router->addRoute('GET', '/panel-users/email-all', 'PanelUserController', 'emailAllPage');
 $router->addRoute('GET', '/panel-users/modify-multiple', 'PanelUserController', 'modifyMultiple');
+$router->addRoute('GET', '/panel-users/shell-access', 'PanelUserController', 'shellAccess');
+$router->addRoute('GET', '/panel-users/skeleton', 'PanelUserController', 'skeleton');
+$router->addRoute('GET', '/panel-users/resource-usage', 'PanelUserController', 'resourceUsage');
+$router->addRoute('GET', '/panel-users/web-template', 'PanelUserController', 'webTemplate');
+$router->addRoute('GET', '/panel-users/quota-modification', 'PanelUserController', 'quotaModification');
+$router->addRoute('GET', '/panel-users/bandwidth-usage', 'PanelUserController', 'bandwidthUsage');
+$router->addRoute('GET', '/panel-users/resource-limits', 'PanelUserController', 'resourceLimits');
+$router->addRoute('GET', '/panel-users/convert-domain', 'PanelUserController', 'convertDomain');
+$router->addRoute('GET', '/panel-users/rearrange', 'PanelUserController', 'rearrange');
+$router->addRoute('GET', '/panel-users/reset-bandwidth', 'PanelUserController', 'resetBandwidthPage');
 
 // Plans (hosting plans / packages)
 $router->addRoute('GET', '/plans', 'PlanController', 'index');
@@ -283,6 +293,13 @@ $router->addRoute('POST', '/api/panel-users/{id}/email-unsuspend', 'PanelUserCon
 $router->addRoute('POST', '/api/panel-users/{id}/demo', 'PanelUserController', 'apiDemoSet');
 $router->addRoute('POST', '/api/panel-users/bulk-update', 'PanelUserController', 'apiBulkUpdate');
 $router->addRoute('POST', '/api/panel-users/email-all', 'PanelUserController', 'apiEmailAll');
+$router->addRoute('POST', '/api/panel-users/{id}/shell', 'PanelUserController', 'apiShellToggle');
+$router->addRoute('POST', '/api/panel-users/{id}/quota', 'PanelUserController', 'apiQuotaSave');
+$router->addRoute('POST', '/api/panel-users/{id}/limits', 'PanelUserController', 'apiLimitsSave');
+$router->addRoute('POST', '/api/panel-users/{id}/reset-bandwidth', 'PanelUserController', 'apiResetBandwidth');
+$router->addRoute('POST', '/api/panel-users/convert-domain', 'PanelUserController', 'apiConvertDomain');
+$router->addRoute('POST', '/api/panel-users/rearrange', 'PanelUserController', 'apiRearrange');
+$router->addRoute('POST', '/api/panel-users/file-save', 'PanelUserController', 'apiFileSave');
 
 // User API (JSON)
 $router->addRoute('GET', '/api/users', 'UserController', 'apiList');

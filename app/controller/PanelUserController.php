@@ -403,5 +403,162 @@ class PanelUserController extends Controller {
         }
         echo json_encode(['success' => true, 'sent' => $sent, 'total' => count($users)]);
     }
+
+    public function shellAccess($params = []) {
+        $this->requireStaff();
+        $users = $this->isAdmin() ? $this->model->listAll() : $this->model->listAll((int)$this->currentUser()['id']);
+        $this->render('panel_users/shell_access', ['pageTitle' => 'Manage Shell Access', 'activeNav' => 'panel_users', 'users' => $users, 'viewerRole' => $this->currentUser()['role'] ?? 'user', 'isAdminViewer' => $this->isAdmin()]);
+    }
+
+    public function skeleton($params = []) {
+        $this->requireStaff();
+        $file = DATA_DIR . '/skeleton_index.html';
+        $content = is_file($file) ? file_get_contents($file) : "<html><body><h1>Welcome</h1></body></html>";
+        $this->render('panel_users/skeleton', ['pageTitle' => 'Skeleton Directory', 'activeNav' => 'panel_users', 'content' => $content, 'viewerRole' => $this->currentUser()['role'] ?? 'user', 'isAdminViewer' => $this->isAdmin()]);
+    }
+
+    public function resourceUsage($params = []) {
+        $this->requireStaff();
+        $users = $this->isAdmin() ? $this->model->listAll() : $this->model->listAll((int)$this->currentUser()['id']);
+        $this->render('panel_users/resource_usage', ['pageTitle' => 'Users Resource Usage', 'activeNav' => 'panel_users', 'users' => $users, 'viewerRole' => $this->currentUser()['role'] ?? 'user', 'isAdminViewer' => $this->isAdmin()]);
+    }
+
+    public function webTemplate($params = []) {
+        $this->requireStaff();
+        $file = DATA_DIR . '/web_template.html';
+        $content = is_file($file) ? file_get_contents($file) : "<html><body><h1>Default Web Page</h1></body></html>";
+        $this->render('panel_users/web_template', ['pageTitle' => 'Web Template Editor', 'activeNav' => 'panel_users', 'content' => $content, 'viewerRole' => $this->currentUser()['role'] ?? 'user', 'isAdminViewer' => $this->isAdmin()]);
+    }
+
+    public function quotaModification($params = []) {
+        $this->requireStaff();
+        $users = $this->isAdmin() ? $this->model->listAll() : $this->model->listAll((int)$this->currentUser()['id']);
+        $this->render('panel_users/quota_modification', ['pageTitle' => 'Quota Modification', 'activeNav' => 'panel_users', 'users' => $users, 'viewerRole' => $this->currentUser()['role'] ?? 'user', 'isAdminViewer' => $this->isAdmin()]);
+    }
+
+    public function bandwidthUsage($params = []) {
+        $this->requireStaff();
+        $users = $this->isAdmin() ? $this->model->listAll() : $this->model->listAll((int)$this->currentUser()['id']);
+        $this->render('panel_users/bandwidth_usage', ['pageTitle' => 'View Bandwidth Usage', 'activeNav' => 'panel_users', 'users' => $users, 'viewerRole' => $this->currentUser()['role'] ?? 'user', 'isAdminViewer' => $this->isAdmin()]);
+    }
+
+    public function resourceLimits($params = []) {
+        $this->requireStaff();
+        $users = $this->isAdmin() ? $this->model->listAll() : $this->model->listAll((int)$this->currentUser()['id']);
+        $this->render('panel_users/resource_limits', ['pageTitle' => 'Resource Limits', 'activeNav' => 'panel_users', 'users' => $users, 'viewerRole' => $this->currentUser()['role'] ?? 'user', 'isAdminViewer' => $this->isAdmin()]);
+    }
+
+    public function convertDomain($params = []) {
+        $this->requireStaff();
+        require_once __DIR__ . '/../model/Domain.php';
+        $domainModel = new Domain();
+        $domains = $domainModel->getAll();
+        $this->render('panel_users/convert_domain', ['pageTitle' => 'Convert Domain to User', 'activeNav' => 'panel_users', 'domains' => $domains, 'viewerRole' => $this->currentUser()['role'] ?? 'user', 'isAdminViewer' => $this->isAdmin()]);
+    }
+
+    public function rearrange($params = []) {
+        $this->requireStaff();
+        $users = $this->isAdmin() ? $this->model->listAll() : $this->model->listAll((int)$this->currentUser()['id']);
+        $owners = $this->isAdmin() ? $this->model->listAll() : [];
+        $this->render('panel_users/rearrange', ['pageTitle' => 'Rearrange User Account', 'activeNav' => 'panel_users', 'users' => $users, 'owners' => $owners, 'viewerRole' => $this->currentUser()['role'] ?? 'user', 'isAdminViewer' => $this->isAdmin()]);
+    }
+
+    public function resetBandwidthPage($params = []) {
+        $this->requireStaff();
+        $users = $this->isAdmin() ? $this->model->listAll() : $this->model->listAll((int)$this->currentUser()['id']);
+        $this->render('panel_users/reset_bandwidth', ['pageTitle' => 'Reset User Bandwidth Limit', 'activeNav' => 'panel_users', 'users' => $users, 'viewerRole' => $this->currentUser()['role'] ?? 'user', 'isAdminViewer' => $this->isAdmin()]);
+    }
+
+    // APIs
+    public function apiShellToggle($params = []) {
+        $this->requireStaff();
+        header('Content-Type: application/json');
+        $id = $params['id'] ?? null;
+        $target = $id ? $this->model->getById($id) : false;
+        if (!$this->canManage($target)) { http_response_code(403); echo json_encode(['success'=>false,'error'=>'Cannot manage']); return; }
+        $data = json_decode(file_get_contents('php://input'), true);
+        $flag = !empty($data['shell_access']) ? 1 : 0;
+        $rows = $this->model->setShellAccess($id, $flag);
+        echo json_encode(['success' => (bool)$rows]);
+    }
+
+    public function apiQuotaSave($params = []) {
+        $this->requireStaff();
+        header('Content-Type: application/json');
+        $id = $params['id'] ?? null;
+        $target = $id ? $this->model->getById($id) : false;
+        if (!$this->canManage($target)) { http_response_code(403); echo json_encode(['success'=>false,'error'=>'Cannot manage']); return; }
+        $data = json_decode(file_get_contents('php://input'), true);
+        $mb = (int)($data['disk_quota_mb'] ?? 0);
+        $rows = $this->model->setQuota($id, $mb);
+        echo json_encode(['success' => (bool)$rows]);
+    }
+
+    public function apiLimitsSave($params = []) {
+        $this->requireStaff();
+        header('Content-Type: application/json');
+        $id = $params['id'] ?? null;
+        $target = $id ? $this->model->getById($id) : false;
+        if (!$this->canManage($target)) { http_response_code(403); echo json_encode(['success'=>false,'error'=>'Cannot manage']); return; }
+        $data = json_decode(file_get_contents('php://input'), true);
+        $rows = $this->model->setLimits($id, (int)($data['max_domains'] ?? 0), (int)($data['max_emails'] ?? 0), (int)($data['max_databases'] ?? 0));
+        echo json_encode(['success' => (bool)$rows]);
+    }
+
+    public function apiResetBandwidth($params = []) {
+        $this->requireStaff();
+        header('Content-Type: application/json');
+        $id = $params['id'] ?? null;
+        $target = $id ? $this->model->getById($id) : false;
+        if (!$this->canManage($target)) { http_response_code(403); echo json_encode(['success'=>false,'error'=>'Cannot manage']); return; }
+        $rows = $this->model->resetBandwidth($id);
+        echo json_encode(['success' => (bool)$rows]);
+    }
+
+    public function apiConvertDomain($params = []) {
+        $this->requireStaff();
+        header('Content-Type: application/json');
+        $data = json_decode(file_get_contents('php://input'), true);
+        $domainId = $data['domain_id'] ?? null;
+        require_once __DIR__ . '/../model/Domain.php';
+        $domainModel = new Domain();
+        $domain = $domainModel->getById($domainId);
+        if (!$domain) { http_response_code(400); echo json_encode(['success'=>false,'error'=>'Domain not found']); return; }
+        $username = strtolower(preg_replace('/[^a-z0-9]/', '', $domain['name']));
+        if ($username === '') $username = 'user' . $domain['id'];
+        $password = bin2hex(random_bytes(6));
+        try {
+            $id = $this->model->create($username, $password, $domain['name'], '', 'user', $this->isAdmin() ? null : (int)$this->currentUser()['id']);
+        } catch (Throwable $e) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'Could not create user (username may already exist)']);
+            return;
+        }
+        echo json_encode(['success' => true, 'id' => $id, 'username' => $username, 'password' => $password]);
+    }
+
+    public function apiRearrange($params = []) {
+        $this->requireStaff();
+        header('Content-Type: application/json');
+        $data = json_decode(file_get_contents('php://input'), true);
+        $userId = $data['user_id'] ?? null;
+        $ownerId = array_key_exists('owner_id', $data) ? $data['owner_id'] : null;
+        $target = $userId ? $this->model->getById($userId) : false;
+        if (!$this->canManage($target)) { http_response_code(403); echo json_encode(['success'=>false,'error'=>'Cannot manage']); return; }
+        $rows = $this->model->changeOwner($userId, $ownerId);
+        echo json_encode(['success' => true, 'updated' => $rows]);
+    }
+
+    public function apiFileSave($params = []) {
+        $this->requireStaff();
+        header('Content-Type: application/json');
+        $data = json_decode(file_get_contents('php://input'), true);
+        $which = $data['which'] ?? '';
+        $content = $data['content'] ?? '';
+        $file = $which === 'skeleton' ? (DATA_DIR . '/skeleton_index.html') : (DATA_DIR . '/web_template.html');
+        if (!is_dir(DATA_DIR)) mkdir(DATA_DIR, 0777, true);
+        file_put_contents($file, $content);
+        echo json_encode(['success' => true]);
+    }
 }
 ?>

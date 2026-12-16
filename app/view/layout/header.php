@@ -122,6 +122,16 @@
         <a class="side-sub<?php echo $sideOn('/panel-users/suspension') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/suspension" style="padding-left:34px;font-size:10.5px;">Manage Account Suspension</a>
         <a class="side-sub<?php echo $sideOn('/panel-users/email-all') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/email-all" style="padding-left:34px;font-size:10.5px;">Email All Users</a>
         <a class="side-sub<?php echo $sideOn('/panel-users/modify-multiple') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/modify-multiple" style="padding-left:34px;font-size:10.5px;">Modify Multiple Accounts</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/shell-access') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/shell-access" style="padding-left:34px;font-size:10.5px;">Manage Shell Access</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/skeleton') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/skeleton" style="padding-left:34px;font-size:10.5px;">Skeleton Directory</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/resource-usage') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/resource-usage" style="padding-left:34px;font-size:10.5px;">Users Resource Usage</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/web-template') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/web-template" style="padding-left:34px;font-size:10.5px;">Web Template Editor</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/quota-modification') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/quota-modification" style="padding-left:34px;font-size:10.5px;">Quota Modification</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/bandwidth-usage') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/bandwidth-usage" style="padding-left:34px;font-size:10.5px;">View Bandwidth Usage</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/resource-limits') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/resource-limits" style="padding-left:34px;font-size:10.5px;">Resource Limits</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/convert-domain') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/convert-domain" style="padding-left:34px;font-size:10.5px;">Convert Domain to User</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/rearrange') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/rearrange" style="padding-left:34px;font-size:10.5px;">Rearrange User Account</a>
+        <a class="side-sub<?php echo $sideOn('/panel-users/reset-bandwidth') ? ' active' : ''; ?>" href="<?php echo $base; ?>/panel-users/reset-bandwidth" style="padding-left:34px;font-size:10.5px;">Reset User Bandwidth Limit</a>
         <?php endif; ?>
         <?php endif; ?>
         <a class="<?php echo $sideCls('/domains'); ?>" href="<?php echo $base; ?>/domains">

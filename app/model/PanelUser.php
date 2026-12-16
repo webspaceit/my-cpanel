@@ -22,6 +22,12 @@ class PanelUser {
             is_demo TINYINT(1) NOT NULL DEFAULT 0,
             demo_expires_at DATETIME NULL,
             email_suspended TINYINT(1) NOT NULL DEFAULT 0,
+            shell_access TINYINT(1) NOT NULL DEFAULT 0,
+            disk_quota_mb INT NOT NULL DEFAULT 0,
+            bandwidth_used_mb INT NOT NULL DEFAULT 0,
+            max_domains INT NOT NULL DEFAULT 0,
+            max_emails INT NOT NULL DEFAULT 0,
+            max_databases INT NOT NULL DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
@@ -50,6 +56,12 @@ class PanelUser {
         try { $pdo->exec("ALTER TABLE panel_users ADD COLUMN is_demo TINYINT(1) NOT NULL DEFAULT 0 AFTER status"); } catch (Throwable $e) {}
         try { $pdo->exec("ALTER TABLE panel_users ADD COLUMN demo_expires_at DATETIME NULL AFTER is_demo"); } catch (Throwable $e) {}
         try { $pdo->exec("ALTER TABLE panel_users ADD COLUMN email_suspended TINYINT(1) NOT NULL DEFAULT 0 AFTER demo_expires_at"); } catch (Throwable $e) {}
+        try { $pdo->exec("ALTER TABLE panel_users ADD COLUMN shell_access TINYINT(1) NOT NULL DEFAULT 0 AFTER email_suspended"); } catch (Throwable $e) {}
+        try { $pdo->exec("ALTER TABLE panel_users ADD COLUMN disk_quota_mb INT NOT NULL DEFAULT 0 AFTER shell_access"); } catch (Throwable $e) {}
+        try { $pdo->exec("ALTER TABLE panel_users ADD COLUMN bandwidth_used_mb INT NOT NULL DEFAULT 0 AFTER disk_quota_mb"); } catch (Throwable $e) {}
+        try { $pdo->exec("ALTER TABLE panel_users ADD COLUMN max_domains INT NOT NULL DEFAULT 0 AFTER bandwidth_used_mb"); } catch (Throwable $e) {}
+        try { $pdo->exec("ALTER TABLE panel_users ADD COLUMN max_emails INT NOT NULL DEFAULT 0 AFTER max_domains"); } catch (Throwable $e) {}
+        try { $pdo->exec("ALTER TABLE panel_users ADD COLUMN max_databases INT NOT NULL DEFAULT 0 AFTER max_emails"); } catch (Throwable $e) {}
 
         $count = (int)$pdo->query("SELECT COUNT(*) FROM panel_users")->fetchColumn();
         if ($count === 0) {
@@ -92,6 +104,7 @@ class PanelUser {
     public function listAll($ownerId = null) {
         $sql = "SELECT pu.id, pu.username, pu.full_name, pu.email, pu.role, pu.owner_id,
                        pu.last_login_at, pu.status, pu.is_demo, pu.demo_expires_at, pu.email_suspended,
+                       pu.shell_access, pu.disk_quota_mb, pu.bandwidth_used_mb, pu.max_domains, pu.max_emails, pu.max_databases,
                        pu.created_at, o.username AS owner_name
                 FROM panel_users pu
                 LEFT JOIN panel_users o ON o.id = pu.owner_id";
@@ -184,6 +197,7 @@ class PanelUser {
     public function listByStatus($status, $ownerId = null) {
         $sql = "SELECT pu.id, pu.username, pu.full_name, pu.email, pu.role, pu.owner_id,
                        pu.last_login_at, pu.status, pu.is_demo, pu.demo_expires_at, pu.email_suspended,
+                       pu.shell_access, pu.disk_quota_mb, pu.bandwidth_used_mb, pu.max_domains, pu.max_emails, pu.max_databases,
                        pu.created_at, o.username AS owner_name
                 FROM panel_users pu
                 LEFT JOIN panel_users o ON o.id = pu.owner_id
@@ -199,6 +213,7 @@ class PanelUser {
     public function listDemo($ownerId = null) {
         $sql = "SELECT pu.id, pu.username, pu.full_name, pu.email, pu.role, pu.owner_id,
                        pu.last_login_at, pu.status, pu.is_demo, pu.demo_expires_at, pu.email_suspended,
+                       pu.shell_access, pu.disk_quota_mb, pu.bandwidth_used_mb, pu.max_domains, pu.max_emails, pu.max_databases,
                        pu.created_at, o.username AS owner_name
                 FROM panel_users pu
                 LEFT JOIN panel_users o ON o.id = pu.owner_id
@@ -214,6 +229,7 @@ class PanelUser {
     public function listEmailSuspended($ownerId = null) {
         $sql = "SELECT pu.id, pu.username, pu.full_name, pu.email, pu.role, pu.owner_id,
                        pu.last_login_at, pu.status, pu.is_demo, pu.demo_expires_at, pu.email_suspended,
+                       pu.shell_access, pu.disk_quota_mb, pu.bandwidth_used_mb, pu.max_domains, pu.max_emails, pu.max_databases,
                        pu.created_at, o.username AS owner_name
                 FROM panel_users pu
                 LEFT JOIN panel_users o ON o.id = pu.owner_id
@@ -244,6 +260,36 @@ class PanelUser {
         $sql = 'UPDATE panel_users SET ' . implode(', ', $sets) . ' WHERE id IN (' . $placeholders . ') AND role != "admin"';
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute(array_merge($vals, array_map('intval', $ids)));
+        return $stmt->rowCount();
+    }
+
+    public function setShellAccess($id, $flag) {
+        $stmt = $this->pdo->prepare("UPDATE panel_users SET shell_access = ? WHERE id = ?");
+        $stmt->execute([(int)$flag, $id]);
+        return $stmt->rowCount();
+    }
+
+    public function setQuota($id, $mb) {
+        $stmt = $this->pdo->prepare("UPDATE panel_users SET disk_quota_mb = ? WHERE id = ?");
+        $stmt->execute([(int)$mb, $id]);
+        return $stmt->rowCount();
+    }
+
+    public function setLimits($id, $domains, $emails, $dbs) {
+        $stmt = $this->pdo->prepare("UPDATE panel_users SET max_domains = ?, max_emails = ?, max_databases = ? WHERE id = ?");
+        $stmt->execute([(int)$domains, (int)$emails, (int)$dbs, $id]);
+        return $stmt->rowCount();
+    }
+
+    public function resetBandwidth($id) {
+        $stmt = $this->pdo->prepare("UPDATE panel_users SET bandwidth_used_mb = 0 WHERE id = ?");
+        $stmt->execute([$id]);
+        return $stmt->rowCount();
+    }
+
+    public function changeOwner($id, $ownerId) {
+        $stmt = $this->pdo->prepare("UPDATE panel_users SET owner_id = ? WHERE id = ? AND role != 'admin'");
+        $stmt->execute([$ownerId !== null ? (int)$ownerId : null, $id]);
         return $stmt->rowCount();
     }
 }
