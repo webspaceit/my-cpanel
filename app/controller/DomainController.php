@@ -28,6 +28,85 @@ class DomainController extends Controller {
         ]);
     }
 
+    /* Domains submenu list pages */
+    public function parked($params = []) {
+        $this->render('domain/list_domains', [
+            'pageTitle' => 'List Parked Domains',
+            'activeNav' => 'domains',
+            'domains'   => $this->domain->getByType('parked'),
+            'listIcon'  => '&#127760;',
+            'addLabel'  => '+ Park a Domain',
+            'addHref'   => '/domains/park',
+        ]);
+    }
+
+    public function aliases($params = []) {
+        $this->render('domain/list_domains', [
+            'pageTitle' => 'List Aliases',
+            'activeNav' => 'domains',
+            'domains'   => $this->domain->getByType('parked'),
+            'listIcon'  => '&#127760;',
+            'addLabel'  => '+ Add Alias',
+            'addHref'   => '/domains',
+        ]);
+    }
+
+    public function addon($params = []) {
+        $this->render('domain/list_domains', [
+            'pageTitle' => 'List Addon Domains',
+            'activeNav' => 'domains',
+            'domains'   => $this->domain->getByType('addon'),
+            'listIcon'  => '&#127760;',
+            'addLabel'  => '+ Add Domain',
+            'addHref'   => '/domains',
+        ]);
+    }
+
+    public function subdomains($params = []) {
+        $this->render('domain/list_domains', [
+            'pageTitle' => 'List Sub Domains',
+            'activeNav' => 'domains',
+            'domains'   => $this->domain->getByType('subdomain'),
+            'listIcon'  => '&#127760;',
+            'addLabel'  => '+ Add Domain',
+            'addHref'   => '/domains',
+        ]);
+    }
+
+    public function redirects($params = []) {
+        $this->render('domain/redirects', [
+            'pageTitle' => 'Domain Redirects',
+            'activeNav' => 'domains',
+            'redirects' => $this->domain->getRedirects(),
+        ]);
+    }
+
+    public function park($params = []) {
+        $all = $this->domain->getAll();
+        $this->render('domain/park', [
+            'pageTitle' => 'Park a Domain',
+            'activeNav' => 'domains',
+            'parents'   => array_values(array_filter($all, fn($d) => in_array($d['type'], ['main', 'addon'], true))),
+        ]);
+    }
+
+    public function forwarding($params = []) {
+        $this->render('domain/forwarding', [
+            'pageTitle' => 'Domain Forwarding',
+            'activeNav' => 'domains',
+            'domains'   => $this->domain->getAll(),
+        ]);
+    }
+
+    public function changeIp($params = []) {
+        $this->render('domain/change_ip', [
+            'pageTitle' => 'Change Domain IP',
+            'activeNav' => 'domains',
+            'domains'   => $this->domain->getAll(),
+            'serverIp'  => $_SERVER['SERVER_ADDR'] ?? '127.0.0.1',
+        ]);
+    }
+
     /* ============================================================
        Domain CRUD
        ============================================================ */

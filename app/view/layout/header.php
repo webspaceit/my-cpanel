@@ -175,9 +175,21 @@
         <a class="side-sub<?php echo $avPath === '/resellers/resource-usage' ? ' active' : ''; ?>" href="<?php echo $base; ?>/resellers/resource-usage" style="padding-left:12px;font-size:10.5px;">Reseller Resource Usage</a>
         </div>
         <?php endif; ?>
-        <a class="<?php echo $sideCls('/domains'); ?>" href="<?php echo $base; ?>/domains">
+        <button type="button" class="<?php echo $sideCls('/domains'); ?>" data-sub="sideSubDomains" aria-expanded="false">
             <span class="side-icon"><?php echo $sideIco('globe'); ?></span> Domains
-        </a>
+            <span class="side-chev" aria-hidden="true">&#9662;</span>
+        </button>
+        <div class="side-submenu" id="sideSubDomains">
+        <a class="side-sub<?php echo $avPath === '/domains' ? ' active' : ''; ?>" href="<?php echo $base; ?>/domains" style="padding-left:12px;font-size:10.5px;">Domains List</a>
+        <a class="side-sub<?php echo $avPath === '/domains/parked' ? ' active' : ''; ?>" href="<?php echo $base; ?>/domains/parked" style="padding-left:12px;font-size:10.5px;">List Parked Domains</a>
+        <a class="side-sub<?php echo $avPath === '/domains/aliases' ? ' active' : ''; ?>" href="<?php echo $base; ?>/domains/aliases" style="padding-left:12px;font-size:10.5px;">List Aliases</a>
+        <a class="side-sub<?php echo $avPath === '/domains/addon' ? ' active' : ''; ?>" href="<?php echo $base; ?>/domains/addon" style="padding-left:12px;font-size:10.5px;">List Addon Domains</a>
+        <a class="side-sub<?php echo $avPath === '/domains/subdomains' ? ' active' : ''; ?>" href="<?php echo $base; ?>/domains/subdomains" style="padding-left:12px;font-size:10.5px;">List Sub Domains</a>
+        <a class="side-sub<?php echo $avPath === '/domains/redirects' ? ' active' : ''; ?>" href="<?php echo $base; ?>/domains/redirects" style="padding-left:12px;font-size:10.5px;">Domain Redirects</a>
+        <a class="side-sub<?php echo $avPath === '/domains/park' ? ' active' : ''; ?>" href="<?php echo $base; ?>/domains/park" style="padding-left:12px;font-size:10.5px;">Park a Domain</a>
+        <a class="side-sub<?php echo $avPath === '/domains/forwarding' ? ' active' : ''; ?>" href="<?php echo $base; ?>/domains/forwarding" style="padding-left:12px;font-size:10.5px;">Domain Forwarding</a>
+        <a class="side-sub<?php echo $avPath === '/domains/change-ip' ? ' active' : ''; ?>" href="<?php echo $base; ?>/domains/change-ip" style="padding-left:12px;font-size:10.5px;">Change Domain IP</a>
+        </div>
         <a class="<?php echo $sideCls('/databases'); ?>" href="<?php echo $base; ?>/databases">
             <span class="side-icon"><?php echo $sideIco('db'); ?></span> Databases
         </a>

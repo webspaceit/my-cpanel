@@ -18,6 +18,8 @@ class Domain {
             type ENUM('main','parked','addon','subdomain') NOT NULL DEFAULT 'parked',
             document_root VARCHAR(255) NOT NULL DEFAULT '',
             redirect_url VARCHAR(255) NOT NULL DEFAULT '',
+            ip VARCHAR(64) NOT NULL DEFAULT '',
+            ipv6 VARCHAR(128) NOT NULL DEFAULT '',
             enabled TINYINT(1) NOT NULL DEFAULT 1,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
@@ -31,6 +33,11 @@ class Domain {
             www_redirect TINYINT(1) NOT NULL DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+        /* Add the IP columns to older installs */
+        $cols = $pdo->query("SHOW COLUMNS FROM domains")->fetchAll(PDO::FETCH_COLUMN);
+        if (!in_array('ip', $cols, true))   $pdo->exec("ALTER TABLE domains ADD COLUMN ip VARCHAR(64) NOT NULL DEFAULT ''");
+        if (!in_array('ipv6', $cols, true)) $pdo->exec("ALTER TABLE domains ADD COLUMN ipv6 VARCHAR(128) NOT NULL DEFAULT ''");
 
         $count = (int)$pdo->query("SELECT COUNT(*) FROM domains")->fetchColumn();
         if ($count === 0 && getenv('PANEL_DEMO') !== '0') {
@@ -95,7 +102,7 @@ class Domain {
     public function update($id, $data) {
         $fields = [];
         $values = [];
-        foreach (['name', 'type', 'document_root', 'redirect_url'] as $f) {
+        foreach (['name', 'type', 'document_root', 'redirect_url', 'ip', 'ipv6'] as $f) {
             if (array_key_exists($f, $data)) {
                 $fields[] = "$f = ?";
                 $values[] = $data[$f];

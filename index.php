@@ -111,6 +111,14 @@ $router->addRoute('GET', '/config/extensions',     'SystemController', 'phpExten
 $router->addRoute('GET', '/config/panel',          'SystemController', 'panelConfig');
 $router->addRoute('POST', '/api/config/panel',     'SystemController', 'apiPanelConfigSave');
 $router->addRoute('GET', '/domains', 'DomainController', 'index');
+$router->addRoute('GET', '/domains/parked', 'DomainController', 'parked');
+$router->addRoute('GET', '/domains/aliases', 'DomainController', 'aliases');
+$router->addRoute('GET', '/domains/addon', 'DomainController', 'addon');
+$router->addRoute('GET', '/domains/subdomains', 'DomainController', 'subdomains');
+$router->addRoute('GET', '/domains/redirects', 'DomainController', 'redirects');
+$router->addRoute('GET', '/domains/park', 'DomainController', 'park');
+$router->addRoute('GET', '/domains/forwarding', 'DomainController', 'forwarding');
+$router->addRoute('GET', '/domains/change-ip', 'DomainController', 'changeIp');
 $router->addRoute('GET', '/dns', 'DnsController', 'index');
 $router->addRoute('GET', '/dns/zone', 'DnsController', 'zone');
 $router->addRoute('GET', '/ssl', 'SslController', 'index');

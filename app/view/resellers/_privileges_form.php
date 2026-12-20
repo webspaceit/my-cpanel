@@ -56,6 +56,7 @@ $userFeatures = [
     ['user_apps', 'Applications'], ['user_security', 'Security Center'],
 ];
 ?>
+<?php if (($formMode ?? 'global') !== 'plan'): ?>
 <div class="panel">
     <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Select Reseller</strong></div>
     <div class="panel-body">
@@ -91,6 +92,7 @@ $userFeatures = [
         </div>
     </div>
 </div>
+<?php endif; ?>
 
 <div class="panel">
     <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Total Limits</strong></div>
@@ -187,13 +189,58 @@ $userFeatures = [
 </div>
 
 <script>
-document.getElementById('rp-manual').addEventListener('change', function () {
-    document.getElementById('rp-plan').disabled = this.checked;
-});
-document.getElementById('rp-plan').disabled = document.getElementById('rp-manual').checked;
+var RP_PRIV_PLANS = <?php echo json_encode(array_values($privileges), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+var RP_PRIV_SETTINGS = <?php echo json_encode($privSettings ?? ['global' => [], 'resellers' => []], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP); ?>;
+(function () {
+    var planSel = document.getElementById('rp-plan');
+    var manual = document.getElementById('rp-manual');
+    var resSel = document.getElementById('rp-reseller');
+    if (!planSel || !manual) return;
+
+    function applyConfig(cfg) {
+        cfg = cfg || {};
+        var limits = cfg.limits || {}, creation = cfg.creation || {}, features = cfg.features || [], management = cfg.management || {};
+        document.querySelectorAll('.rp-limit').forEach(function (el) { el.value = limits[el.getAttribute('data-key')] || ''; });
+        document.querySelectorAll('.rp-creation').forEach(function (el) { el.value = creation[el.getAttribute('data-key')] || ''; });
+        document.querySelectorAll('.rp-feature').forEach(function (el) { el.checked = features.indexOf(el.value) !== -1; });
+        document.querySelectorAll('.rp-management').forEach(function (el) { el.checked = !!management[el.getAttribute('data-key')]; });
+        var homeSel = document.getElementById('rp-home');
+        if (homeSel) homeSel.value = management.home_directory || 'Default';
+        var rootEl = document.getElementById('rp-root-plans');
+        if (rootEl) rootEl.checked = !!cfg.root_plans;
+    }
+    function findPlan(id) {
+        for (var i = 0; i < RP_PRIV_PLANS.length; i++) if (RP_PRIV_PLANS[i].id === id) return RP_PRIV_PLANS[i];
+        return null;
+    }
+    function syncPlanMode() {
+        planSel.disabled = manual.checked;
+        if (!manual.checked && planSel.value) {
+            var p = findPlan(planSel.value);
+            if (p) applyConfig(p);
+        }
+    }
+    manual.addEventListener('change', syncPlanMode);
+    planSel.addEventListener('change', function () {
+        if (manual.checked) return;
+        var p = findPlan(planSel.value);
+        if (p) applyConfig(p);
+    });
+    if (resSel) resSel.addEventListener('change', function () {
+        var rid = resSel.value;
+        var all = RP_PRIV_SETTINGS || {};
+        var cfg = (rid && all.resellers && all.resellers[rid]) ? all.resellers[rid] : (all.global || {});
+        applyConfig(cfg);
+        planSel.value = cfg.reseller_plan || '';
+        manual.checked = true;
+        syncPlanMode();
+    });
+    syncPlanMode();
+})();
 
 function collectPrivilegesConfig() {
-    var cfg = { reseller_plan: document.getElementById('rp-plan').value, limits: {}, creation: {}, features: [], management: {}, root_plans: document.getElementById('rp-root-plans').checked };
+    var planEl = document.getElementById('rp-plan');
+    var cfg = { reseller_plan: planEl ? planEl.value : '', limits: {}, creation: {}, features: [], management: {}, root_plans: document.getElementById('rp-root-plans').checked };
     document.querySelectorAll('.rp-limit').forEach(function (el) {
         if (el.value.trim() !== '' && el.value.trim().toLowerCase() !== 'unlimited') cfg.limits[el.getAttribute('data-key')] = el.value.trim();
     });
