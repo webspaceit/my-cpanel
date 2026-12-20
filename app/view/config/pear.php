@@ -4,7 +4,7 @@
 
 <div class="grid" style="margin-bottom:24px;">
     <div class="stat-card">
-        <div class="stat-icon" style="background:#3b5648;">&#128230;</div>
+        <div class="stat-icon" style="background:var(--accent, #3b5648);">&#128230;</div>
         <div><div class="stat-value"><?php echo count($packages); ?></div><div class="stat-label">Installed Packages</div></div>
     </div>
 </div>

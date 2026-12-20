@@ -36,7 +36,7 @@ $bin = $caps['binaries'] ?? [];
 <?php endif; ?>
 
 <?php if ($tab === 'overview'): ?>
-<div class="cp-grid" style="background:#fff;border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:0 4px 14px rgba(44,66,53,.05);">
+<div class="cp-grid" style="background:#fff;border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:0 4px 14px color-mix(in srgb, var(--accent-dark) 5%, transparent);">
     <?php foreach ($tabs as $key => [$label, $icon]): if ($key === 'overview') continue; ?>
         <a class="cp-tile" href="<?php echo $base; ?>/server/<?php echo $key; ?>">
             <span class="cp-tile-icon"><?php echo $icon; ?></span>
@@ -119,7 +119,7 @@ Type a command below and press Enter. Working directory:
 
 <?php elseif ($tab === 'bandwidth'): ?>
 <div class="grid" style="margin-bottom:18px;">
-    <div class="stat-card"><div class="stat-icon" style="background:#3b5648;">&#128200;</div><div><div class="stat-value"><?php echo Host::formatBytes($bandwidth['total']); ?></div><div class="stat-label">Last 30 days</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:var(--accent, #3b5648);">&#128200;</div><div><div class="stat-value"><?php echo Host::formatBytes($bandwidth['total']); ?></div><div class="stat-label">Last 30 days</div></div></div>
     <div class="stat-card"><div class="stat-icon" style="background:#4f8a5f;">&#127760;</div><div><div class="stat-value"><?php echo count($bandwidth['domains']); ?></div><div class="stat-label">Domains with logs</div></div></div>
 </div>
 <div class="tool-grid">
@@ -427,7 +427,7 @@ function toggleWdPass(btn) {
     if (!input) return;
     const show = input.type === 'password';
     input.type = show ? 'text' : 'password';
-    btn.style.color = show ? '#3b5648' : 'var(--muted)';
+    btn.style.color = show ? 'var(--accent, #3b5648)' : 'var(--muted)';
 }
 function copyWdUrl() {
     const el = document.getElementById('wd-url');

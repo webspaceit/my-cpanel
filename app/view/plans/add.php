@@ -29,7 +29,7 @@ function sv($settings, $k, $default='') { return array_key_exists($k, $settings)
 
 <form id="planForm" onsubmit="return false;">
 <div class="panel">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Add Plan</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Add Plan</strong></div>
     <div class="panel-body">
         <div class="form-row">
             <label>Plan Name</label>
@@ -39,7 +39,7 @@ function sv($settings, $k, $default='') { return array_key_exists($k, $settings)
 </div>
 
 <div class="panel" style="margin-top:16px;">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Resource</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Resource</strong></div>
     <div class="panel-body">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
             <div class="form-row">
@@ -84,7 +84,7 @@ function sv($settings, $k, $default='') { return array_key_exists($k, $settings)
 </div>
 
 <div class="panel" style="margin-top:16px;">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Settings</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Settings</strong></div>
     <div class="panel-body">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
             <div class="form-row">

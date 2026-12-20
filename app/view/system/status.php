@@ -5,7 +5,7 @@ $svcDown  = $svcTotal - $svcUp;
 $allUp    = $svcDown === 0;
 
 $diskPct   = min(100, (float) $diskPercent);
-$diskColor = $diskPct >= 90 ? '#b9554a' : ($diskPct >= 75 ? '#d9a53c' : '#3b5648');
+$diskColor = $diskPct >= 90 ? '#b9554a' : ($diskPct >= 75 ? '#d9a53c' : 'var(--accent, #3b5648)');
 
 $memPct   = $memLimit > 0 ? min(100, round($memUsed / $memLimit * 100)) : 0;
 $memColor = $memPct >= 90 ? '#b9554a' : ($memPct >= 70 ? '#d9a53c' : '#4f8a5f');
@@ -61,7 +61,7 @@ $memLimitPct = $memLimit > 0 ? round($memUsed / $memLimit * 100, 1) : 0;
 <!-- Stat cards -->
 <div class="st-stats">
     <div class="stat-card">
-        <div class="stat-icon" style="background:#3b5648;">&#128187;</div>
+        <div class="stat-icon" style="background:var(--accent, #3b5648);">&#128187;</div>
         <div><div class="stat-value"><?php echo htmlspecialchars($phpVersion); ?></div><div class="stat-label">PHP Version</div></div>
     </div>
     <div class="stat-card">
@@ -69,11 +69,11 @@ $memLimitPct = $memLimit > 0 ? round($memUsed / $memLimit * 100, 1) : 0;
         <div><div class="stat-value"><?php echo htmlspecialchars($mysqlVersion); ?></div><div class="stat-label">MySQL Version</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#2c4235;">&#9203;</div>
+        <div class="stat-icon" style="background:var(--accent-dark, #2c4235);">&#9203;</div>
         <div><div class="stat-value"><?php echo htmlspecialchars($uptime); ?></div><div class="stat-label">Server Uptime</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#e3b04b;color:#24382e;">&#127760;</div>
+        <div class="stat-icon" style="background:var(--gold, var(--gold, #e3b04b));color:var(--on-gold, #24382e);">&#127760;</div>
         <div><div class="stat-value"><?php echo $domainCount; ?></div><div class="stat-label">Domains</div></div>
     </div>
     <div class="stat-card">

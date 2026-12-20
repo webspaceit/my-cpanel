@@ -5,7 +5,7 @@
     </div>
 </div>
 <div class="panel">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Compose Email</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Compose Email</strong></div>
     <div class="panel-body">
         <div class="form-row">
             <label>Subject</label>

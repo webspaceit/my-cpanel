@@ -12,7 +12,7 @@ $allFeatures = $allFeatures ?? $features;
 
 <form id="fsetForm" onsubmit="return false;">
 <div class="panel">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Add Feature Set</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Add Feature Set</strong></div>
     <div class="panel-body">
         <div class="form-row">
             <label>Feature Set Name</label>
@@ -22,7 +22,7 @@ $allFeatures = $allFeatures ?? $features;
 </div>
 
 <div class="panel" style="margin-top:16px;">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Features</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Features</strong></div>
     <div class="panel-body">
         <div style="margin-bottom:8px;">
             <label style="display:flex;align-items:center;gap:6px;font-weight:600;"><input type="checkbox" id="fset-select-all"> Select All</label>

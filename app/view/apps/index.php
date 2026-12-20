@@ -11,7 +11,7 @@
 </div>
 
 <?php if ($section === 'overview'): ?>
-<div class="cp-grid" style="background:#fff;border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:0 4px 14px rgba(44,66,53,.05);">
+<div class="cp-grid" style="background:#fff;border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:0 4px 14px color-mix(in srgb, var(--accent-dark) 5%, transparent);">
     <?php
     $tiles = [
         ['&#127279;', 'WordPress Manager', '/apps/wordpress'],
@@ -67,7 +67,7 @@
 
 <?php elseif ($section === 'wordpress'): ?>
 <div class="grid" style="margin-bottom:18px;">
-    <div class="stat-card"><div class="stat-icon" style="background:#3b5648;">&#127279;</div><div><div class="stat-value"><?php echo count($wp); ?></div><div class="stat-label">WordPress sites</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:var(--accent, #3b5648);">&#127279;</div><div><div class="stat-value"><?php echo count($wp); ?></div><div class="stat-label">WordPress sites</div></div></div>
     <div class="stat-card"><div class="stat-icon" style="background:#4f8a5f;">&#128190;</div><div><div class="stat-value"><?php echo count(array_filter($wp, fn($s) => $s['backuply'])); ?></div><div class="stat-label">Backuply protected</div></div></div>
 </div>
 <div class="panel" style="margin-bottom:18px;">

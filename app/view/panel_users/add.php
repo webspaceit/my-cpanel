@@ -21,7 +21,7 @@ $uEmailSuspended = $isEdit ? (int)($user['email_suspended'] ?? 0) : 0;
 
 <form id="puForm" onsubmit="return false;">
     <div class="panel" style="margin-top:0;">
-        <div class="panel-head" style="background:#2f2656;color:#fff;"><strong><?php echo $isEdit ? 'Edit User' : 'Add New user'; ?></strong></div>
+        <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong><?php echo $isEdit ? 'Edit User' : 'Add New user'; ?></strong></div>
         <div class="panel-body">
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
                 <div class="form-row">
@@ -49,7 +49,7 @@ $uEmailSuspended = $isEdit ? (int)($user['email_suspended'] ?? 0) : 0;
     </div>
 
     <div class="panel" style="margin-top:16px;">
-        <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Role</strong></div>
+        <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Role</strong></div>
         <div class="panel-body">
             <div class="form-row">
                 <label>Role</label>
@@ -66,7 +66,7 @@ $uEmailSuspended = $isEdit ? (int)($user['email_suspended'] ?? 0) : 0;
     </div>
 
     <div class="panel" style="margin-top:16px;">
-        <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Status</strong></div>
+        <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Status</strong></div>
         <div class="panel-body">
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
                 <div class="form-row">

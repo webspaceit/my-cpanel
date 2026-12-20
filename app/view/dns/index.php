@@ -19,7 +19,7 @@ $signedZones  = count(array_filter($zones, fn($z) => !empty($signed[$z['domain']
 <!-- Stats -->
 <div class="grid" style="margin-bottom:24px;">
     <div class="stat-card">
-        <div class="stat-icon" style="background:#3b5648;">&#127760;</div>
+        <div class="stat-icon" style="background:var(--accent, #3b5648);">&#127760;</div>
         <div><div class="stat-value"><?php echo $totalZones; ?></div><div class="stat-label">Total Zones</div></div>
     </div>
     <div class="stat-card">
@@ -27,11 +27,11 @@ $signedZones  = count(array_filter($zones, fn($z) => !empty($signed[$z['domain']
         <div><div class="stat-value"><?php echo $activeZones; ?></div><div class="stat-label">Active Zones</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#e3b04b;color:#24382e;">&#128203;</div>
+        <div class="stat-icon" style="background:var(--gold, var(--gold, #e3b04b));color:var(--on-gold, #24382e);">&#128203;</div>
         <div><div class="stat-value"><?php echo $totalRecords; ?></div><div class="stat-label">DNS Records</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#2c4235;">&#128274;</div>
+        <div class="stat-icon" style="background:var(--accent-dark, #2c4235);">&#128274;</div>
         <div><div class="stat-value"><?php echo $signedZones; ?></div><div class="stat-label">DNSSEC Signed</div></div>
     </div>
 </div>

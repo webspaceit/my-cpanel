@@ -11,7 +11,7 @@ function dshUrl($href, $base) {
 function dshSection(string $id, string $icon, string $color, string $title, int $count = 0): void {
     echo '<section class="dsec" id="section-' . $id . '">';
     echo '<div class="dsec-head" onclick="toggleSection(\'' . $id . '\')">';
-    echo '<span class="dsec-ico" style="background:' . $color . '1a;color:' . $color . ';">' . $icon . '</span>';
+    echo '<span class="dsec-ico" style="background:color-mix(in srgb, ' . $color . ' 11%, transparent);color:' . $color . ';">' . $icon . '</span>';
     echo '<span class="dsec-title">' . $title . '</span>';
     if ($count > 0) echo '<span class="dsec-count">' . $count . '</span>';
     echo '<span class="dsec-arrow" id="arrow-' . $id . '">&#8250;</span>';
@@ -26,7 +26,7 @@ function dshTile(string $icon, string $label, string $href, string $base): void 
     echo '</a>';
 }
 /* Decorative sparkline (SVG), no data claim */
-function dshSpark(string $variant = 'a', string $color = '#3b5648'): string {
+function dshSpark(string $variant = 'a', string $color = 'var(--accent, #3b5648)'): string {
     $shapes = [
         'a' => '0,22 12,20 24,24 36,12 48,16 60,8 72,14 84,6 96,12 108,10',
         'b' => '0,10 12,16 24,8 36,14 48,20 60,12 72,18 84,10 96,16 108,8',
@@ -79,6 +79,22 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
 
     <p class="dash-search-empty" id="dash-search-empty" hidden>No tools match your search.</p>
 
+    <!-- ================= COLOR THEME ================= -->
+    <div class="av-theme" id="av-theme">
+        <div class="av-theme-head">
+            <span class="av-kicker">COLOR THEME</span>
+            <span class="av-theme-hint">Pick a color set for the panel</span>
+            <button type="button" class="av-theme-reset" onclick="avThemeReset()">Reset to default</button>
+        </div>
+        <div class="av-theme-presets" id="av-theme-presets"></div>
+        <div class="av-theme-custom">
+            <label>Top bar <input type="color" id="av-th-topbar" value="#2c4235"></label>
+            <label>Sidebar <input type="color" id="av-th-sidebar" value="#3b5648"></label>
+            <label>Highlight <input type="color" id="av-th-gold" value="#e3b04b"></label>
+            <label>Background <input type="color" id="av-th-content" value="#eceee2"></label>
+        </div>
+    </div>
+
     <!-- ================= TITLE ROW ================= -->
     <div class="av-title-row">
         <div>
@@ -116,9 +132,9 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
             </div>
             <div class="av-map" aria-hidden="true">
                 <svg viewBox="0 0 600 150" preserveAspectRatio="none">
-                    <path d="M60 105 C 190 20, 420 20, 540 95" fill="none" stroke="#e3b04b" stroke-width="2" stroke-dasharray="4 5" opacity=".9"/>
-                    <circle cx="60" cy="105" r="5" fill="#e3b04b"/>
-                    <circle cx="540" cy="95" r="5" fill="#e3b04b"/>
+                    <path d="M60 105 C 190 20, 420 20, 540 95" fill="none" stroke="var(--gold, #e3b04b)" stroke-width="2" stroke-dasharray="4 5" opacity=".9"/>
+                    <circle cx="60" cy="105" r="5" fill="var(--gold, #e3b04b)"/>
+                    <circle cx="540" cy="95" r="5" fill="var(--gold, #e3b04b)"/>
                 </svg>
                 <span class="av-pin av-pin-a"><?php echo htmlspecialchars($serverIp); ?></span>
                 <span class="av-pin av-pin-b"><?php echo htmlspecialchars($mainDomain); ?></span>
@@ -152,13 +168,13 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
             <a class="av-stat" href="<?php echo $base; ?>/domains">
                 <div class="av-stat-head"><span class="av-stat-ico">&#127760;</span> DOMAINS</div>
                 <div class="av-stat-val"><?php echo (int) $domainCount; ?></div>
-                <?php echo dshSpark('a', '#3b5648'); ?>
+                <?php echo dshSpark('a', 'var(--accent, #3b5648)'); ?>
                 <div class="av-stat-note"><?php echo (int) $addonCount; ?> addon &middot; <?php echo (int) $subdomainCount; ?> sub</div>
             </a>
             <a class="av-stat" href="<?php echo $base; ?>/databases">
                 <div class="av-stat-head"><span class="av-stat-ico">&#128451;</span> DATABASES</div>
                 <div class="av-stat-val"><?php echo (int) $dbCount; ?></div>
-                <?php echo dshSpark('b', '#3b5648'); ?>
+                <?php echo dshSpark('b', 'var(--accent, #3b5648)'); ?>
                 <div class="av-stat-note">MySQL / MariaDB</div>
             </a>
             <a class="av-stat" href="<?php echo $base; ?>/mail/accounts">
@@ -180,7 +196,7 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
     <div id="dash-wrap">
         <div id="dash-left">
 
-            <?php dshSection('domain', '&#127760;', '#3b5648', 'Domain', 9); ?>
+            <?php dshSection('domain', '&#127760;', 'var(--accent, #3b5648)', 'Domain', 9); ?>
             <div class="dtiles">
                 <?php
                 $domainTiles = [
@@ -218,7 +234,7 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
             </div>
             <?php dshSectionEnd(); ?>
 
-            <?php dshSection('email', '&#9993;', '#b8862f', 'Email', 21); ?>
+            <?php dshSection('email', '&#9993;', 'var(--gold-dark, #b8862f)', 'Email', 21); ?>
             <div class="dtiles">
                 <?php
                 $emailTiles = [
@@ -495,7 +511,7 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
     border-radius: 20px;
     padding: 14px 16px;
     margin-bottom: 18px;
-    box-shadow: 0 8px 24px rgba(44,66,53,.06);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--accent-dark) 6%, transparent);
 }
 .av-search-row { display: flex; gap: 10px; align-items: center; }
 .av-field {
@@ -517,23 +533,23 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
     white-space: nowrap; transition: transform .1s, filter .15s;
 }
 .av-btn:hover { transform: translateY(-1px); filter: brightness(1.04); }
-.av-btn-yellow { background: #e3b04b; color: #2c3a2e; }
-.av-btn-green { background: #3b5648; color: #fff; }
+.av-btn-yellow { background: var(--gold, #e3b04b); color: #2c3a2e; }
+.av-btn-green { background: var(--accent, #3b5648); color: #fff; }
 .av-btn-light { background: #fff; color: #2b332e; border: 1px solid #dfe3d6; }
 .av-search-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .av-chip {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 6px 14px; border-radius: 999px; background: #f1f3ea; border: 1px solid #e3e6da;
-    font-size: 12px; color: #3b5648; font-weight: 600;
+    font-size: 12px; color: var(--accent, #3b5648); font-weight: 600;
 }
-.av-chip a:hover { color: #a9791f; }
+.av-chip a:hover { color: var(--gold-dark, #b8862f); }
 
 /* ---------- title row ---------- */
 .av-title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
-.av-kicker { font-size: 12px; font-weight: 800; letter-spacing: .18em; color: #2c4235; }
-.av-kicker-light { font-size: 11px; font-weight: 700; letter-spacing: .18em; color: #c8d6c6; }
+.av-kicker { font-size: 12px; font-weight: 800; letter-spacing: .18em; color: var(--accent-dark, #2c4235); }
+.av-kicker-light { font-size: 11px; font-weight: 700; letter-spacing: .18em; color: color-mix(in srgb, #fff 78%, var(--accent)); }
 .av-sub { font-size: 13px; color: #6b756c; margin-top: 4px; }
-.av-sub strong { color: #2c4235; }
+.av-sub strong { color: var(--accent-dark, #2c4235); }
 .av-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 
 /* ---------- top grid ---------- */
@@ -543,24 +559,24 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
 .av-hero {
     position: relative; overflow: hidden;
     border-radius: 24px; padding: 22px 24px 18px;
-    background: linear-gradient(150deg, #3f5c4c 0%, #35503f 55%, #2a4034 100%);
+    background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 88%, #fff) 0%, color-mix(in srgb, var(--accent) 55%, var(--accent-dark)) 55%, var(--accent-dark) 100%);
     color: #eef4ea;
-    box-shadow: 0 16px 36px rgba(42,64,52,.22);
+    box-shadow: 0 16px 36px color-mix(in srgb, var(--accent-dark) 22%, transparent);
     display: flex; flex-direction: column; gap: 14px;
 }
 .av-hero-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .av-hero-badge { font-size: 12px; color: #e9f0e5; background: rgba(255,255,255,.08); padding: 5px 12px; border-radius: 999px; }
 .av-hero-main { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
-.av-label { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; color: #a7bcaa; }
+.av-label { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; color: color-mix(in srgb, #fff 70%, var(--accent)); }
 .av-big { font-size: 30px; font-weight: 800; line-height: 1.1; color: #fff; margin-top: 4px; word-break: break-word; }
-.av-small { font-size: 12px; color: #b9cbbd; margin-top: 4px; }
+.av-small { font-size: 12px; color: color-mix(in srgb, #fff 82%, var(--accent)); margin-top: 4px; }
 .av-hero-mid { text-align: center; padding-top: 2px; }
-.av-gold { font-size: 26px; font-weight: 800; color: #e3b04b; line-height: 1.1; }
+.av-gold { font-size: 26px; font-weight: 800; color: var(--gold, #e3b04b); line-height: 1.1; }
 .av-right { text-align: right; }
 
 .av-map {
     position: relative; height: 110px; border-radius: 16px; overflow: hidden;
-    background-color: #2c4538;
+    background-color: var(--accent-dark);
     background-image: radial-gradient(rgba(255,255,255,.20) 1.1px, transparent 1.3px);
     background-size: 11px 11px;
 }
@@ -574,8 +590,8 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
     padding-top: 12px; border-top: 1px solid rgba(255,255,255,.12);
 }
 .av-step { display: flex; flex-direction: column; gap: 3px; min-width: 78px; }
-.av-step-dot { width: 9px; height: 9px; border-radius: 50%; background: #6b8574; margin-bottom: 4px; }
-.av-step-dot.is-on { background: #e3b04b; box-shadow: 0 0 0 3px rgba(227,176,75,.22); }
+.av-step-dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.38); margin-bottom: 4px; }
+.av-step-dot.is-on { background: var(--gold, #e3b04b); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 22%, transparent); }
 .av-step strong { font-size: 12.5px; color: #fff; font-weight: 700; }
 .av-step-btn { margin-left: auto; height: 38px; padding: 0 18px; }
 
@@ -585,10 +601,10 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
     display: flex; flex-direction: column;
     background: #fff; border: 1px solid #e3e6da; border-radius: 20px;
     padding: 14px 16px 12px; min-width: 0;
-    box-shadow: 0 4px 14px rgba(44,66,53,.05);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--accent-dark) 5%, transparent);
     transition: transform .12s, box-shadow .15s, border-color .15s;
 }
-.av-stat:hover { transform: translateY(-2px); border-color: #c9d6c6; box-shadow: 0 12px 24px rgba(44,66,53,.10); }
+.av-stat:hover { transform: translateY(-2px); border-color: #c9d6c6; box-shadow: 0 12px 24px color-mix(in srgb, var(--accent-dark) 10%, transparent); }
 .av-stat-head { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 700; letter-spacing: .12em; color: #7c857d; }
 .av-stat-ico { font-size: 13px; }
 .av-stat-val { font-size: 26px; font-weight: 800; color: #24382e; line-height: 1.15; margin: 6px 0 2px; }
@@ -607,7 +623,7 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
     border-radius: 20px;
     margin-bottom: 16px;
     overflow: hidden;
-    box-shadow: 0 4px 14px rgba(44,66,53,.05);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--accent-dark) 5%, transparent);
 }
 .dsec-head {
     display: flex; align-items: center; gap: 12px;
@@ -620,7 +636,7 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
 .dsec-head:hover { background: #f7f8f2; }
 .dsec-ico { width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; display: grid; place-items: center; font-size: 16px; }
 .dsec-title { font-size: 14px; font-weight: 700; color: #24382e; letter-spacing: .02em; }
-.dsec-count { margin-left: 2px; padding: 1px 9px; border-radius: 999px; background: #f3ecd9; color: #8f6c22; font-size: 11px; font-weight: 700; }
+.dsec-count { margin-left: 2px; padding: 1px 9px; border-radius: 999px; background: color-mix(in srgb, var(--gold) 18%, #fff); color: var(--gold-dark, #b8862f); font-size: 11px; font-weight: 700; }
 .dsec-arrow { margin-left: auto; color: #9aa596; font-size: 18px; line-height: 1; transition: transform .2s; }
 .dsec-body { padding: 16px 18px; }
 .dtiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
@@ -632,12 +648,12 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
     text-align: center;
     transition: transform .12s, box-shadow .15s, border-color .15s, background .15s;
 }
-.dtile:hover { transform: translateY(-2px); border-color: #e3b04b; background: #fff; box-shadow: 0 8px 18px rgba(44,66,53,.10); }
-.dtile-ico { font-size: 21px; line-height: 1; height: 26px; display: grid; place-items: center; color: #3b5648; }
+.dtile:hover { transform: translateY(-2px); border-color: var(--gold, #e3b04b); background: #fff; box-shadow: 0 8px 18px color-mix(in srgb, var(--accent-dark) 10%, transparent); }
+.dtile-ico { font-size: 21px; line-height: 1; height: 26px; display: grid; place-items: center; color: var(--accent, #3b5648); }
 .dtile-label { font-size: 11.5px; font-weight: 600; line-height: 1.3; color: #3d473f; }
 
 /* sidebar widgets */
-.dw { background: #fff; border: 1px solid #e3e6da; border-radius: 20px; margin-bottom: 14px; overflow: hidden; box-shadow: 0 4px 14px rgba(44,66,53,.05); }
+.dw { background: #fff; border: 1px solid #e3e6da; border-radius: 20px; margin-bottom: 14px; overflow: hidden; box-shadow: 0 4px 14px color-mix(in srgb, var(--accent-dark) 5%, transparent); }
 .dw-head {
     display: flex; align-items: center; justify-content: space-between;
     padding: 13px 16px; font-weight: 700; font-size: 12.5px; letter-spacing: .04em; color: #24382e;
@@ -652,7 +668,7 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
 .res-value { font-weight: 600; color: #24382e; text-align: right; word-break: break-word; }
 .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .info-box { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; border-radius: 12px; background: #f7f8f2; border: 1px solid #eef0e6; text-align: center; }
-.info-ico { font-size: 21px; line-height: 1.2; color: #3b5648; }
+.info-ico { font-size: 21px; line-height: 1.2; color: var(--accent, #3b5648); }
 .info-box strong { font-size: 12px; font-weight: 700; color: #24382e; }
 .info-box small { font-size: 10.5px; color: #7c857d; }
 .dash-search-empty { margin: -6px 0 18px; padding: 22px 18px; text-align: center; font-size: 13px; color: #7c857d; background: #fff; border: 1px dashed #d7dccd; border-radius: 16px; }
@@ -660,10 +676,10 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
 
 /* progress colors */
 .progress { background: #eef0e6; border-radius: 999px; overflow: hidden; }
-.progress-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #3b5648, #7fa98d); }
-.progress-fill.is-warn { background: linear-gradient(90deg, #d9a53c, #e3b04b); }
+.progress-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent, #3b5648), color-mix(in srgb, var(--accent) 55%, #fff)); }
+.progress-fill.is-warn { background: linear-gradient(90deg, #d9a53c, var(--gold, #e3b04b)); }
 .progress-fill.is-danger { background: linear-gradient(90deg, #c46a4f, #a2484f); }
-.progress-fill.is-ok { background: linear-gradient(90deg, #3b5648, #7fa98d); }
+.progress-fill.is-ok { background: linear-gradient(90deg, var(--accent, #3b5648), color-mix(in srgb, var(--accent) 55%, #fff)); }
 
 /* responsive */
 @media (max-width: 1150px) {
@@ -691,6 +707,22 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
     .dtile-label { font-size: 11px; }
     .av-step-btn { margin-left: 0; }
 }
+/* ---------- color theme card ---------- */
+.av-theme { background:#fff; border:1px solid #e3e6da; border-radius:16px; padding:14px 16px; margin-bottom:14px; }
+.av-theme-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+.av-theme-hint { color:#7c857d; font-size:12px; }
+.av-theme-reset { margin-left:auto; background:#fff; border:1px solid #e3e6da; color:var(--accent, #3b5648); border-radius:999px; padding:5px 12px; font-size:11.5px; font-weight:700; cursor:pointer; font-family:inherit; }
+.av-theme-reset:hover { border-color: var(--gold); }
+.av-theme-presets { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+.av-theme-preset { display:flex; align-items:center; gap:8px; background:#f7f8f2; border:2px solid #e3e6da; border-radius:10px; padding:6px 10px; font-family:inherit; font-size:12px; font-weight:600; color:#2b332e; cursor:pointer; }
+.av-theme-preset:hover { border-color:#b9c7b6; }
+.av-theme-preset.is-active { border-color: var(--gold); background:#fff; box-shadow:0 0 0 2px color-mix(in srgb, var(--gold) 25%, transparent); }
+.av-theme-dots { display:inline-flex; border-radius:50%; overflow:hidden; border:1px solid rgba(0,0,0,.08); }
+.av-theme-dots i { width:12px; height:12px; display:block; }
+.av-theme-custom { display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
+.av-theme-custom label { display:flex; align-items:center; gap:6px; font-size:11.5px; font-weight:600; color:#5f6b5a; }
+.av-theme-custom input[type=color] { width:30px; height:24px; padding:0; border:1px solid #e3e6da; border-radius:6px; background:#fff; cursor:pointer; }
+@media (max-width:640px) { .av-theme-custom { gap:10px; } }
 </style>
 
 <script>
@@ -736,7 +768,86 @@ function dshRunSearch() {
     if (empty) empty.hidden = !(q !== '' && total === 0);
 }
 
+/* ---------------- color theme ---------------- */
+const AV_THEME_KEY = 'panelThemeColor';
+const AV_THEME_MAP = { topbar: '--topbar-bg', sidebar: '--sidebar-bg', accent: '--accent', accentDark: '--accent-dark', gold: '--gold', goldDark: '--gold-dark', content: '--content-bg', section: '--section-bg', onGold: '--on-gold' };
+const AV_THEMES = {
+    aviro:    { name: 'Aviro Green',  topbar: '#2c4235', sidebar: '#3b5648', accent: '#3b5648', accentDark: '#2c4235', gold: '#e3b04b', goldDark: '#b8862f', content: '#eceee2', section: '#2c4235', onGold: '#24382e' },
+    webspace: { name: 'Web Space IT', topbar: '#143d0a', sidebar: '#245f15', accent: '#2b6e1a', accentDark: '#17490c', gold: '#e01818', goldDark: '#b31212', content: '#eef1ec', section: '#17490c', onGold: '#ffffff' },
+    ocean:    { name: 'Ocean Blue',   topbar: '#12304a', sidebar: '#1b4a6b', accent: '#1f5f8b', accentDark: '#123b57', gold: '#f0a93b', goldDark: '#c27f1c', content: '#eaf1f6', section: '#12304a', onGold: '#24382e' },
+    royal:    { name: 'Royal Purple', topbar: '#2a1e4a', sidebar: '#3d2c66', accent: '#4a377d', accentDark: '#2f2354', gold: '#e3b04b', goldDark: '#b8862f', content: '#f0edf6', section: '#2a1e4a', onGold: '#24382e' },
+    sunset:   { name: 'Sunset Red',   topbar: '#4a1414', sidebar: '#6b2020', accent: '#8a2a2a', accentDark: '#4a1414', gold: '#f2b34c', goldDark: '#c88a22', content: '#f5eeea', section: '#4a1414', onGold: '#24382e' },
+    midnight: { name: 'Midnight',     topbar: '#111827', sidebar: '#1f2937', accent: '#374151', accentDark: '#111827', gold: '#e3b04b', goldDark: '#b8862f', content: '#eef0f3', section: '#1f2937', onGold: '#24382e' }
+};
+let avTheme = Object.assign({ preset: 'aviro' }, AV_THEMES.aviro);
+function avThemeLum(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+}
+function avThemeShade(hex, f) {
+    const n = parseInt(hex.slice(1), 16);
+    const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(v * f))));
+    return '#' + ch.map(v => v.toString(16).padStart(2, '0')).join('');
+}
+function avThemeApply(t) {
+    avTheme = Object.assign({ preset: 'aviro' }, AV_THEMES.aviro, t);
+    const root = document.documentElement;
+    for (const k in AV_THEME_MAP) {
+        if (avTheme[k]) root.style.setProperty(AV_THEME_MAP[k], avTheme[k]);
+    }
+    try { localStorage.setItem(AV_THEME_KEY, JSON.stringify(avTheme)); } catch (e) {}
+    avThemeSync();
+}
+function avThemeSync() {
+    const ids = { topbar: 'av-th-topbar', sidebar: 'av-th-sidebar', gold: 'av-th-gold', content: 'av-th-content' };
+    for (const k in ids) {
+        const el = document.getElementById(ids[k]);
+        if (el && avTheme[k]) el.value = avTheme[k];
+    }
+    document.querySelectorAll('.av-theme-preset').forEach(b => b.classList.toggle('is-active', b.dataset.theme === avTheme.preset));
+}
+function avThemePreset(key) {
+    const p = AV_THEMES[key] || AV_THEMES.aviro;
+    avThemeApply(Object.assign({ preset: AV_THEMES[key] ? key : 'aviro' }, p));
+}
+function avThemeReset() { avThemePreset('aviro'); }
+function avThemeCustom(field, value) {
+    const t = Object.assign({}, avTheme, { preset: 'custom' });
+    const hex = value.toLowerCase();
+    if (field === 'topbar') { t.topbar = hex; t.accentDark = hex; t.section = hex; }
+    if (field === 'sidebar') { t.sidebar = hex; t.accent = hex; }
+    if (field === 'gold') { t.gold = hex; t.goldDark = avThemeShade(hex, 0.8); t.onGold = avThemeLum(hex) > 0.6 ? '#24382e' : '#ffffff'; }
+    if (field === 'content') { t.content = hex; }
+    avThemeApply(t);
+}
+function avThemeInit() {
+    const wrap = document.getElementById('av-theme-presets');
+    if (wrap) {
+        Object.keys(AV_THEMES).forEach(key => {
+            const p = AV_THEMES[key];
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'av-theme-preset';
+            b.dataset.theme = key;
+            b.innerHTML = '<span class="av-theme-dots"><i style="background:' + p.topbar + '"></i><i style="background:' + p.sidebar + '"></i><i style="background:' + p.gold + '"></i></span>' + p.name;
+            b.addEventListener('click', () => avThemePreset(key));
+            wrap.appendChild(b);
+        });
+    }
+    [['av-th-topbar', 'topbar'], ['av-th-sidebar', 'sidebar'], ['av-th-gold', 'gold'], ['av-th-content', 'content']].forEach(pair => {
+        const el = document.getElementById(pair[0]);
+        if (el) el.addEventListener('input', () => avThemeCustom(pair[1], el.value));
+    });
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(AV_THEME_KEY) || '{}') || {}; } catch (e) {}
+    if (saved.section === '#2f2656') saved.section = saved.topbar || AV_THEMES.aviro.topbar;
+    avTheme = Object.assign({ preset: 'aviro' }, AV_THEMES.aviro, saved);
+    if (!avTheme.preset) avTheme.preset = 'aviro';
+    avThemeSync();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    avThemeInit();
     document.querySelectorAll('.dsec-body, .dw-body').forEach(el => {
         el.dataset.open = 'true';
     });

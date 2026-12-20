@@ -9,7 +9,7 @@ foreach ($resellers as $r) if ((int)$r['id'] === $selectedReseller) $sel = $r;
 </div>
 
 <div class="panel">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Reseller Resource Usage</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Reseller Resource Usage</strong></div>
     <div class="panel-body">
         <div class="form-row" style="display:flex;align-items:center;gap:14px;max-width:720px;">
             <label style="width:150px;margin:0;font-weight:600;">Select Reseller :</label>

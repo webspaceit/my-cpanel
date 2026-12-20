@@ -11,7 +11,7 @@ $totalDisk   = array_sum($diskByBox);
 <!-- Stats -->
 <div class="grid" style="margin-bottom:24px;">
     <div class="stat-card">
-        <div class="stat-icon" style="background:#3b5648;">&#9993;</div>
+        <div class="stat-icon" style="background:var(--accent, #3b5648);">&#9993;</div>
         <div><div class="stat-value"><?php echo count($mailboxes); ?></div><div class="stat-label">Email Accounts</div></div>
     </div>
     <div class="stat-card">
@@ -204,7 +204,7 @@ $totalDisk   = array_sum($diskByBox);
                 Password
                 <span title="Min 6 characters. Use the generator for a strong password."
                       style="display:inline-flex;align-items:center;justify-content:center;
-                             width:16px;height:16px;background:#3b5648;color:#fff;
+                             width:16px;height:16px;background:var(--accent, #3b5648);color:#fff;
                              border-radius:50%;font-size:10px;font-weight:700;
                              cursor:default;margin-left:4px;">i</span>
             </label>
@@ -685,7 +685,7 @@ $totalDisk   = array_sum($diskByBox);
                     $used  = $diskByBox[$mb['id']] ?? 0;
                     $quota = $mb['quota_mb'] * 1048576;
                     $pct   = $quota > 0 ? min(100, round($used / $quota * 100)) : 0;
-                    $color = $pct >= 90 ? '#a2484f' : ($pct >= 70 ? '#b8862f' : '#4f8a5f');
+                    $color = $pct >= 90 ? '#a2484f' : ($pct >= 70 ? 'var(--gold-dark, #b8862f)' : '#4f8a5f');
                     $label = $used >= 1048576 ? number_format($used/1048576,2).' MB'
                            : ($used >= 1024 ? number_format($used/1024,1).' KB' : $used.' B');
                 ?>
@@ -737,12 +737,12 @@ $totalDisk   = array_sum($diskByBox);
     text-decoration: none;
 }
 .mail-tile:hover {
-    border-color: #e3b04b;
+    border-color: var(--gold, #e3b04b);
     background: #fff;
-    box-shadow: 0 8px 18px rgba(44,66,53,.10);
+    box-shadow: 0 8px 18px color-mix(in srgb, var(--accent-dark) 10%, transparent);
     transform: translateY(-2px);
 }
-.mail-tile-icon  { font-size: 21px; line-height: 1; height: 26px; display: grid; place-items: center; color: #3b5648; }
+.mail-tile-icon  { font-size: 21px; line-height: 1; height: 26px; display: grid; place-items: center; color: var(--accent, #3b5648); }
 .mail-tile-label { font-size: 11.5px; font-weight: 600; line-height: 1.3; color: #3d473f; }
 </style>
 
@@ -842,7 +842,7 @@ async function togglePassVis(inputId, btn) {
     if (!input) return;
     const isText = input.type === 'text';
     input.type   = isText ? 'password' : 'text';
-    btn.style.color = isText ? 'var(--muted)' : '#3b5648';
+    btn.style.color = isText ? 'var(--muted)' : 'var(--accent, #3b5648)';
 }
 
 async function generatePassword(inputId, barId) {
@@ -869,7 +869,7 @@ async function updateStrengthBar(val, barId) {
     if (/[0-9]/.test(val))         score++;
     if (/[^A-Za-z0-9]/.test(val)) score++;
     const pct   = score * 20;
-    const color = score <= 1 ? '#a2484f' : score <= 2 ? '#b8862f' : score <= 3 ? '#f0e04e' : score <= 4 ? '#4f8a5f' : '#4f8a5f';
+    const color = score <= 1 ? '#a2484f' : score <= 2 ? 'var(--gold-dark, #b8862f)' : score <= 3 ? '#f0e04e' : score <= 4 ? '#4f8a5f' : '#4f8a5f';
     bar.style.width      = pct + '%';
     bar.style.background = color;
 }

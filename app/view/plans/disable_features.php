@@ -13,7 +13,7 @@ $disabledSet = array_flip($disabled);
 
 <form id="disableForm" onsubmit="return false;">
 <div class="panel">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Disable Features</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Disable Features</strong></div>
     <div class="panel-body">
         <div style="margin-bottom:8px;">
             <label style="display:flex;align-items:center;gap:6px;font-weight:600;"><input type="checkbox" id="disable-select-all"> Select All</label>

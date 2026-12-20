@@ -6,7 +6,7 @@
 <?php if ($stats): ?>
 <div class="grid" style="margin-bottom:24px;">
     <div class="stat-card">
-        <div class="stat-icon" style="background:#3b5648;">&#128200;</div>
+        <div class="stat-icon" style="background:var(--accent, #3b5648);">&#128200;</div>
         <div><div class="stat-value"><?php echo number_format($stats['requests_today']); ?></div><div class="stat-label">Requests Today</div></div>
     </div>
     <div class="stat-card">
@@ -18,7 +18,7 @@
         <div><div class="stat-value"><?php echo (int)(($stats['status'][404] ?? 0) + ($stats['status'][500] ?? 0)); ?></div><div class="stat-label">4xx / 5xx Errors</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#b8862f;">&#9881;</div>
+        <div class="stat-icon" style="background:var(--gold-dark, #b8862f);">&#9881;</div>
         <div><div class="stat-value"><?php echo htmlspecialchars(key($stats['methods']) ?: '—'); ?></div><div class="stat-label">Top Method</div></div>
     </div>
 </div>

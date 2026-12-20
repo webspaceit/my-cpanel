@@ -9,7 +9,7 @@ if ($senderEmail === '') $senderEmail = trim((string)($_SESSION['panel_user']['u
 </div>
 
 <div class="panel">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Send Email To All Resellers</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Send Email To All Resellers</strong></div>
     <div class="panel-body">
         <div class="form-row">
             <label style="font-weight:600;">Sender Email</label>

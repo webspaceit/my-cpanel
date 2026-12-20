@@ -36,7 +36,7 @@ $tabs = [
 
 <?php if ($tab === 'certs'): ?>
 <div class="grid" style="margin-bottom:20px;">
-    <div class="stat-card"><div class="stat-icon" style="background:#3b5648;">&#128274;</div><div><div class="stat-value"><?php echo count($certs); ?></div><div class="stat-label">Certificates</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:var(--accent, #3b5648);">&#128274;</div><div><div class="stat-value"><?php echo count($certs); ?></div><div class="stat-label">Certificates</div></div></div>
     <div class="stat-card"><div class="stat-icon" style="background:#4f8a5f;">&#10004;</div><div><div class="stat-value"><?php echo $valid; ?></div><div class="stat-label">Valid</div></div></div>
     <div class="stat-card"><div class="stat-icon" style="background:#a2484f;">&#9888;</div><div><div class="stat-value"><?php echo $expiring; ?></div><div class="stat-label">Expiring / expired</div></div></div>
     <div class="stat-card"><div class="stat-icon" style="background:#5f6b5a;">&#127760;</div><div><div class="stat-value"><?php echo count(array_unique(array_column($certs, 'domain_name'))); ?></div><div class="stat-label">Domains covered</div></div></div>

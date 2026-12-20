@@ -134,11 +134,11 @@ $qSize = $qKb >= 1024 ? number_format($qKb / 1024, 1) . ' MB' : number_format($q
 ?>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:22px;">
     <div class="stat-card">
-        <div class="stat-icon" style="background:#3b5648;">&#128228;</div>
+        <div class="stat-icon" style="background:var(--accent, #3b5648);">&#128228;</div>
         <div><div class="stat-value"><?php echo $qCount; ?></div><div class="stat-label">Queued Messages</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#e3b04b;color:#24382e;">&#128202;</div>
+        <div class="stat-icon" style="background:var(--gold, var(--gold, #e3b04b));color:var(--on-gold, #24382e);">&#128202;</div>
         <div><div class="stat-value"><?php echo $qSize; ?></div><div class="stat-label">Queue Size</div></div>
     </div>
     <div class="stat-card">
@@ -280,7 +280,7 @@ info@example.com,Welcome2026,250</pre></div>
     <div class="panel-body">
         <div class="grid" style="margin-bottom:18px;">
             <div class="stat-card"><div class="stat-icon" style="background:#4f8a5f;">&#9993;</div><div><div class="stat-value"><?php echo number_format($sent['total']); ?></div><div class="stat-label">Messages sent</div></div></div>
-            <div class="stat-card"><div class="stat-icon" style="background:#3b5648;">&#128200;</div><div><div class="stat-value"><?php echo number_format(count($sent['by_day'])); ?></div><div class="stat-label">Active days</div></div></div>
+            <div class="stat-card"><div class="stat-icon" style="background:var(--accent, #3b5648);">&#128200;</div><div><div class="stat-value"><?php echo number_format(count($sent['by_day'])); ?></div><div class="stat-label">Active days</div></div></div>
         </div>
         <div class="tool-grid">
             <div>

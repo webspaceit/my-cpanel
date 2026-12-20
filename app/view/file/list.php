@@ -65,7 +65,7 @@ if ($rootLabel === '') $rootLabel = 'root';
 <div id="fm-upload-bar" style="display:none;padding:4px 12px;background:#e8f4ff;border-bottom:1px solid #cce0f5;font-size:13px;">
     <span id="fm-upload-msg">Uploading…</span>
     <div style="height:4px;background:#d0e6f8;border-radius:3px;margin-top:4px;overflow:hidden;">
-        <div id="fm-upload-fill" style="height:100%;width:0;background:#3b5648;transition:width .2s;"></div>
+        <div id="fm-upload-fill" style="height:100%;width:0;background:var(--accent, #3b5648);transition:width .2s;"></div>
     </div>
 </div>
 
@@ -291,7 +291,7 @@ function iconForExt(string $ext): string {
     white-space: nowrap;
     transition: background .12s, border-color .12s, color .12s;
 }
-.fm-btn:hover:not([disabled]) { background: #f1f3e8; border-color: #e3b04b; color: var(--accent-dark); }
+.fm-btn:hover:not([disabled]) { background: #f1f3e8; border-color: var(--gold, #e3b04b); color: var(--accent-dark); }
 .fm-btn[disabled] { opacity: .4; cursor: not-allowed; }
 .fm-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
 
@@ -317,7 +317,7 @@ function iconForExt(string $ext): string {
     font-weight: 500;
     color: #33463c;
 }
-.fm-nav-btn:hover { background: #f1f3e8; border-color: #e3b04b; color: var(--accent-dark); }
+.fm-nav-btn:hover { background: #f1f3e8; border-color: var(--gold, #e3b04b); color: var(--accent-dark); }
 #fm-crumbs { display: flex; align-items: center; gap: 4px; margin-left: 6px; }
 .fm-crumb { color: var(--accent-dark); font-weight: 600; text-decoration: none; font-size: 13px; }
 .fm-crumb:hover { color: #b8862c; text-decoration: underline; }

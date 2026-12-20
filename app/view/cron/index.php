@@ -9,7 +9,7 @@
 <!-- Stats -->
 <div class="grid" style="margin-bottom:24px;">
     <div class="stat-card">
-        <div class="stat-icon" style="background:#3b5648;">&#9200;</div>
+        <div class="stat-icon" style="background:var(--accent, #3b5648);">&#9200;</div>
         <div><div class="stat-value"><?php echo count($jobs); ?></div><div class="stat-label">Total Jobs</div></div>
     </div>
     <div class="stat-card">
@@ -21,7 +21,7 @@
         <div><div class="stat-value"><?php echo count(array_filter($jobs, fn($j) => !$j['enabled'])); ?></div><div class="stat-label">Disabled</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#b8862f;">&#10003;</div>
+        <div class="stat-icon" style="background:var(--gold-dark, #b8862f);">&#10003;</div>
         <div><div class="stat-value"><?php
             $ok = count(array_filter($jobs, fn($j) => $j['last_status'] === 'OK'));
             echo $ok;

@@ -10,6 +10,19 @@
     <link rel="shortcut icon" href="<?php echo $base; ?>/public/favicon.ico?v=<?php echo PANEL_ASSET_VER; ?>">
     <link rel="stylesheet" href="<?php echo $base; ?>/public/css/main.css?v=<?php echo PANEL_ASSET_VER; ?>">
     <script>try { if (localStorage.getItem('panelSideCollapsed') === '1') document.documentElement.classList.add('side-collapsed'); } catch (e) {}</script>
+    <script>
+    (function () {
+        var map = { topbar: '--topbar-bg', sidebar: '--sidebar-bg', accent: '--accent', accentDark: '--accent-dark', gold: '--gold', goldDark: '--gold-dark', content: '--content-bg', section: '--section-bg', onGold: '--on-gold' };
+        var t = {};
+        try { t = JSON.parse(localStorage.getItem('panelThemeColor') || '{}') || {}; } catch (e) {}
+        if (t.section === '#2f2656') t.section = t.topbar || '#2c4235';
+        for (var k in map) {
+            if (typeof t[k] === 'string' && /^#[0-9a-fA-F]{6}$/.test(t[k])) {
+                document.documentElement.style.setProperty(map[k], t[k]);
+            }
+        }
+    })();
+    </script>
 </head>
 <body data-base="<?php echo $base; ?>" data-active="<?php echo htmlspecialchars($activeNav); ?>">
     <header class="topbar">

@@ -69,7 +69,7 @@ $backDir = $currentDir ?? dirname($path);
     <div id="ed-statusbar">
         <span id="ed-cursor">Ln 1, Col 1</span>
         <span id="ed-enc">UTF-8</span>
-        <span id="ed-unsaved" style="display:none;color:#b8862f;">● Unsaved changes</span>
+        <span id="ed-unsaved" style="display:none;color:var(--gold-dark, #b8862f);">● Unsaved changes</span>
         <span style="margin-left:auto;">&#127744; <?php echo htmlspecialchars(basename($path)); ?></span>
     </div>
 
@@ -115,17 +115,17 @@ $backDir = $currentDir ?? dirname($path);
     transition: background .12s;
 }
 .ed-btn:hover        { background: #4a5568; }
-.ed-btn-primary      { background: #3b5648; border-color: #4a6a58; color: #fff; }
-.ed-btn-primary:hover{ background: #2c4235; }
+.ed-btn-primary      { background: var(--accent, #3b5648); border-color: #4a6a58; color: #fff; }
+.ed-btn-primary:hover{ background: var(--accent-dark, #2c4235); }
 .ed-sep {
     width: 1px; height: 20px;
     background: #4a5060;
     margin: 0 4px;
 }
 .ed-lang-badge {
-    background: rgba(227, 176, 75, .16);
-    color: #e3b04b;
-    border: 1px solid rgba(227, 176, 75, .40);
+    background: color-mix(in srgb, var(--gold) 16%, transparent);
+    color: var(--gold, #e3b04b);
+    border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
     border-radius: 4px;
     padding: 2px 8px;
     font-size: 11px;

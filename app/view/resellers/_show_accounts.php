@@ -26,7 +26,7 @@ foreach ($blocks as $b):
     if (!is_array($b['accounts'])) $b['accounts'] = [];
 ?>
 <div class="panel">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Owner : <?php echo htmlspecialchars($b['name']); ?></strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Owner : <?php echo htmlspecialchars($b['name']); ?></strong></div>
     <div class="panel-body" style="padding:0;">
         <div style="overflow-x:auto;">
         <table class="data">

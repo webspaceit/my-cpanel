@@ -4,7 +4,7 @@
 
 <div class="grid" style="margin-bottom:24px;">
     <div class="stat-card"><div class="stat-icon" style="background:#5f6b5a;">&#128187;</div><div><div class="stat-value"><?php echo e($currentVersion); ?></div><div class="stat-label">Panel PHP</div></div></div>
-    <div class="stat-card"><div class="stat-icon" style="background:#3b5648;">&#9654;</div><div><div class="stat-value"><?php echo count($versions); ?></div><div class="stat-label">Installed PHP-FPM versions</div></div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:var(--accent, #3b5648);">&#9654;</div><div><div class="stat-value"><?php echo count($versions); ?></div><div class="stat-label">Installed PHP-FPM versions</div></div></div>
     <div class="stat-card"><div class="stat-icon" style="background:#4f8a5f;">&#127760;</div><div><div class="stat-value"><?php echo count($domains); ?></div><div class="stat-label">Hosted domains</div></div></div>
 </div>
 

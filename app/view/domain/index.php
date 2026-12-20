@@ -20,7 +20,7 @@ $redirCount  = count($redirects);
 <!-- Stats -->
 <div class="grid" style="margin-bottom:24px;">
     <div class="stat-card">
-        <div class="stat-icon" style="background:#3b5648;">&#127760;</div>
+        <div class="stat-icon" style="background:var(--accent, #3b5648);">&#127760;</div>
         <div><div class="stat-value"><?php echo count($domains); ?></div><div class="stat-label">Total Domains</div></div>
     </div>
     <div class="stat-card">
@@ -350,12 +350,12 @@ $redirCount  = count($redirects);
     text-decoration: none;
 }
 .dom-tile:hover {
-    border-color: #e3b04b;
+    border-color: var(--gold, #e3b04b);
     background: #fff;
-    box-shadow: 0 8px 18px rgba(44,66,53,.10);
+    box-shadow: 0 8px 18px color-mix(in srgb, var(--accent-dark) 10%, transparent);
     transform: translateY(-2px);
 }
-.dom-tile-icon  { font-size: 21px; line-height: 1; height: 26px; display: grid; place-items: center; color: #3b5648; }
+.dom-tile-icon  { font-size: 21px; line-height: 1; height: 26px; display: grid; place-items: center; color: var(--accent, #3b5648); }
 .dom-tile-label { font-size: 11.5px; font-weight: 600; line-height: 1.3; color: #3d473f; }
 </style>
 
@@ -517,7 +517,7 @@ function openAddSubdomain() {
             <div style="padding-top:4px;">
                 <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-weight:400;margin-top:0;">
                     <input type="checkbox" id="sub-ssl" checked
-                           style="width:auto;margin-top:3px;accent-color:#3b5648;">
+                           style="width:auto;margin-top:3px;accent-color:var(--accent, #3b5648);">
                     <span>
                         <strong style="font-size:13px;">Issue SSL Certificate</strong><br>
                         <span style="color:var(--muted,#7a8590);font-size:12px;font-weight:400;">

@@ -57,7 +57,7 @@ $userFeatures = [
 ];
 ?>
 <div class="panel">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Select Reseller</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Select Reseller</strong></div>
     <div class="panel-body">
         <p style="color:var(--muted);font-size:12.5px;margin-bottom:10px;">Select a reseller if you want to edit privileges for selected user. If not selected the Privileges will be applicable for all resellers.</p>
         <div class="form-row" style="display:flex;align-items:center;gap:14px;max-width:720px;">
@@ -73,7 +73,7 @@ $userFeatures = [
 </div>
 
 <div class="panel">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Reseller Plan</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Reseller Plan</strong></div>
     <div class="panel-body">
         <div style="display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap;">
             <div class="form-row" style="flex:1;min-width:260px;max-width:560px;">
@@ -93,7 +93,7 @@ $userFeatures = [
 </div>
 
 <div class="panel">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Total Limits</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Total Limits</strong></div>
     <div class="panel-body">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px 26px;">
             <?php foreach ($limitFields as [$key, $label, $desc]): ?>
@@ -108,7 +108,7 @@ $userFeatures = [
 </div>
 
 <div class="panel">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Feature Limits (ACL Lists)</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Feature Limits (ACL Lists)</strong></div>
     <div class="panel-body">
         <p style="font-weight:600;font-size:13px;margin-bottom:8px;">Admin Panel Features</p>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 18px;">
@@ -130,7 +130,7 @@ $userFeatures = [
 </div>
 
 <div class="panel">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Account Creation Limits</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Account Creation Limits</strong></div>
     <div class="panel-body">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px 26px;">
             <?php foreach ($creationFields as [$key, $label, $desc]): ?>
@@ -145,7 +145,7 @@ $userFeatures = [
 </div>
 
 <div class="panel">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Account Management</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Account Management</strong></div>
     <div class="panel-body">
         <p style="font-weight:600;font-size:13px;margin-bottom:8px;">Options</p>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px 18px;">
@@ -177,7 +177,7 @@ $userFeatures = [
 </div>
 
 <div class="panel">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Allow Root Plans</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Allow Root Plans</strong></div>
     <div class="panel-body">
         <p style="font-size:12.5px;margin-bottom:8px;">If you want to allow the resellers to use Root defined Plans</p>
         <label style="display:flex;align-items:center;gap:8px;font-weight:400;font-size:13px;">

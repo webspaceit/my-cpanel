@@ -4,7 +4,7 @@
 
 <div class="grid" style="margin-bottom:24px;">
     <div class="stat-card">
-        <div class="stat-icon" style="background:#3b5648;">&#128268;</div>
+        <div class="stat-icon" style="background:var(--accent, #3b5648);">&#128268;</div>
         <div><div class="stat-value"><?php echo count($extensions); ?></div><div class="stat-label">Loaded Extensions</div></div>
     </div>
     <div class="stat-card">
@@ -24,13 +24,13 @@
             <?php foreach ($extensions as $ext):
                 /* Categorise by colour */
                 $color = match(true) {
-                    in_array($ext, ['pdo','pdo_mysql','pdo_sqlite','mysqli'])     => '#3b5648',
+                    in_array($ext, ['pdo','pdo_mysql','pdo_sqlite','mysqli'])     => 'var(--accent, #3b5648)',
                     in_array($ext, ['openssl','sodium','hash','mcrypt'])          => '#4f8a5f',
                     in_array($ext, ['curl','sockets','ftp'])                      => '#a86a3d',
                     in_array($ext, ['json','xml','simplexml','dom','xmlreader'])  => '#5f6b5a',
                     in_array($ext, ['gd','imagick','exif'])                       => '#a86a3d',
                     in_array($ext, ['mbstring','intl','iconv'])                   => '#3d7a72',
-                    in_array($ext, ['zip','zlib','bz2'])                         => '#b8862f',
+                    in_array($ext, ['zip','zlib','bz2'])                         => 'var(--gold-dark, #b8862f)',
                     default                                                       => '#7c857d',
                 };
             ?>

@@ -8,7 +8,7 @@
 </div>
 
 <div class="panel">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Server IP Pool</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Server IP Pool</strong></div>
     <div class="panel-body">
         <div id="ip-list" style="display:flex;flex-wrap:wrap;gap:6px;">
             <?php foreach ($ips as $ip): ?>

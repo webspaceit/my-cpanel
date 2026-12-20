@@ -9,7 +9,7 @@
 <!-- Stats -->
 <div class="grid" style="margin-bottom:24px;">
     <div class="stat-card">
-        <div class="stat-icon" style="background:#3b5648;">&#128226;</div>
+        <div class="stat-icon" style="background:var(--accent, #3b5648);">&#128226;</div>
         <div><div class="stat-value"><?php echo count($accounts); ?></div><div class="stat-label">Total Accounts</div></div>
     </div>
     <div class="stat-card">
@@ -17,7 +17,7 @@
         <div><div class="stat-value"><?php echo count(array_filter($accounts, fn($a) => $a['enabled'])); ?></div><div class="stat-label">Enabled</div></div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon" style="background:#b8862f;">&#128268;</div>
+        <div class="stat-icon" style="background:var(--gold-dark, #b8862f);">&#128268;</div>
         <div><div class="stat-value"><?php echo count($live); ?></div><div class="stat-label">Live Connections</div></div>
     </div>
     <div class="stat-card">

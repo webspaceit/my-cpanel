@@ -8,7 +8,7 @@ $userAccounts = array_values(array_filter($allUsers, fn($u) => ($u['role'] ?? ''
 </div>
 
 <div class="panel">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Change Ownership</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Change Ownership</strong></div>
     <div class="panel-body">
         <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px;">
             <label style="font-weight:600;margin:0;">Select New Owner :</label>

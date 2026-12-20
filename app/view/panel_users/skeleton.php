@@ -8,7 +8,7 @@ $content = $content ?? '';
     </div>
 </div>
 <div class="panel">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>skeleton_index.html</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>skeleton_index.html</strong></div>
     <div class="panel-body">
         <textarea id="sk-content" class="form-control" rows="16"><?php echo htmlspecialchars($content); ?></textarea>
         <div style="margin-top:12px;display:flex;justify-content:flex-end;">

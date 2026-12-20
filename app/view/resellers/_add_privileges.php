@@ -10,7 +10,7 @@ $formMode = 'plan';
 </div>
 
 <div class="panel">
-    <div class="panel-head" style="background:#2f2656;color:#fff;"><strong>Plan Details</strong></div>
+    <div class="panel-head" style="background:var(--section-bg,#2c4235);color:#fff;"><strong>Plan Details</strong></div>
     <div class="panel-body">
         <div class="form-row" style="max-width:560px;">
             <label style="font-weight:600;">Plan Name</label>
