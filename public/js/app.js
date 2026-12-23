@@ -321,3 +321,323 @@ async function confirmDialog(message) {
         _confirmResolve = resolve;
     });
 }
+
+/* ---------- Themed dropdowns for selects and datalist inputs ---------- */
+(function () {
+    if (!document.body) return;
+    if (window.matchMedia && window.matchMedia('(hover: none)').matches) return;
+
+    let menu = null;
+    let owner = null;
+    let items = [];
+    let active = -1;
+    const dlOptions = new WeakMap();
+    const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+    function ensureMenu() {
+        if (menu) return menu;
+        menu = document.createElement('div');
+        menu.className = 'cs-menu hidden';
+        menu.setAttribute('role', 'listbox');
+        document.body.appendChild(menu);
+        menu.addEventListener('mousedown', function (e) {
+            e.preventDefault();
+            const it = e.target.closest ? e.target.closest('.cs-menu-item') : null;
+            if (it) pick(parseInt(it.dataset.idx, 10));
+        });
+        menu.addEventListener('mousemove', function (e) {
+            const it = e.target.closest ? e.target.closest('.cs-menu-item') : null;
+            if (it) setActive(parseInt(it.dataset.idx, 10), false);
+        });
+        return menu;
+    }
+
+    function closeMenu(refocus) {
+        const o = owner;
+        owner = null;
+        items = [];
+        active = -1;
+        if (menu && !menu.classList.contains('hidden')) {
+            menu.classList.add('hidden');
+            menu.innerHTML = '';
+        }
+        document.removeEventListener('mousedown', outsideClick, true);
+        document.removeEventListener('focusin', onFocusIn, true);
+        window.removeEventListener('scroll', onScroll, true);
+        window.removeEventListener('resize', onScroll);
+        if (refocus && o && o.el && document.contains(o.el)) {
+            try { o.el.focus({ preventScroll: true }); } catch (e) { o.el.focus(); }
+        }
+    }
+
+    function outsideClick(e) {
+        if (!owner) return;
+        if (menu && menu.contains(e.target)) return;
+        if (e.target === owner.el) return;
+        closeMenu(false);
+    }
+
+    function onFocusIn(e) {
+        if (!owner) return;
+        if (e.target === owner.el) return;
+        if (menu && menu.contains(e.target)) return;
+        closeMenu(false);
+    }
+
+    function onScroll(e) {
+        if (!owner) return;
+        const t = e.target;
+        if (t && t.nodeType && t !== document && menu && menu.contains(t)) return;
+        closeMenu(false);
+    }
+
+    function setActive(idx, scroll) {
+        if (!menu || !items.length) return;
+        const n = items.length;
+        idx = ((idx % n) + n) % n;
+        active = idx;
+        Array.from(menu.children).forEach(function (el, i) {
+            el.classList.toggle('cs-active', i === active);
+        });
+        if (scroll !== false) {
+            const el = menu.children[active];
+            if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+        }
+    }
+
+    function getSelectItems(el) {
+        return Array.from(el.options).map(function (op, i) {
+            return {
+                index: i,
+                value: op.value,
+                label: String(op.textContent || op.label || op.value).replace(/\s+/g, ' ').trim(),
+                selected: op.selected && !op.disabled,
+                disabled: op.disabled
+            };
+        });
+    }
+
+    function openSelect(el) {
+        if (el.disabled) return;
+        closeMenu(false);
+        const list = getSelectItems(el);
+        if (!list.length) return;
+        let sel = list.findIndex(function (i) { return i.selected; });
+        if (sel < 0) sel = list.findIndex(function (i) { return !i.disabled; });
+        showMenu({ kind: 'select', el: el }, list, sel);
+    }
+
+    function openDatalist(el) {
+        if (el.disabled || el.readOnly) return;
+        const all = dlOptions.get(el) || [];
+        const q = String(el.value || '').trim().toLowerCase();
+        const list = all.filter(function (o) {
+            return !q || o.label.toLowerCase().indexOf(q) !== -1 || o.value.toLowerCase().indexOf(q) !== -1;
+        });
+        if (!list.length) { closeMenu(false); return; }
+        let sel = list.findIndex(function (o) { return o.value === el.value; });
+        showMenu({ kind: 'datalist', el: el }, list, sel >= 0 ? sel : 0);
+    }
+
+    function showMenu(o, list, startIdx) {
+        owner = o;
+        items = list;
+        const m = ensureMenu();
+        m.innerHTML = '';
+        list.forEach(function (it, i) {
+            const d = document.createElement('div');
+            d.className = 'cs-menu-item' + (it.selected ? ' cs-selected' : '') + (it.disabled ? ' cs-disabled' : '');
+            d.dataset.idx = i;
+            d.setAttribute('role', 'option');
+            const lbl = document.createElement('span');
+            lbl.className = 'cs-menu-label';
+            lbl.textContent = it.label;
+            d.appendChild(lbl);
+            if (it.selected) {
+                const chk = document.createElement('span');
+                chk.className = 'cs-menu-check';
+                chk.innerHTML = CHECK_SVG;
+                d.appendChild(chk);
+            }
+            m.appendChild(d);
+        });
+
+        const r = o.el.getBoundingClientRect();
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const width = Math.max(Math.round(r.width), 200);
+        m.style.width = width + 'px';
+        m.style.left = Math.max(8, Math.min(Math.round(r.left), vw - width - 8)) + 'px';
+        m.style.top = '0px';
+        m.style.maxHeight = 'none';
+        m.classList.remove('hidden');
+
+        const natural = m.scrollHeight;
+        const below = vh - r.bottom - 12;
+        const above = r.top - 12;
+        const maxH = Math.max(120, Math.min(320, Math.max(below, above)));
+        const h = Math.min(natural, maxH);
+        let top;
+        if (below >= Math.min(natural, 150) || below >= above) top = r.bottom + 6;
+        else top = r.top - 6 - h;
+        top = Math.max(8, Math.min(top, vh - 8 - h));
+        m.style.top = Math.round(top) + 'px';
+        m.style.maxHeight = Math.round(h + 2) + 'px';
+        m.style.overflowY = natural > maxH + 1 ? 'auto' : 'hidden';
+
+        if (startIdx >= 0) setActive(startIdx, true); else active = -1;
+
+        document.addEventListener('mousedown', outsideClick, true);
+        document.addEventListener('focusin', onFocusIn, true);
+        window.addEventListener('scroll', onScroll, true);
+        window.addEventListener('resize', onScroll);
+    }
+
+    function pick(idx) {
+        const o = owner;
+        if (!o) return;
+        const it = items[idx];
+        if (!it || it.disabled) return;
+        const el = o.el;
+        const kind = o.kind;
+        closeMenu(false);
+        if (kind === 'select') {
+            if (el.selectedIndex !== it.index) {
+                el.selectedIndex = it.index;
+                el.dispatchEvent(new Event('input', { bubbles: true }));
+                el.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        } else if (el.value !== it.value) {
+            el.value = it.value;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        if (document.contains(el)) {
+            try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+        }
+    }
+
+    function enhanceSelect(el) {
+        if (el.dataset.csNice || el.multiple || el.size > 1) return;
+        el.dataset.csNice = '1';
+        el.classList.add('cs-select');
+        el.addEventListener('mousedown', function (e) {
+            if (e.button !== 0 || el.disabled) return;
+            e.preventDefault();
+            if (owner && owner.el === el) closeMenu(true);
+            else openSelect(el);
+        });
+        el.addEventListener('click', function (e) {
+            if (el.disabled) return;
+            e.preventDefault();
+            if (!(owner && owner.el === el)) openSelect(el);
+        });
+        el.addEventListener('keydown', function (e) {
+            if (owner && owner.el === el) return;
+            const k = e.key;
+            if (k === 'Enter' || k === ' ' || k === 'ArrowDown' || k === 'ArrowUp' || k === 'F4' || (e.altKey && k === 'ArrowDown')) {
+                if (el.disabled) return;
+                e.preventDefault();
+                openSelect(el);
+            }
+        });
+    }
+
+    function enhanceDatalist(el) {
+        if (el.dataset.csNice) return;
+        const listId = el.getAttribute('list');
+        const dl = listId ? document.getElementById(listId) : null;
+        if (!dl) return;
+        el.dataset.csNice = '1';
+        const opts = [];
+        dl.querySelectorAll('option').forEach(function (o) {
+            const v = String(o.value != null ? o.value : '').trim();
+            if (!v) return;
+            opts.push({ value: v, label: String(o.label || v).trim() || v });
+        });
+        dlOptions.set(el, opts);
+        el.removeAttribute('list');
+        el.setAttribute('autocomplete', 'off');
+        el.classList.add('cs-datalist');
+        el.addEventListener('focus', function () {
+            if (!(owner && owner.el === el)) openDatalist(el);
+        });
+        el.addEventListener('click', function () {
+            if (!(owner && owner.el === el)) openDatalist(el);
+        });
+        el.addEventListener('input', function () {
+            if (owner && owner.el === el) openDatalist(el);
+        });
+        el.addEventListener('keydown', function (e) {
+            if (owner && owner.el === el) return;
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                openDatalist(el);
+            }
+        });
+    }
+
+    function enhanceAll(root) {
+        if (!root) return;
+        if (root.nodeType === 1) {
+            if (root.matches && root.matches('select')) enhanceSelect(root);
+            if (root.matches && root.matches('input[list]')) enhanceDatalist(root);
+        }
+        if (root.querySelectorAll) {
+            root.querySelectorAll('select').forEach(enhanceSelect);
+            root.querySelectorAll('input[list]').forEach(enhanceDatalist);
+        }
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (!owner) return;
+        const k = e.key;
+        if (k === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            closeMenu(true);
+            return;
+        }
+        if (k === 'Tab') { closeMenu(false); return; }
+        if (k === 'ArrowDown') {
+            e.preventDefault();
+            e.stopPropagation();
+            setActive(active + 1);
+            return;
+        }
+        if (k === 'ArrowUp') {
+            e.preventDefault();
+            e.stopPropagation();
+            setActive(active - 1);
+            return;
+        }
+        if (owner.kind === 'select' && (k === 'Home' || k === 'End')) {
+            e.preventDefault();
+            e.stopPropagation();
+            setActive(k === 'Home' ? 0 : items.length - 1);
+            return;
+        }
+        if (k === 'Enter' || k === ' ') {
+            if (owner.kind === 'select' || active >= 0) {
+                e.preventDefault();
+                e.stopPropagation();
+                pick(active);
+            }
+        }
+    }, true);
+
+    function start() {
+        enhanceAll(document);
+        const mo = new MutationObserver(function (muts) {
+            muts.forEach(function (mu) {
+                mu.addedNodes.forEach(function (n) {
+                    if (n.nodeType === 1) enhanceAll(n);
+                });
+            });
+        });
+        mo.observe(document.body, { childList: true, subtree: true });
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+})();
