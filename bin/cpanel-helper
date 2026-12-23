@@ -163,6 +163,7 @@ HTML
             chown "$WEB_USER":"$WEB_USER" "$e/$code.html"
         fi
     done
+    chown "$WEB_USER":"$WEB_USER" "$e"
     chmod -R 755 "$e"
     echo "site ready: $root"
     ;;
@@ -214,6 +215,7 @@ site-write)
     rel="${2:-}"
     file="$(valid_web_path "$domain" "$rel")"
     mkdir -p "$(dirname "$file")"
+    chown "$WEB_USER":"$WEB_USER" "$(dirname "$file")"
     cat > "$file"
     chown "$WEB_USER":"$WEB_USER" "$file"
     chmod 644 "$file"

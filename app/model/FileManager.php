@@ -255,11 +255,14 @@ class FileManager {
     public function deleteFile($path) {
         $full = $this->resolve($path);
         if (!$full) return ['success' => false, 'error' => 'Invalid path'];
-        if (is_dir($full)) {
-            $this->deleteDir($full);
-            return true;
+        if (realpath($full) === realpath($this->basePath)) {
+            return ['success' => false, 'error' => 'Cannot delete the root folder'];
         }
-        return @unlink($full) ? true : ['success' => false, 'error' => 'Failed to delete file'];
+        if (is_dir($full) && !is_link($full)) {
+            $res = $this->deleteDir($full);
+            return $res === true ? true : ['success' => false, 'error' => $res];
+        }
+        return @unlink($full) ? true : ['success' => false, 'error' => 'Permission denied'];
     }
 
     public function deleteMultiple(array $paths) {
@@ -400,14 +403,18 @@ class FileManager {
 
     private function deleteDir($dir) {
         $entries = @scandir($dir);
-        if ($entries) {
-            foreach ($entries as $e) {
-                if ($e === '.' || $e === '..') continue;
-                $p = $dir . DIRECTORY_SEPARATOR . $e;
-                is_dir($p) ? $this->deleteDir($p) : @unlink($p);
+        if ($entries === false) return 'Permission denied';
+        foreach ($entries as $e) {
+            if ($e === '.' || $e === '..') continue;
+            $p = $dir . DIRECTORY_SEPARATOR . $e;
+            if (is_dir($p) && !is_link($p)) {
+                $sub = $this->deleteDir($p);
+                if ($sub !== true) return $e . '/: ' . $sub;
+            } elseif (!@unlink($p)) {
+                return $e . ': permission denied';
             }
         }
-        @rmdir($dir);
+        return @rmdir($dir) ? true : 'folder is not empty or permission denied';
     }
 
     private function permsString($perms) {

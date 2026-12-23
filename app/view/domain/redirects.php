@@ -46,15 +46,11 @@ $userName  = $_SESSION['panel_user']['username'] ?? 'root';
 <script>
 async function domRedirectDelete(btn) {
     var tr = btn.closest('tr');
-    if (!confirm('Delete this redirect?')) return;
+    if (!(await confirmDialog('Delete this redirect?'))) return;
     try {
-        var r = await fetch(window.BASE_URL + '/api/redirects/' + tr.dataset.id, {
-            method: 'DELETE',
-            headers: {'X-CSRF': document.querySelector('meta[name="csrf"]').getAttribute('content')}
-        });
-        var j = await r.json();
-        if (!r.ok || !j.success) throw new Error(j.error || 'Delete failed');
+        await apiRequest('/redirects/' + tr.dataset.id, 'DELETE');
+        toast('Redirect deleted');
         tr.remove();
-    } catch (e) { alert(e.message); }
+    } catch (e) { toast(e.message, 'err'); }
 }
 </script>

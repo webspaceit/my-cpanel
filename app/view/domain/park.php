@@ -37,17 +37,12 @@ async function parkSave(e) {
     var btn = document.getElementById('park-btn');
     btn.disabled = true;
     try {
-        var r = await fetch(window.BASE_URL + '/api/domains', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json', 'X-CSRF': document.querySelector('meta[name="csrf"]').getAttribute('content')},
-            body: JSON.stringify({name: name, type: 'parked', redirect_url: 'https://' + parent, document_root: '/', enabled: 1})
-        });
-        var j = await r.json();
-        if (!r.ok || !j.success) throw new Error(j.error || 'Park failed');
-        alert('Domain parked');
-        location.href = window.BASE_URL + '/domains/parked';
+        var res = await apiRequest('/domains', 'POST', {name: name, type: 'parked', redirect_url: 'https://' + parent, document_root: '/', enabled: 1});
+        if (res && res.provisioned === false) toast(res.message || 'Domain parked, but the website was not set up on the server', 'warn');
+        else toast('Domain parked');
+        setTimeout(() => { location.href = window.BASE_URL + '/domains/parked'; }, 500);
     } catch (err) {
-        alert(err.message);
+        toast(err.message, 'err');
         btn.disabled = false;
     }
     return false;

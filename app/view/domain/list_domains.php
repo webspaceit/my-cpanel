@@ -60,15 +60,11 @@ $userName = $_SESSION['panel_user']['username'] ?? 'root';
 async function domSectionDelete(btn) {
     var tr = btn.closest('tr');
     var name = tr.dataset.name;
-    if (!confirm('Delete domain "' + name + '"? This cannot be undone.')) return;
+    if (!(await confirmDialog('Delete domain "' + name + '"? This cannot be undone.'))) return;
     try {
-        var r = await fetch(window.BASE_URL + '/api/domains/' + tr.dataset.id, {
-            method: 'DELETE',
-            headers: {'X-CSRF': document.querySelector('meta[name="csrf"]').getAttribute('content')}
-        });
-        var j = await r.json();
-        if (!r.ok || !j.success) throw new Error(j.error || 'Delete failed');
+        await apiRequest('/domains/' + tr.dataset.id, 'DELETE');
+        toast('Domain deleted');
         tr.remove();
-    } catch (e) { alert(e.message); }
+    } catch (e) { toast(e.message, 'err'); }
 }
 </script>

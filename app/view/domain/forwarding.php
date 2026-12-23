@@ -48,21 +48,15 @@ async function forwardSave(e) {
     var type = document.getElementById('fwd-type').value;
     var addr = document.getElementById('fwd-addr').value.trim();
     if (!domain || !addr) return false;
-    if (!/^https?:\/\//i.test(addr)) { alert('Address must begin with http:// or https://'); return false; }
+    if (!/^https?:\/\//i.test(addr)) { toast('Address must begin with http:// or https://', 'err'); return false; }
     var btn = document.getElementById('fwd-btn');
     btn.disabled = true;
     try {
-        var r = await fetch(window.BASE_URL + '/api/redirects', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json', 'X-CSRF': document.querySelector('meta[name="csrf"]').getAttribute('content')},
-            body: JSON.stringify({source_domain: domain, source_path: path, destination: addr, redirect_type: type})
-        });
-        var j = await r.json();
-        if (!r.ok || !j.success) throw new Error(j.error || 'Redirect failed');
-        alert('Redirect saved');
-        location.href = window.BASE_URL + '/domains/redirects';
+        await apiRequest('/redirects', 'POST', {source_domain: domain, source_path: path, destination: addr, redirect_type: type});
+        toast('Redirect saved');
+        setTimeout(() => { location.href = window.BASE_URL + '/domains/redirects'; }, 500);
     } catch (err) {
-        alert(err.message);
+        toast(err.message, 'err');
         btn.disabled = false;
     }
     return false;
