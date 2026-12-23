@@ -58,7 +58,7 @@ class DomainController extends Controller {
             'domains'   => $this->domain->getByType('addon'),
             'listIcon'  => '&#127760;',
             'addLabel'  => '+ Add Domain',
-            'addHref'   => '/domains',
+            'addAction' => 'openAddAddonDomain',
         ]);
     }
 

@@ -1,15 +1,18 @@
 <?php
 $domains  = $domains ?? [];
 $listIcon = $listIcon ?? '&#127760;';
-$addLabel = $addLabel ?? '';
-$addHref  = $addHref ?? '';
-$userName = $_SESSION['panel_user']['username'] ?? 'root';
+$addLabel  = $addLabel ?? '';
+$addHref   = $addHref ?? '';
+$addAction = $addAction ?? '';
+$userName  = $_SESSION['panel_user']['username'] ?? 'root';
 ?>
 <div class="page-head">
     <div>
         <h1><?php echo $listIcon; ?> <?php echo htmlspecialchars($pageTitle); ?></h1>
     </div>
-    <?php if ($addLabel !== ''): ?>
+    <?php if ($addAction !== ''): ?>
+    <button class="btn btn-success" onclick="<?php echo htmlspecialchars($addAction); ?>()"><?php echo htmlspecialchars($addLabel); ?></button>
+    <?php elseif ($addLabel !== ''): ?>
     <a class="btn btn-success" href="<?php echo $base . htmlspecialchars($addHref); ?>"><?php echo htmlspecialchars($addLabel); ?></a>
     <?php endif; ?>
 </div>
@@ -57,6 +60,24 @@ $userName = $_SESSION['panel_user']['username'] ?? 'root';
 </div>
 
 <script>
+function openAddAddonDomain() {
+    openModal({
+        title: 'Add Addon Domain',
+        fields: [
+            { id: 'addon-name', label: 'Domain Name',   type: 'text', placeholder: 'e.g. mysite.com'    },
+            { id: 'addon-root', label: 'Document Root', type: 'text', placeholder: 'auto if blank'    }
+        ],
+        submit: 'Add Addon Domain',
+        onSave: () => apiRequest('/domains', 'POST', {
+            name:          document.getElementById('addon-name').value.trim(),
+            type:          'addon',
+            document_root: document.getElementById('addon-root').value.trim(),
+            enabled: 1
+        })
+    });
+    document.getElementById('addon-root').removeAttribute('required');
+}
+
 async function domSectionDelete(btn) {
     var tr = btn.closest('tr');
     var name = tr.dataset.name;

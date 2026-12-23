@@ -274,6 +274,30 @@ server {
 }
 EOF
     ln -sfn /etc/nginx/sites-available/cpanel.conf /etc/nginx/sites-enabled/cpanel.conf
+    # Catch-all vhost: an unknown domain must not show another customer's site.
+    install -d -m 750 -o root -g www-data /etc/ssl/cpanel
+    if [[ ! -f /etc/ssl/cpanel/default.crt || ! -f /etc/ssl/cpanel/default.key ]]; then
+        openssl req -x509 -nodes -newkey rsa:2048 -days 3650 -subj "/CN=default" \
+            -keyout /etc/ssl/cpanel/default.key -out /etc/ssl/cpanel/default.crt >/dev/null 2>&1
+        chown root:www-data /etc/ssl/cpanel/default.key /etc/ssl/cpanel/default.crt
+        chmod 640 /etc/ssl/cpanel/default.key
+        chmod 644 /etc/ssl/cpanel/default.crt
+    fi
+    cat > /etc/nginx/sites-available/00-default.conf <<'EOF'
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    ssl_certificate     /etc/ssl/cpanel/default.crt;
+    ssl_certificate_key /etc/ssl/cpanel/default.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    server_name _;
+    default_type text/plain;
+    return 404 "No website is configured for this domain.\n";
+}
+EOF
+    ln -sfn /etc/nginx/sites-available/00-default.conf /etc/nginx/sites-enabled/00-default.conf
     nginx -t || die "nginx configuration test failed"
     systemctl enable --now nginx
     systemctl reload nginx
