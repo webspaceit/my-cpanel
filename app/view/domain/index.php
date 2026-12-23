@@ -402,6 +402,7 @@ function openAddDomain() {
                 type:          type,
                 document_root: document.getElementById('dom-root').value.trim(),
                 redirect_url: document.getElementById('dom-redirect').value.trim(),
+                auto_ssl:      document.getElementById('dom-ssl').checked ? 1 : 0,
                 enabled: 1
             });
         }
@@ -422,6 +423,11 @@ function openAddDomain() {
     /* Optional fields must not block submission when left empty */
     document.getElementById('dom-root').removeAttribute('required');
     document.getElementById('dom-redirect').removeAttribute('required');
+
+    const sslWrap = document.createElement('div');
+    sslWrap.className = 'fm-field';
+    sslWrap.innerHTML = '<label style="display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer;margin:0;"><input type="checkbox" id="dom-ssl" checked style="width:auto;margin:0;accent-color:var(--accent, #3b5648);"> Issue SSL certificate (Let\'s Encrypt)</label>';
+    document.getElementById('modal-fields').appendChild(sslWrap);
 
     const syncSub = () => {
         const isSub = typeSel.value === 'subdomain';

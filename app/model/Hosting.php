@@ -72,13 +72,17 @@ class Hosting {
         }
         $root = $this->resolveDocRoot($domain, $docroot);
         $php  = $phpVersion ?: $this->defaultPhpVersion();
+        $meta = $this->meta($domain);
+        $ssl  = !empty($meta['ssl'])
+            && is_file('/etc/ssl/cpanel/' . $domain . '.crt')
+            && is_file('/etc/ssl/cpanel/' . $domain . '.key');
 
         $create = Host::priv(['site-create', $domain, $root]);
         if (!$create['ok']) {
             return ['ok' => false, 'message' => 'Could not create site: ' . $create['output']];
         }
 
-        $vhost = $this->writeVhost($domain, $root, false, $php);
+        $vhost = $this->writeVhost($domain, $root, $ssl, $php);
         if (!$vhost['ok']) {
             return ['ok' => false, 'message' => 'Could not write web server config: ' . $vhost['output']];
         }
@@ -87,7 +91,7 @@ class Hosting {
             'docroot'        => $root,
             'php'            => $php,
             'type'           => $type,
-            'ssl'            => false,
+            'ssl'            => $ssl,
             'provisioned_at' => date('Y-m-d H:i:s'),
         ]);
 

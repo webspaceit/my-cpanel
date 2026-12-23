@@ -236,7 +236,7 @@ function editorSave() {
     const btn = document.getElementById('btn-save');
     const sta = document.getElementById('ed-status');
     btn.disabled   = true;
-    btn.textContent = '&#128190; Saving…';
+    btn.innerHTML   = '&#128190; Saving…';
     sta.textContent = 'Saving…';
 
     fetch(ED_BASE + '/api/files/save', {

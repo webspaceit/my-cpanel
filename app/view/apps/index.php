@@ -207,8 +207,9 @@ async function wpInstall(btn) {
         admin_user: document.getElementById('wp-user').value,
         admin_password: document.getElementById('wp-pass').value
     }).then(r => {
-        document.getElementById('wp-result').innerHTML = '<div class="alert ok">' + r.message + '<br><a href="' + r.url + '/wp-admin/" target="_blank" rel="noopener">Open WordPress admin</a></div>';
-        toast('WordPress installed');
+        const cls = r.ssl === false ? 'err' : 'ok';
+        document.getElementById('wp-result').innerHTML = '<div class="alert ' + cls + '">' + r.message + '<br><a href="' + r.url + '/wp-admin/" target="_blank" rel="noopener">Open WordPress admin</a></div>';
+        toast(r.ssl === false ? 'WordPress installed, but SSL failed' : 'WordPress installed', r.ssl === false ? 'warn' : undefined);
     }).catch(e => {
         document.getElementById('wp-result').innerHTML = '<div class="alert err">' + e.message + '</div>';
     }).finally(() => btn.disabled = false);

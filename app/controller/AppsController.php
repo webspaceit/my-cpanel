@@ -209,6 +209,17 @@ class AppsController extends Controller {
             $mkdir = Host::priv(['site-mkdir', $domain, 'public_html' . ($sub ? '/' . $sub : '')]);
             if (!$mkdir['ok']) throw new RuntimeException($mkdir['output']);
 
+            /* WordPress uses https URLs, so the domain needs a certificate. */
+            $sslOk = !empty($meta['ssl']);
+            $sslNote = '';
+            if (!$sslOk) {
+                $ssl = $this->hosting->issueSsl($domain, $adminEmail);
+                $sslOk = !empty($ssl['ok']);
+                if (!$sslOk) {
+                    $sslNote = ' SSL certificate not issued: ' . ($ssl['message'] ?? 'unknown error');
+                }
+            }
+
             $suffix = preg_replace('/[^a-z0-9]/', '_', $domain . ($sub ? '_' . $sub : ''));
             $suffix = trim(substr($suffix, 0, 40), '_');
             $dbName = 'wp_' . $suffix;
@@ -239,8 +250,9 @@ class AppsController extends Controller {
             if (!$r['ok']) throw new RuntimeException('WordPress install failed: ' . $r['output']);
             echo json_encode([
                 'success' => true,
-                'message' => 'WordPress installed at ' . $url,
+                'message' => 'WordPress installed at ' . $url . $sslNote,
                 'url'     => $url,
+                'ssl'     => $sslOk,
                 'admin'   => $adminUser,
                 'db'      => $dbName,
             ]);

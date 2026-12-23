@@ -135,6 +135,7 @@ class DomainController extends Controller {
         /* Provision files, vhost, DNS and mail. On a dev box this reports
            that the hosting engine is not installed but still saves the domain. */
         $provision = null;
+        $sslResult = null;
         try {
             $hosting = new Hosting();
             $provision = $hosting->provision($name, $type, $data['document_root'] ?? '', $data['php_version'] ?? '');
@@ -142,20 +143,29 @@ class DomainController extends Controller {
                 $this->domain->update($id, ['document_root' => $provision['docroot']]);
             }
             if (!empty($data['auto_ssl']) && !empty($provision['ok'])) {
-                $hosting->issueSsl($name, $data['email'] ?? '');
+                try {
+                    $sslResult = $hosting->issueSsl($name, $data['email'] ?? '');
+                } catch (Throwable $e) {
+                    $sslResult = ['ok' => false, 'message' => $e->getMessage()];
+                }
             }
             try { (new MailSystem())->sync(); } catch (Throwable $e) {}
         } catch (Throwable $e) {
             $provision = ['ok' => false, 'message' => $e->getMessage()];
         }
 
+        $message = $provision['message'] ?? '';
+        if ($sslResult !== null && empty($sslResult['ok'])) {
+            $message .= ' SSL certificate not issued: ' . ($sslResult['message'] ?? 'unknown error');
+        }
         $node = $this->domain->getById($id);
         echo json_encode([
             'success'    => true,
             'id'         => $id,
             'domain'     => $node,
             'provisioned'=> !empty($provision['ok']),
-            'message'    => $provision['message'] ?? '',
+            'ssl'        => $sslResult === null ? null : !empty($sslResult['ok']),
+            'message'    => trim($message),
         ]);
     }
 

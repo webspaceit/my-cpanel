@@ -127,6 +127,8 @@ async function genericSubmit(e) {
             if (result === 'close') { closeModal(); return; }
             if (result && result.success && result.provisioned === false) {
                 toast(result.message || 'Saved, but the website was not set up on the server', 'warn');
+            } else if (result && result.success && result.ssl === false) {
+                toast(result.message || 'Saved, but the SSL certificate was not issued', 'warn');
             } else {
                 toast('Saved');
             }

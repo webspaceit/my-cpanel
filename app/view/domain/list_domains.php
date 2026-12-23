@@ -72,10 +72,16 @@ function openAddAddonDomain() {
             name:          document.getElementById('addon-name').value.trim(),
             type:          'addon',
             document_root: document.getElementById('addon-root').value.trim(),
+            auto_ssl:      document.getElementById('addon-ssl').checked ? 1 : 0,
             enabled: 1
         })
     });
     document.getElementById('addon-root').removeAttribute('required');
+
+    const sslWrap = document.createElement('div');
+    sslWrap.className = 'fm-field';
+    sslWrap.innerHTML = '<label style="display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer;margin:0;"><input type="checkbox" id="addon-ssl" checked style="width:auto;margin:0;accent-color:var(--accent, #3b5648);"> Issue SSL certificate (Let\'s Encrypt)</label>';
+    document.getElementById('modal-fields').appendChild(sslWrap);
 }
 
 async function domSectionDelete(btn) {
