@@ -264,6 +264,12 @@
                     if (sub) sub.classList.toggle('open');
                     link.setAttribute('aria-expanded', link.classList.contains('open') ? 'true' : 'false');
                 }
+                if (link.classList.contains('active')) {
+                    link.classList.add('open');
+                    var activeSub = document.getElementById(link.getAttribute('data-sub'));
+                    if (activeSub) activeSub.classList.add('open');
+                    link.setAttribute('aria-expanded', 'true');
+                }
                 link.addEventListener('click', function (e) {
                     e.preventDefault();
                     toggle();

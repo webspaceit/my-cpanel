@@ -1989,11 +1989,9 @@ body.pl-body {
 .side-sub.active { color: #f0c264; font-weight: 700; }
 
 .side-submenu { display: none; margin-bottom: 4px; }
-.side-link.active + .side-submenu,
 .side-link.open + .side-submenu,
 .side-submenu.open { display: block; }
 .side-chev { margin-left: auto; font-size: 18px; opacity: .8; transition: transform .18s; }
-.side-link.active .side-chev,
 .side-link.open .side-chev { transform: rotate(180deg); }
 html.side-collapsed .side-submenu { display: none !important; }
 @media (max-width: 860px) { .side-submenu { display: none !important; } }
