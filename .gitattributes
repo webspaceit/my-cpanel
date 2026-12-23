@@ -1,0 +1,5 @@
+# Linux shell scripts must stay LF, even when packed on Windows (core.autocrlf=true).
+bin/cpanel-helper text eol=lf
+deploy/ubuntu/install.sh text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf

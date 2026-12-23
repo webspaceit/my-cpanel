@@ -125,7 +125,11 @@ async function genericSubmit(e) {
         .then(modalOnSave)
         .then(result => {
             if (result === 'close') { closeModal(); return; }
-            toast('Saved');
+            if (result && result.success && result.provisioned === false) {
+                toast(result.message || 'Saved, but the website was not set up on the server', 'warn');
+            } else {
+                toast('Saved');
+            }
             closeModal();
             setTimeout(() => location.reload(), 350);
         })

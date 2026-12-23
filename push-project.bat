@@ -120,7 +120,7 @@ rem ---------- 4. deploy ----------
 echo.
 echo [5/5] Deploying files to %SRV_PATH% ...
 rem No "!" characters in the remote command: delayed expansion would eat them.
-"%SSH_EXE%" %SSH_KEYARG% %SSH_OPTS% %SRV_USER%@%SRV_HOST% "cd %SRV_PATH% && tar xzf /tmp/cpanel-deploy.tar.gz && rm -f /tmp/cpanel-deploy.tar.gz && chown -R root:www-data %SRV_PATH% && chmod -R a+rX %SRV_PATH% && test -f %SRV_PATH%/.env && chmod 640 %SRV_PATH%/.env && chown root:www-data %SRV_PATH%/.env && chown -R www-data:www-data %SRV_PATH%/data %SRV_PATH%/runtime && chmod -R 775 %SRV_PATH%/data %SRV_PATH%/runtime && install -m 755 %SRV_PATH%/bin/cpanel-helper /usr/local/bin/cpanel-helper && php -l index.php >/dev/null && php -l app/model/PanelUser.php >/dev/null && php -l app/controller/PanelUserController.php >/dev/null && echo DEPLOY_OK"
+"%SSH_EXE%" %SSH_KEYARG% %SSH_OPTS% %SRV_USER%@%SRV_HOST% "cd %SRV_PATH% && tar xzf /tmp/cpanel-deploy.tar.gz && rm -f /tmp/cpanel-deploy.tar.gz && chown -R root:www-data %SRV_PATH% && chmod -R a+rX %SRV_PATH% && test -f %SRV_PATH%/.env && chmod 640 %SRV_PATH%/.env && chown root:www-data %SRV_PATH%/.env && chown -R www-data:www-data %SRV_PATH%/data %SRV_PATH%/runtime && chmod -R 775 %SRV_PATH%/data %SRV_PATH%/runtime && install -m 755 %SRV_PATH%/bin/cpanel-helper /usr/local/bin/cpanel-helper && sed -i 's/\r$//' /usr/local/bin/cpanel-helper && php -l index.php >/dev/null && php -l app/model/PanelUser.php >/dev/null && php -l app/controller/PanelUserController.php >/dev/null && echo DEPLOY_OK"
 if errorlevel 1 goto deploy_failed
 
 if exist "%TARBALL%" del "%TARBALL%" >nul 2>&1
