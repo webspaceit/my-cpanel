@@ -19,7 +19,7 @@ $suffix = fn($s) => $s !== '' ? '<span class="pc-suffix">' . e($s) . '</span>' :
     <div class="panel-head"><span>&#9881; Update Panel Configuration</span></div>
     <div class="panel-body">
         <div class="pc-grid">
-            <div class="pc-field">
+            <div class="pc-field" id="hostname">
                 <label for="pc-hostname">Hostname / Panel Domain <span class="pc-info" title="The domain name used to open this panel.">i</span></label>
                 <input type="text" id="pc-hostname" name="hostname" value="<?php echo e($cfg['hostname']); ?>" placeholder="cpanel.example.com" required>
             </div>

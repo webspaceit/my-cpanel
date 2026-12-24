@@ -104,6 +104,7 @@
                 'send'    => '<path d="M21 3L3 10l7 3 3 7z"/><path d="M10 13l11-10"/>',
                 'bolt'    => '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
                 'dns'     => '<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5V12M12 12l-6 5M12 12l6 5"/>',
+                'net'     => '<rect x="2" y="14" width="20" height="7" rx="1.5"/><rect x="2" y="3" width="20" height="7" rx="1.5"/><path d="M6 6.5h.01M6 17.5h.01"/>',
                 'lock'    => '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
                 'cron'    => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
                 'archive' => '<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8"/><path d="M10 12h4"/>',
@@ -189,6 +190,21 @@
         <a class="side-sub<?php echo $avPath === '/domains/park' ? ' active' : ''; ?>" href="<?php echo $base; ?>/domains/park" style="padding-left:12px;font-size:10.5px;">Park a Domain</a>
         <a class="side-sub<?php echo $avPath === '/domains/forwarding' ? ' active' : ''; ?>" href="<?php echo $base; ?>/domains/forwarding" style="padding-left:12px;font-size:10.5px;">Domain Forwarding</a>
         <a class="side-sub<?php echo $avPath === '/domains/change-ip' ? ' active' : ''; ?>" href="<?php echo $base; ?>/domains/change-ip" style="padding-left:12px;font-size:10.5px;">Change Domain IP</a>
+        </div>
+        <button type="button" class="<?php echo $sideCls('/network'); ?>" data-sub="sideSubNetwork" aria-expanded="false">
+            <span class="side-icon"><?php echo $sideIco('net'); ?></span> Networking
+            <span class="side-chev" aria-hidden="true">&#9662;</span>
+        </button>
+        <div class="side-submenu" id="sideSubNetwork">
+        <a class="side-sub<?php echo $avPath === '/network/ips' ? ' active' : ''; ?>" href="<?php echo $base; ?>/network/ips" style="padding-left:12px;font-size:10.5px;">List IPs</a>
+        <a class="side-sub<?php echo $avPath === '/network/add-ip' ? ' active' : ''; ?>" href="<?php echo $base; ?>/network/add-ip" style="padding-left:12px;font-size:10.5px;">Add IP</a>
+        <a class="side-sub<?php echo $avPath === '/network/resolver' ? ' active' : ''; ?>" href="<?php echo $base; ?>/network/resolver" style="padding-left:12px;font-size:10.5px;">Resolver Configuration</a>
+        <a class="side-sub" href="<?php echo $base; ?>/config/panel#hostname" style="padding-left:12px;font-size:10.5px;">Change Hostname</a>
+        <a class="side-sub" href="<?php echo $base; ?>/domains/change-ip" style="padding-left:12px;font-size:10.5px;">Assign IPv6 Address</a>
+        <a class="side-sub" href="<?php echo $base; ?>/network/ips#add_allips" style="padding-left:12px;font-size:10.5px;">Rebuild IP's Pool</a>
+        <a class="side-sub<?php echo $avPath === '/network/ip-migration' ? ' active' : ''; ?>" href="<?php echo $base; ?>/network/ip-migration" style="padding-left:12px;font-size:10.5px;">IP Migration</a>
+        <a class="side-sub<?php echo $avPath === '/network/ip-usage' ? ' active' : ''; ?>" href="<?php echo $base; ?>/network/ip-usage" style="padding-left:12px;font-size:10.5px;">Show IP Address Usage</a>
+        <a class="side-sub<?php echo $avPath === '/network/reserved-ips' ? ' active' : ''; ?>" href="<?php echo $base; ?>/network/reserved-ips" style="padding-left:12px;font-size:10.5px;">Reserved/Locked IPs</a>
         </div>
         <a class="<?php echo $sideCls('/databases'); ?>" href="<?php echo $base; ?>/databases">
             <span class="side-icon"><?php echo $sideIco('db'); ?></span> Databases

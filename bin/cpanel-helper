@@ -1031,6 +1031,20 @@ print('panel configuration applied' + (': '+'; '.join(changed) if changed else '
 PY
     ;;
 
+resolver-set)
+    shift
+    [[ $# -ge 1 && $# -le 3 ]] || die "resolver-set needs 1 to 3 nameservers"
+    tmp="$(mktemp)"
+    for ns in "$@"; do
+        [[ "$ns" =~ ^[0-9a-fA-F:.]+$ ]] || die "invalid nameserver"
+        printf 'nameserver %s\n' "$ns" >> "$tmp"
+    done
+    printf 'options timeout:2 attempts:2\n' >> "$tmp"
+    cp "$tmp" /etc/resolv.conf
+    rm -f "$tmp"
+    echo "resolver configuration updated"
+    ;;
+
 *)
     echo "cpanel-helper: unknown command" >&2
     exit 2
