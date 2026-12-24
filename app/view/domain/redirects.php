@@ -1,17 +1,26 @@
 <?php
 $redirects = $redirects ?? [];
 $userName  = $_SESSION['panel_user']['username'] ?? 'root';
+$total     = count($redirects);
 ?>
 <div class="page-head">
     <div>
         <h1>&#128203; Redirect List</h1>
     </div>
-    <a class="btn btn-success" href="<?php echo $base; ?>/domains/forwarding">+ Domain Forwarding</a>
 </div>
 
 <div class="panel">
-    <div class="panel-body" style="padding:0;">
-        <table class="data">
+    <div class="panel-body">
+        <div style="font-weight:600;font-size:14px;margin-bottom:14px;">Total Redirects: <span><?php echo $total; ?></span></div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:10px;">
+            <span>Entries Per Page</span>
+            <select class="form-control" style="width:auto;padding:2px 26px 2px 8px;font-size:12px;">
+                <option value="50" selected>50</option>
+            </select>
+            <span>Results Found : <?php echo $total; ?></span>
+        </div>
+        <div style="overflow-x:auto;">
+        <table class="data" style="width:100%;">
             <thead>
                 <tr>
                     <th>Domain Name</th>
@@ -19,7 +28,7 @@ $userName  = $_SESSION['panel_user']['username'] ?? 'root';
                     <th>Path</th>
                     <th>Type</th>
                     <th>Address</th>
-                    <th style="text-align:right;">Action</th>
+                    <th style="width:34px;"></th>
                 </tr>
             </thead>
             <tbody>
@@ -33,15 +42,21 @@ $userName  = $_SESSION['panel_user']['username'] ?? 'root';
                     <td><?php echo htmlspecialchars($r['source_path']); ?></td>
                     <td><?php echo $r['redirect_type'] === '301' ? 'permanent' : 'temporary'; ?></td>
                     <td><a href="<?php echo htmlspecialchars($r['destination']); ?>" target="_blank" rel="noopener" style="font-size:13px;"><?php echo htmlspecialchars($r['destination']); ?></a></td>
-                    <td style="text-align:right;">
-                        <button class="btn btn-danger btn-sm" onclick="domRedirectDelete(this)">Delete</button>
+                    <td style="text-align:center;">
+                        <button type="button" class="rd-trash" title="Delete" onclick="domRedirectDelete(this)">&#128465;</button>
                     </td>
                 </tr>
                 <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
     </div>
 </div>
+
+<style>
+.rd-trash { background:none; border:none; cursor:pointer; font-size:15px; line-height:1; padding:2px 4px; color:#c0392b; }
+.rd-trash:hover { opacity:.75; }
+</style>
 
 <script>
 async function domRedirectDelete(btn) {

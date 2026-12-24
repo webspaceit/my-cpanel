@@ -5,7 +5,6 @@ $domains = $domains ?? [];
     <div>
         <h1>&#8618; Domain Forwarding</h1>
     </div>
-    <a class="btn btn-secondary" href="<?php echo $base; ?>/domains/redirects">Redirect List</a>
 </div>
 
 <div class="panel">

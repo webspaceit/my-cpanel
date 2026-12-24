@@ -1,6 +1,7 @@
 <?php
 $domains  = $domains ?? [];
 $serverIp = $serverIp ?? '127.0.0.1';
+$total    = count($domains);
 ?>
 <div class="page-head">
     <div>
@@ -9,8 +10,24 @@ $serverIp = $serverIp ?? '127.0.0.1';
 </div>
 
 <div class="panel">
-    <div class="panel-body" style="padding:0;">
-        <table class="data">
+    <div class="panel-body">
+        <div style="font-weight:600;font-size:14px;margin-bottom:14px;">Total Domains: <span><?php echo $total; ?></span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:13px;margin-bottom:10px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+                <span>Entries Per Page</span>
+                <select class="form-control" style="width:auto;padding:2px 26px 2px 8px;font-size:12px;">
+                    <option value="50" selected>50</option>
+                </select>
+                <span>Results Found : <?php echo $total; ?></span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+                <span>Page 1 of 1</span>
+                <input type="text" class="form-control" style="width:56px;padding:3px 6px;" inputmode="numeric">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="void(0)">Go</button>
+            </div>
+        </div>
+        <div style="overflow-x:auto;">
+        <table class="data" style="width:100%;">
             <thead>
                 <tr>
                     <th>#</th>
@@ -20,7 +37,7 @@ $serverIp = $serverIp ?? '127.0.0.1';
                     <th>IP Address</th>
                     <th>IPv6</th>
                     <th>Type</th>
-                    <th style="text-align:right;">Option</th>
+                    <th style="text-align:center;">Option</th>
                 </tr>
             </thead>
             <tbody>
@@ -35,16 +52,22 @@ $serverIp = $serverIp ?? '127.0.0.1';
                     <td>root</td>
                     <td><?php echo htmlspecialchars($d['ip'] ?: $serverIp); ?></td>
                     <td><?php echo $d['ipv6'] !== '' ? htmlspecialchars($d['ipv6']) : '&mdash;'; ?></td>
-                    <td><?php echo $d['type'] === 'main' ? 'Primary' : htmlspecialchars(ucfirst($d['type'])); ?></td>
-                    <td style="text-align:right;">
-                        <button class="btn btn-secondary btn-sm" onclick="openChangeIp(this)">Edit IP</button>
+                    <td><?php echo $d['type'] === 'main' ? 'Primary' : ($d['type'] === 'parked' ? 'Parked' : htmlspecialchars(ucfirst($d['type']))); ?></td>
+                    <td style="text-align:center;">
+                        <button type="button" class="cip-edit" title="Change IP" onclick="openChangeIp(this)">&#9998;</button>
                     </td>
                 </tr>
                 <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
     </div>
 </div>
+
+<style>
+.cip-edit { background:none; border:none; cursor:pointer; font-size:15px; line-height:1; padding:2px 4px; color:var(--accent, #3b5648); }
+.cip-edit:hover { opacity:.75; }
+</style>
 
 <script>
 function openChangeIp(btn) {
