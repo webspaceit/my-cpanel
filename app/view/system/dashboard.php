@@ -355,7 +355,7 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
             </div>
             <?php dshSectionEnd(); ?>
 
-            <?php dshSection('utils', '&#128736;', '#9c7a2e', 'Server Utilities', 18); ?>
+            <?php dshSection('utils', '&#128736;', '#9c7a2e', 'Server Utilities', 19); ?>
             <div class="dtiles">
                 <?php
                 $utilTiles = [
@@ -375,6 +375,7 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
                     ['&#128197;',  'Error Pages',             '/server/error-pages'],
                     ['&#128101;',  'Visitors',                '/server/visitors'],
                     ['&#128241;',  'Git Version Control',     '/server/git'],
+                    ['&#128241;',  'Git Deployment',          '/git-deploy'],
                     ['&#128190;',  'Web Disk',                '/server/webdisk'],
                     ['&#128190;',  'Backups &amp; Restore',   '/backups'],
                 ];

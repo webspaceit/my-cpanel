@@ -4,7 +4,10 @@
  */
 class Security {
     public function firewall() {
-        $status = Host::run('ufw status numbered 2>&1', 10);
+        // ufw needs root to read the rules, so use the helper when it is installed.
+        $status = Host::hasHelper()
+            ? Host::priv(['firewall', 'status'], null, 15)
+            : Host::run('ufw status numbered 2>&1', 10);
         $active = stripos($status['output'], 'Status: active') !== false;
         $rules = [];
         foreach (preg_split('/\r?\n/', $status['output']) as $line) {
@@ -30,7 +33,10 @@ class Security {
 
     public function fail2ban() {
         $jails = [];
-        $status = Host::run('fail2ban-client status 2>&1', 10);
+        // fail2ban-client needs root to read the jails, so use the helper when it is installed.
+        $status = Host::hasHelper()
+            ? Host::priv(['fail2ban', 'status'], null, 15)
+            : Host::run('fail2ban-client status 2>&1', 10);
         if (preg_match('/Jail list:\s*(.+)$/i', $status['output'], $m)) {
             foreach (preg_split('/[\s,]+/', trim($m[1])) as $jail) {
                 if ($jail === '') continue;

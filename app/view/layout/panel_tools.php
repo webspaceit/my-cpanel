@@ -176,6 +176,7 @@ return [
     ['Server Utilities', 'Error Pages', '/server/error-pages'],
     ['Server Utilities', 'Visitors', '/server/visitors'],
     ['Server Utilities', 'Git Version Control', '/server/git'],
+    ['Server Utilities', 'Git Deployment', '/git-deploy'],
     ['Server Utilities', 'Web Disk', '/server/webdisk'],
     ['Server Utilities', 'Backups & Restore', '/backups'],
 ];

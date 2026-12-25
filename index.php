@@ -31,6 +31,7 @@ require_once __DIR__ . '/app/model/MailSystem.php';
 require_once __DIR__ . '/app/model/Security.php';
 require_once __DIR__ . '/app/model/Network.php';
 require_once __DIR__ . '/app/model/ImportManager.php';
+require_once __DIR__ . '/app/model/GitDeploy.php';
 require_once __DIR__ . '/app/controller/BaseController.php';
 require_once __DIR__ . '/app/controller/AuthController.php';
 require_once __DIR__ . '/app/controller/SystemController.php';
@@ -54,12 +55,13 @@ require_once __DIR__ . '/app/controller/McpController.php';
 require_once __DIR__ . '/app/controller/PlanController.php';
 require_once __DIR__ . '/app/controller/ResellerController.php';
 require_once __DIR__ . '/app/controller/NetworkController.php';
+require_once __DIR__ . '/app/controller/GitDeployController.php';
 
 if (!defined('DATA_DIR')) {
     define('DATA_DIR', __DIR__ . '/data');
 }
 if (!defined('PANEL_ASSET_VER')) {
-    define('PANEL_ASSET_VER', '20261225b');
+    define('PANEL_ASSET_VER', '20261225c');
 }
 $GLOBALS['panelConfig'] = require __DIR__ . '/app/config/config.php';
 
@@ -470,6 +472,13 @@ $router->addRoute('POST', '/api/server/notices/dismiss',   'ServerController', '
 $router->addRoute('POST', '/api/server/notices/delete',    'ServerController', 'apiNoticeDelete');
 $router->addRoute('POST', '/api/server/news',              'ServerController', 'apiNewsSave');
 $router->addRoute('POST', '/api/server/system-mail',       'ServerController', 'apiSystemMailSave');
+
+// Git deployment
+$router->addRoute('GET',    '/git-deploy',              'GitDeployController', 'index');
+$router->addRoute('POST',   '/api/git-deploy',          'GitDeployController', 'apiSave');
+$router->addRoute('GET',    '/api/git-deploy/{id}',     'GitDeployController', 'apiShow');
+$router->addRoute('POST',   '/api/git-deploy/{id}/run', 'GitDeployController', 'apiRun');
+$router->addRoute('DELETE', '/api/git-deploy/{id}',     'GitDeployController', 'apiDelete');
 
 // Webmail
 $router->addRoute('GET', '/webmail', 'WebmailController', 'login');

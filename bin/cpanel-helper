@@ -267,6 +267,84 @@ git-delete)
     echo "repository deleted"
     ;;
 
+git-deploy)
+    need git
+    url="${1:-}"
+    branch="${2:-}"
+    target="${3:-}"
+    clean="${4:-0}"
+
+    [[ -n "$url" && "$url" != -* ]] || die "invalid repository URL"
+    if [[ "$url" =~ ^(https?|ssh|git)://[^[:space:]]+$ ]]; then :
+    elif [[ "$url" =~ ^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[A-Za-z0-9._/-]+$ ]]; then :
+    elif [[ "$url" =~ ^/var/www/git/[A-Za-z0-9][A-Za-z0-9._-]*$ && "$url" != *..* ]]; then :
+    else die "invalid repository URL"; fi
+
+    [[ "$branch" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$ ]] || die "invalid branch name"
+    [[ "$branch" != *..* && "$branch" != */ && "$branch" != *//* && "$branch" != *.lock ]] || die "invalid branch name"
+
+    [[ "$target" == /var/www/* && "$target" != *..* && "$target" != *[[:space:]]* ]] || die "deploy path must be under /var/www"
+    target="${target%/}"
+    [[ "$target" != "/var/www" && -n "$(basename "$target")" ]] || die "invalid deploy path"
+
+    parent="$(dirname "$target")"
+    missing=()
+    probe="$parent"
+    while [[ ! -d "$probe" && "$probe" != "/" ]]; do
+        missing=("$probe" "${missing[@]}")
+        probe="$(dirname "$probe")"
+    done
+    mkdir -p "$parent"
+    real_parent="$(realpath "$parent")"
+    [[ "$real_parent" == /var/www/* ]] || die "deploy path must be under /var/www"
+    target="$real_parent/$(basename "$target")"
+    case "$target" in
+        /var/www/cpanel|/var/www/cpanel/*|/var/www/git|/var/www/git/*|/var/www/webdisk|/var/www/webdisk/*)
+            die "deploy path is reserved" ;;
+    esac
+    for m in "${missing[@]}"; do
+        chown "$WEB_USER":"$WEB_USER" "$m"
+    done
+
+    tmp_home="$(mktemp -d)"
+    trap 'rm -rf "$tmp_home"' EXIT
+    chown "$WEB_USER":"$WEB_USER" "$tmp_home"
+    git_web() {
+        if command -v runuser >/dev/null 2>&1; then
+            runuser -u "$WEB_USER" -- env HOME="$tmp_home" GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=/bin/false git -c 'safe.directory=*' "$@"
+        else
+            sudo -u "$WEB_USER" -H env HOME="$tmp_home" GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=/bin/false git -c 'safe.directory=*' "$@"
+        fi
+    }
+
+    if [[ -d "$target/.git" ]]; then
+        chown -R "$WEB_USER":"$WEB_USER" "$target"
+        if git_web -C "$target" remote get-url origin >/dev/null 2>&1; then
+            git_web -C "$target" remote set-url origin "$url" || die "cannot set repository origin"
+        else
+            git_web -C "$target" remote add origin "$url" || die "cannot add repository origin"
+        fi
+        git_web -C "$target" fetch --prune origin "+refs/heads/$branch:refs/remotes/origin/$branch" || die "git fetch failed"
+        git_web -C "$target" checkout -f -B "$branch" "origin/$branch" || die "branch $branch not found in repository"
+        if [[ "$clean" == "1" ]]; then
+            git_web -C "$target" clean -fd || die "git clean failed"
+        fi
+    else
+        if [[ -e "$target" ]]; then
+            [[ -d "$target" && -z "$(ls -A "$target")" ]] || die "deploy path exists and is not empty (use an empty folder or an existing Git clone)"
+        else
+            mkdir "$target"
+        fi
+        chown -R "$WEB_USER":"$WEB_USER" "$target"
+        git_web clone --branch "$branch" --single-branch "$url" "$target" || die "git clone failed"
+    fi
+
+    chown -R "$WEB_USER":"$WEB_USER" "$target"
+    commit="$(git_web -C "$target" log -1 --format='%h %s' 2>/dev/null || true)"
+    echo "Deployed branch $branch to $target"
+    [[ -n "$commit" ]] && echo "__COMMIT__ $commit"
+    ;;
+
 webdisk-create)
     name="${1:-}"
     [[ "$name" =~ ^[a-z0-9][a-z0-9._-]{2,31}$ ]] || die "invalid web disk username"

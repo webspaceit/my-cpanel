@@ -135,6 +135,7 @@ Legend:
 | Error Pages | `/server/error-pages` | Native | Edits per-domain 403/404/500 pages and enables vhost directives. |
 | Visitors | `/server/visitors` | Native | Access-log visitor report (IPs, pages, user agents). |
 | Git Version Control | `/server/git` | Native | Creates bare repositories under `/var/www/git`, shows branches, recent commits and working-tree status. |
+| Git Deployment | `/git-deploy` | Native | Clones or updates a Git repository into a website folder under `/var/www`, runs as `www-data` through the helper, and keeps the last deploy log. |
 | Web Disk | `/server/webdisk` | Native | WebDAV accounts and endpoint `/webdav/`. |
 | Backups & Restore | `/backups` | Native | Creates archives, restores databases/mail, downloads backups. |
 

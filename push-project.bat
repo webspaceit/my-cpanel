@@ -66,8 +66,14 @@ echo.
 
 rem ---------- 0. check the server login first ----------
 echo [1/5] Checking server login ...
-"%SSH_EXE%" %SSH_KEYARG% %SSH_OPTS% %SRV_USER%@%SRV_HOST% "echo LOGIN_OK"
-if errorlevel 1 goto login_failed
+set "SSH_LOG=%TEMP%\cpanel-deploy-ssh.log"
+"%SSH_EXE%" %SSH_KEYARG% %SSH_OPTS% %SRV_USER%@%SRV_HOST% "echo LOGIN_OK" >"%SSH_LOG%" 2>&1
+if errorlevel 1 (
+    type "%SSH_LOG%"
+    findstr /c:"timed out" "%SSH_LOG%" >nul && goto login_timeout
+    goto login_failed
+)
+type "%SSH_LOG%"
 echo       Login OK.
 
 echo.
@@ -158,6 +164,24 @@ echo.
 echo Create it with:
 echo   ssh-keygen -t ed25519 -f "%SSH_KEY%" -N ""
 echo Then add the .pub file to /root/.ssh/authorized_keys on the server.
+goto failed_hint_free
+
+:login_timeout
+echo.
+echo ERROR: %SRV_HOST% did not answer on the SSH port.
+echo   Nothing was committed, pushed or deployed.
+echo   The server is up, but SSH from this PC is blocked or filtered.
+echo   The firewall or fail2ban on the server may block this IP.
+echo.
+echo Fix it in the panel at %LIVE_URL% :
+echo   1. Security ^> Fail2ban -^> click unban for your IP if it is listed.
+echo   2. Security ^> Firewall -^> delete a deny rule for your IP,
+echo      or add an allow rule for your IP.
+echo   3. Security ^> SSH -^> check the SSH port.
+echo   If SSH still times out, ask the server provider to allow SSH
+echo   from your IP (find it at https://api.ipify.org).
+echo.
+echo Then run this script again.
 goto failed_hint_free
 
 :login_failed
