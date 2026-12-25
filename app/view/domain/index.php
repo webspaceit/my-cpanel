@@ -357,9 +357,6 @@ $redirCount  = count($redirects);
 }
 .dom-tile-icon  { font-size: 21px; line-height: 1; height: 26px; display: grid; place-items: center; color: var(--accent, #3b5648); }
 .dom-tile-label { font-size: 11.5px; font-weight: 600; line-height: 1.3; color: #3d473f; }
-.sub-row { display: flex; align-items: stretch; min-width: 0; }
-.sub-row input { flex: 1 1 120px; min-width: 90px; border-radius: 6px 0 0 6px; border-right: none; }
-.sub-row select { flex: 0 1 190px; width: auto; max-width: 55%; min-width: 0; border-radius: 0 6px 6px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
 
 <!-- ============================================================
@@ -373,12 +370,6 @@ function scrollToSection(id) {
 
 /* ---- Add Domain (generic / parked) ---- */
 function openAddDomain() {
-    const parentDomains = <?php echo json_encode(
-        array_values(array_map(fn($d) => $d['name'],
-            array_filter($domains, fn($d) => in_array($d['type'], ['main','addon']))
-        ))
-    ); ?>;
-
     openModal({
         title: 'Add Domain',
         fields: [
@@ -394,12 +385,7 @@ function openAddDomain() {
         submit: 'Add Domain',
         onSave: () => {
             const type = document.getElementById('dom-type').value;
-            let name   = document.getElementById('dom-name').value.trim();
-            if (type === 'subdomain') {
-                const parent = document.getElementById('dom-parent').value;
-                /* parent is a prefix-less name; combine prefix + parent */
-                if (parent && name) name = name.replace(/\.+$/, '') + '.' + parent;
-            }
+            const name = document.getElementById('dom-name').value.trim();
             apiRequest('/domains', 'POST', {
                 name:          name,
                 type:          type,
@@ -411,17 +397,7 @@ function openAddDomain() {
         }
     });
 
-    /* Insert a parent-domain picker that appears only for Subdomain */
     const typeSel = document.getElementById('dom-type');
-    const parentWrap = document.createElement('div');
-    parentWrap.id = 'dom-parent-wrap';
-    parentWrap.style.display = 'none';
-    parentWrap.innerHTML = parentDomains.length
-        ? `<label for="dom-parent">Parent Domain</label>` +
-          `<select id="dom-parent">${parentDomains.map(d => `<option value="${d}">.${d}</option>`).join('')}</select>`
-        : `<label for="dom-parent">Parent Domain</label>` +
-          `<select id="dom-parent"><option value="">(no parent domain configured)</option></select>`;
-    typeSel.insertAdjacentElement('afterend', parentWrap);
 
     /* Optional fields must not block submission when left empty */
     document.getElementById('dom-root').removeAttribute('required');
@@ -433,14 +409,10 @@ function openAddDomain() {
     document.getElementById('modal-fields').appendChild(sslWrap);
 
     const syncSub = () => {
-        const isSub = typeSel.value === 'subdomain';
-        parentWrap.style.display = isSub ? 'block' : 'none';
         const nameInput = document.getElementById('dom-name');
-        if (isSub) {
-            nameInput.placeholder = 'prefix, e.g. blog';
-        } else {
-            nameInput.placeholder = 'e.g. example.com';
-        }
+        nameInput.placeholder = typeSel.value === 'subdomain'
+            ? 'full subdomain, e.g. sms.example.com'
+            : 'e.g. example.com';
     };
     typeSel.addEventListener('change', syncSub);
     syncSub();
@@ -464,18 +436,15 @@ function openAddAddon() {
     });
 }
 
-/* ---- Add Subdomain (custom layout matching cPanel style) ---- */
+/* ---- Add Subdomain (full subdomain name + folder with the same name) ---- */
 function openAddSubdomain() {
-    /* Collect parent domains from the page for the dropdown */
+    /* Known parent domains — the typed subdomain must end with one of them */
     const parentDomains = <?php echo json_encode(
         array_values(array_map(fn($d) => $d['name'],
             array_filter($domains, fn($d) => in_array($d['type'], ['main','addon']))
         ))
     ); ?>;
-
-    const parentOpts = parentDomains.length
-        ? parentDomains.map(d => `<option value="${d}">.${d}</option>`).join('')
-        : `<option value="">— no parent domain —</option>`;
+    window.__subParents = parentDomains;
 
     /* Use openModal to register the submit handler, then replace fields content */
     openModal({
@@ -487,7 +456,7 @@ function openAddSubdomain() {
     });
 
     document.getElementById('modal-fields').innerHTML = `
-        <div style="display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:20px;">
+        <div style="display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,.68fr);gap:20px;">
 
             <!-- Left column -->
             <div>
@@ -498,26 +467,22 @@ function openAddSubdomain() {
                     <option value="parked">Alias / Parked Domain</option>
                 </select>
 
-                <div id="sub-prefix-row" style="display:block;">
-                    <label for="sub-prefix" style="margin-top:18px;">Subdomain</label>
-                    <div class="sub-row">
-                        <input type="text" id="sub-prefix"
-                               placeholder="e.g. blog"
-                               oninput="updateSubPath()">
-                        <select id="sub-parent"
-                                onchange="updateSubPath()">
-                            ${parentOpts}
-                        </select>
-                    </div>
+                <label for="sub-domain" id="sub-domain-label" style="margin-top:18px;">Subdomain</label>
+                <input type="text" id="sub-domain"
+                       placeholder="e.g. sms.rosegardenhs.edu.bd"
+                       oninput="updateSubPath()">
+                <div id="sub-domain-hint" style="font-size:12px;color:var(--muted,#7a8590);margin-top:5px;">
+                    Enter the full subdomain name. The folder uses the same name.
                 </div>
 
                 <label style="margin-top:18px;">Domain Path</label>
                 <div style="display:flex;align-items:center;border:1px solid var(--border,#d7dce2);border-radius:6px;overflow:hidden;">
                     <span id="sub-path-prefix"
-                          style="padding:9px 12px;background:#f7f8f2;color:var(--muted,#7a8590);font-size:13px;white-space:nowrap;border-right:1px solid var(--border,#d7dce2);">/home/cpanel/</span>
+                          style="padding:9px 8px;background:#f7f8f2;color:var(--muted,#7a8590);font-size:12.5px;white-space:nowrap;border-right:1px solid var(--border,#d7dce2);">/var/www/</span>
                     <input type="text" id="sub-path-suffix"
-                           value="public_html/"
-                           style="border:none;border-radius:0;flex:1;min-width:0;box-shadow:none;">
+                           value=""
+                           placeholder="sms.rosegardenhs.edu.bd/public_html/"
+                           style="border:none;border-radius:0;flex:1;min-width:0;box-shadow:none;font-size:12.5px;">
                 </div>
             </div>
 
@@ -537,59 +502,57 @@ function openAddSubdomain() {
 
         </div>`;
 
-    document.getElementById('sub-prefix').focus();
+    document.getElementById('sub-domain').focus();
 }
 
 function updateSubPath() {
-    const prefix = (document.getElementById('sub-prefix').value.trim() || 'sub').toLowerCase();
+    const name = document.getElementById('sub-domain').value.trim().toLowerCase();
     const suffix = document.getElementById('sub-path-suffix');
-    if (suffix) suffix.value = prefix + '/public_html/';
+    if (suffix) suffix.value = name ? name + '/public_html/' : '';
 }
 
 function toggleSubdomainRow() {
-    const type = document.getElementById('sub-type').value;
-    const row  = document.getElementById('sub-prefix-row');
-    const lbl  = document.querySelector('label[for="sub-prefix"]');
-    if (!row) return;
+    const type  = document.getElementById('sub-type').value;
+    const label = document.getElementById('sub-domain-label');
+    const input = document.getElementById('sub-domain');
+    const hint  = document.getElementById('sub-domain-hint');
+    if (!label || !input) return;
 
     if (type === 'subdomain') {
-        row.style.display = 'block';
-        /* restore split input label */
-        if (lbl) lbl.textContent = 'Subdomain';
-        /* swap the prefix field back to placeholder mode */
-        const pfxInput = document.getElementById('sub-prefix');
-        if (pfxInput) pfxInput.placeholder = 'e.g. blog';
+        label.textContent = 'Subdomain';
+        input.placeholder = 'e.g. sms.rosegardenhs.edu.bd';
+        if (hint) { hint.style.display = 'block'; hint.textContent = 'Enter the full subdomain name. The folder uses the same name.'; }
+    } else if (type === 'addon') {
+        label.textContent = 'Addon Domain';
+        input.placeholder = 'e.g. mysite.com';
+        if (hint) { hint.style.display = 'block'; hint.textContent = 'Enter the full domain name. The folder uses the same name.'; }
     } else {
-        row.style.display = 'none';
-        /* for addon/parked we need a plain domain name field — repurpose sub-prefix */
-        row.style.display = 'block';
-        /* replace split row with a single full-width input */
-        row.innerHTML = `
-            <label for="sub-prefix" style="margin-top:18px;">Domain Name</label>
-            <input type="text" id="sub-prefix"
-                   placeholder="e.g. mysite.com"
-                   style="width:100%;"
-                   oninput="updateSubPath()">`;
+        label.textContent = 'Alias / Parked Domain';
+        input.placeholder = 'e.g. myolddomain.com';
+        if (hint) hint.style.display = 'none';
     }
+    updateSubPath();
 }
 
 async function addSubdomainSave() {
-    const prefix   = (document.getElementById('sub-prefix').value || '').trim();
-    const parentEl = document.getElementById('sub-parent');
-    const parent   = parentEl ? parentEl.value : '';
+    const fullName = (document.getElementById('sub-domain').value || '').trim().toLowerCase().replace(/\.+$/, '');
     const type     = document.getElementById('sub-type').value;
     const pathPfx  = document.getElementById('sub-path-prefix').textContent.trim();
     const pathSfx  = (document.getElementById('sub-path-suffix').value || '').trim();
     const ssl      = document.getElementById('sub-ssl') && document.getElementById('sub-ssl').checked;
 
-    /* For subdomain: combine prefix + parent. For addon/parked: use the typed domain name directly. */
-    const fullName = (type === 'subdomain' && parent && prefix)
-        ? prefix + '.' + parent
-        : prefix;
+    if (!/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?\.[a-z]{2,}$/.test(fullName)) {
+        throw new Error('Enter a valid full domain name, e.g. sms.rosegardenhs.edu.bd');
+    }
+    if (type === 'subdomain') {
+        const parents = window.__subParents || [];
+        const ok = parents.some(p => fullName.endsWith('.' + p.toLowerCase()));
+        if (!ok) {
+            throw new Error('Subdomain must end with ' + (parents.length ? '.' + parents[0] : 'a parent domain'));
+        }
+    }
 
-    if (!fullName) throw new Error('Please enter a domain name.');
-
-    /* 1. Create the domain */
+    /* 1. Create the domain. The folder uses the full subdomain name. */
     await apiRequest('/domains', 'POST', {
         name:          fullName,
         type:          type,

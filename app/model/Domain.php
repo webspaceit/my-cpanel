@@ -84,8 +84,7 @@ class Domain {
         $redirect = trim($data['redirect_url'] ?? '');
 
         if ($type === 'subdomain' && $docRoot === '') {
-            $parts   = explode('.', $name);
-            $docRoot = ($parts[0] ?? 'sub') . '/';
+            $docRoot = '/var/www/' . $name . '/public_html';
         }
         if ($type !== 'addon' && $docRoot === '') {
             $docRoot = '/';
