@@ -446,6 +446,11 @@ function openAddSubdomain() {
     ); ?>;
     window.__subParents = parentDomains;
 
+    const parentOptions = parentDomains.map(p =>
+        '<option value="' + p + '">' + p + '</option>'
+    ).join('');
+    const firstParent = parentDomains[0] || '';
+
     /* Use openModal to register the submit handler, then replace fields content */
     openModal({
         title:  'Create Subdomain',
@@ -467,12 +472,19 @@ function openAddSubdomain() {
                     <option value="parked">Alias / Parked Domain</option>
                 </select>
 
+                <div id="sub-parent-wrap">
+                    <label for="sub-parent" style="margin-top:18px;">Main Domain</label>
+                    <select id="sub-parent" onchange="updateSubParent()">
+                        ${parentOptions}
+                    </select>
+                </div>
+
                 <label for="sub-domain" id="sub-domain-label" style="margin-top:18px;">Subdomain</label>
                 <input type="text" id="sub-domain"
-                       placeholder="e.g. sms.rosegardenhs.edu.bd"
+                       placeholder="e.g. sms.${firstParent}"
                        oninput="updateSubPath()">
                 <div id="sub-domain-hint" style="font-size:12px;color:var(--muted,#7a8590);margin-top:5px;">
-                    Enter the full subdomain name. The folder uses the same name.
+                    Enter the full subdomain name, e.g. sms.${firstParent}. The folder uses the same name.
                 </div>
 
                 <label style="margin-top:18px;">Domain Path</label>
@@ -502,13 +514,82 @@ function openAddSubdomain() {
 
         </div>`;
 
+    /* Bare label (e.g. "sms") is completed with the selected main domain on blur */
+    document.getElementById('sub-domain').addEventListener('blur', completeSubName);
+
     document.getElementById('sub-domain').focus();
 }
 
+function subParentList() {
+    return window.__subParents || [];
+}
+
+/* Longest parent domain that the name ends with */
+function matchSubParent(name) {
+    const lower = (name || '').toLowerCase();
+    return subParentList()
+        .filter(p => lower.endsWith('.' + p.toLowerCase()))
+        .sort((a, b) => b.length - a.length)[0] || '';
+}
+
+function subHint(parent) {
+    const hint = document.getElementById('sub-domain-hint');
+    if (!hint) return;
+    hint.textContent = parent
+        ? 'Enter the full subdomain name, e.g. sms.' + parent + '. The folder uses the same name.'
+        : 'Enter the full subdomain name. The folder uses the same name.';
+}
+
 function updateSubPath() {
-    const name = document.getElementById('sub-domain').value.trim().toLowerCase();
+    const input = document.getElementById('sub-domain');
+    if (!input) return;
+    const name = input.value.trim().toLowerCase();
     const suffix = document.getElementById('sub-path-suffix');
     if (suffix) suffix.value = name ? name + '/public_html/' : '';
+
+    /* Keep the Main Domain selector in sync with a typed full name */
+    const parentSel = document.getElementById('sub-parent');
+    if (parentSel && name.indexOf('.') !== -1) {
+        const matched = matchSubParent(name);
+        if (matched) parentSel.value = matched;
+    }
+}
+
+/* Called when the Main Domain selector changes */
+function updateSubParent() {
+    const parentSel = document.getElementById('sub-parent');
+    const input = document.getElementById('sub-domain');
+    if (!parentSel || !input) return;
+    const parent = parentSel.value;
+
+    let val = input.value.trim().toLowerCase();
+    if (val && val.indexOf('.') === -1) {
+        /* Bare label: sms -> sms.parent */
+        val = val + '.' + parent.toLowerCase();
+        input.value = val;
+    } else if (val) {
+        /* Replace a known old parent suffix with the selected one */
+        const oldParent = matchSubParent(val);
+        if (oldParent && oldParent.toLowerCase() !== parent.toLowerCase()) {
+            val = val.slice(0, val.length - oldParent.length) + parent.toLowerCase();
+            input.value = val;
+        }
+    }
+
+    if (input.placeholder) input.placeholder = 'e.g. sms.' + parent;
+    subHint(parent);
+    updateSubPath();
+}
+
+/* Complete a bare label like "sms" to "sms.<selected main domain>" */
+function completeSubName() {
+    const parentSel = document.getElementById('sub-parent');
+    const input = document.getElementById('sub-domain');
+    if (!parentSel || !input || !parentSel.value) return;
+    const val = input.value.trim().toLowerCase();
+    if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(val)) return;
+    input.value = val + '.' + parentSel.value.toLowerCase();
+    updateSubPath();
 }
 
 function toggleSubdomainRow() {
@@ -516,12 +597,17 @@ function toggleSubdomainRow() {
     const label = document.getElementById('sub-domain-label');
     const input = document.getElementById('sub-domain');
     const hint  = document.getElementById('sub-domain-hint');
+    const pWrap = document.getElementById('sub-parent-wrap');
+    const pSel  = document.getElementById('sub-parent');
     if (!label || !input) return;
 
+    if (pWrap) pWrap.style.display = type === 'subdomain' ? '' : 'none';
+
     if (type === 'subdomain') {
+        const parent = pSel ? pSel.value : '';
         label.textContent = 'Subdomain';
-        input.placeholder = 'e.g. sms.rosegardenhs.edu.bd';
-        if (hint) { hint.style.display = 'block'; hint.textContent = 'Enter the full subdomain name. The folder uses the same name.'; }
+        input.placeholder = 'e.g. sms.' + parent;
+        if (hint) { hint.style.display = 'block'; subHint(parent); }
     } else if (type === 'addon') {
         label.textContent = 'Addon Domain';
         input.placeholder = 'e.g. mysite.com';
@@ -545,10 +631,10 @@ async function addSubdomainSave() {
         throw new Error('Enter a valid full domain name, e.g. sms.rosegardenhs.edu.bd');
     }
     if (type === 'subdomain') {
-        const parents = window.__subParents || [];
-        const ok = parents.some(p => fullName.endsWith('.' + p.toLowerCase()));
-        if (!ok) {
-            throw new Error('Subdomain must end with ' + (parents.length ? '.' + parents[0] : 'a parent domain'));
+        const pSel   = document.getElementById('sub-parent');
+        const parent = (pSel && pSel.value) || subParentList()[0] || '';
+        if (!parent || !fullName.endsWith('.' + parent.toLowerCase())) {
+            throw new Error('Subdomain must end with .' + parent + ' (selected Main Domain)');
         }
     }
 
