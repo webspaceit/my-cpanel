@@ -51,6 +51,9 @@ if ($rootLabel === '') $rootLabel = 'root';
     <button class="fm-btn" id="btn-rename" onclick="fmRename()"    title="Rename"    disabled>&#9998; Rename</button>
     <button class="fm-btn" id="btn-edit"   onclick="fmEdit()"      title="Edit file" disabled>&#9997; Edit file</button>
     <div class="fm-sep"></div>
+    <button class="fm-btn" id="btn-zip"    onclick="fmZip()"       title="Compress to zip" disabled>&#128230; Zip</button>
+    <button class="fm-btn" id="btn-unzip"  onclick="fmUnzip()"     title="Extract zip" disabled>&#128230; Unzip</button>
+    <div class="fm-sep"></div>
     <button class="fm-btn" id="btn-perms"  onclick="fmChmod()"     title="Change mode" disabled>&#128274; Change mode</button>
     <div class="fm-sep"></div>
     <button class="fm-btn" onclick="fmToggleSearch()" title="Find">&#128270; Find</button>
@@ -221,6 +224,8 @@ if ($rootLabel === '') $rootLabel = 'root';
     <div class="fm-ctx-item" onclick="fmPaste()">     &#128203; Paste</div>
     <div class="fm-ctx-sep"></div>
     <div class="fm-ctx-item" onclick="fmDownload()">  &#8595; Download</div>
+    <div class="fm-ctx-item" id="ctx-zip" onclick="fmZip()">    &#128230; Zip</div>
+    <div class="fm-ctx-item" id="ctx-unzip" onclick="fmUnzip()"> &#128230; Unzip</div>
     <div class="fm-ctx-item" onclick="fmChmod()">     &#128274; Change mode</div>
     <div class="fm-ctx-sep"></div>
     <div class="fm-ctx-item fm-ctx-danger" onclick="fmDelete()">&#128465; Delete</div>
@@ -589,13 +594,17 @@ function updateToolbar() {
     const sel  = fmSelectedPaths();
     const one  = sel.length === 1;
     const any  = sel.length > 0;
-    const isFile = one && document.querySelector('.fm-row.fm-selected')?.dataset.type === 'file';
+    const selRow = document.querySelector('.fm-row.fm-selected');
+    const isFile = one && selRow?.dataset.type === 'file';
+    const isZip  = isFile && /\.zip$/i.test(selRow.dataset.name || '');
     setBtn('btn-copy',   any);
     setBtn('btn-cut',    any);
     setBtn('btn-delete', any);
     setBtn('btn-rename', one);
     setBtn('btn-dl',     one && isFile);
     setBtn('btn-edit',   one && isFile);
+    setBtn('btn-zip',    any);
+    setBtn('btn-unzip',  isZip);
     setBtn('btn-perms',  any);
     setBtn('btn-paste',  fmClipboard.paths.length > 0);
 }
@@ -716,6 +725,64 @@ function fmDownload() {
     const paths = fmSelectedPaths();
     if (paths.length === 1)
         window.location.href = FM_BASE + '/files/download?file=' + encodeURIComponent(paths[0]);
+}
+
+/* ---- Zip / Unzip ---- */
+function fmZip() {
+    const paths = fmSelectedPaths();
+    if (!paths.length) { toast('Select files or folders first', 'warn'); return; }
+    const firstName = paths[0].split('/').pop();
+    const base      = paths.length === 1
+        ? firstName.replace(/\.zip$/i, '')
+        : (fmCurrentDir.split('/').filter(Boolean).pop() || 'archive');
+    const defaultName = (base || 'archive') + '.zip';
+    openModal({
+        title: '&#128230; Compress to Zip',
+        fields: [{
+            id: 'fm-zip-name', label: 'Zip file name', type: 'text', value: defaultName,
+            placeholder: 'archive.zip',
+            hint: paths.length > 1
+                ? 'All selected items go into one zip file in this folder.'
+                : 'The zip file is created in this folder.'
+        }],
+        submit: 'Zip',
+        onSave: async () => {
+            const name = document.getElementById('fm-zip-name').value.trim();
+            if (!name) throw new Error('Zip file name is required.');
+            await fmApi('zip', { paths, name, dir: fmCurrentDir });
+            toast('Zip file created');
+            closeModal();
+            setTimeout(() => fmReload(), 350);
+            return 'close';
+        }
+    });
+}
+
+function fmUnzip() {
+    const paths = fmSelectedPaths();
+    if (paths.length !== 1) { toast('Select one zip file to unzip', 'warn'); return; }
+    const name = paths[0].split('/').pop();
+    if (!/\.zip$/i.test(name)) { toast('Select a .zip file to unzip', 'warn'); return; }
+    openModal({
+        title: '&#128230; Unzip ' + name,
+        fields: [{
+            id: 'fm-unzip-folder', label: 'Extract to folder', type: 'text', value: '',
+            placeholder: 'Leave empty for this folder',
+            hint: 'Leave empty to extract into the current folder. Or type a new folder name, e.g. ' + name.replace(/\.zip$/i, '') + '.'
+        }],
+        submit: 'Unzip',
+        onSave: async () => {
+            const folder = document.getElementById('fm-unzip-folder').value.trim();
+            await fmApi('unzip', { path: paths[0], dir: fmCurrentDir, folder });
+            toast('Zip file extracted');
+            closeModal();
+            setTimeout(() => fmReload(), 350);
+            return 'close';
+        }
+    });
+    /* He can leave the folder empty to extract into the current folder */
+    const folderInput = document.getElementById('fm-unzip-folder');
+    if (folderInput) folderInput.removeAttribute('required');
 }
 
 /* ---- Edit ---- */
@@ -900,9 +967,17 @@ document.getElementById('fm-tbody').addEventListener('contextmenu', e => {
         updateToolbar();
     }
     const ctx = document.getElementById('fm-ctx');
+    /* Zip is shown for any selection; Unzip only for one .zip file */
+    const selRows = fmSelectedRows();
+    const zipItem = document.getElementById('ctx-zip');
+    if (zipItem) zipItem.style.display = selRows.length ? '' : 'none';
+    const unzipItem = document.getElementById('ctx-unzip');
+    const oneZip = selRows.length === 1 && selRows[0].dataset.type === 'file'
+        && /\.zip$/i.test(selRows[0].dataset.name || '');
+    if (unzipItem) unzipItem.style.display = oneZip ? '' : 'none';
     ctx.style.display = 'block';
     ctx.style.left    = Math.min(e.clientX, window.innerWidth  - 180) + 'px';
-    ctx.style.top     = Math.min(e.clientY, window.innerHeight - 220) + 'px';
+    ctx.style.top     = Math.min(e.clientY, window.innerHeight - 300) + 'px';
 });
 document.addEventListener('click',       () => document.getElementById('fm-ctx').style.display = 'none');
 document.addEventListener('contextmenu', e => { if (!e.target.closest('#fm-tbody')) document.getElementById('fm-ctx').style.display = 'none'; });

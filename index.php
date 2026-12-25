@@ -341,6 +341,8 @@ $router->addRoute('POST', '/api/files/move',      'FileController', 'apiMove');
 $router->addRoute('POST', '/api/files/delete',    'FileController', 'delete');
 $router->addRoute('POST', '/api/files/chmod',     'FileController', 'apiChmod');
 $router->addRoute('GET',  '/api/files/search',    'FileController', 'apiSearch');
+$router->addRoute('POST', '/api/files/zip',       'FileController', 'apiZip');
+$router->addRoute('POST', '/api/files/unzip',     'FileController', 'apiUnzip');
 
 // Email tools (SpamAssassin, router, queue, delivery, importer, relay, DKIM, BoxTrapper)
 $router->addRoute('GET',  '/mail/tools',                'EmailToolsController', 'tool');

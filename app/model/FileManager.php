@@ -329,6 +329,141 @@ class FileManager {
     }
 
     /* ============================================================
+       Zip / Unzip
+       ============================================================ */
+
+    public function compress(array $paths, $zipName, $destDir = '.') {
+        if (!class_exists('ZipArchive'))
+            throw new RuntimeException('Zip is not available on this server (PHP zip extension missing).');
+        $dest = $this->resolve($destDir);
+        if (!$dest || !is_dir($dest))
+            throw new RuntimeException('Destination folder not found.');
+
+        $zipName = trim(str_replace('\\', '/', (string) $zipName), '/');
+        if ($zipName === '' || preg_match('#(^|/)\.\.?(/|$)#', $zipName))
+            throw new RuntimeException('Enter a valid zip file name.');
+        if (!preg_match('/\.zip$/i', $zipName)) $zipName .= '.zip';
+        if (!$this->safeName(basename($zipName)))
+            throw new RuntimeException('Invalid zip file name.');
+
+        $zipPath = $dest . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $zipName);
+        if (file_exists($zipPath))
+            throw new RuntimeException('"' . basename($zipPath) . '" already exists.');
+
+        $items = [];
+        foreach ($paths as $p) {
+            $full = $this->resolve($p);
+            if (!$full || !file_exists($full) || $this->isBlocked($full))
+                throw new RuntimeException('Not found: ' . basename((string) $p));
+            $items[] = $full;
+        }
+        if (!$items)
+            throw new RuntimeException('Select at least one file or folder.');
+
+        /* The new zip must not be written inside a folder that is being zipped */
+        foreach ($items as $full) {
+            if (is_dir($full) && strpos($zipPath . DIRECTORY_SEPARATOR, rtrim($full, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) === 0)
+                throw new RuntimeException('The zip file cannot be inside a selected folder. Change the zip name.');
+        }
+
+        if (!is_dir(dirname($zipPath)) && !@mkdir(dirname($zipPath), 0755, true))
+            throw new RuntimeException('Cannot create the folder for the zip file.');
+
+        $zip = new ZipArchive();
+        if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true)
+            throw new RuntimeException('Cannot create zip file.');
+
+        foreach ($items as $full) {
+            $base = basename($full);
+            if (is_dir($full) && !is_link($full)) {
+                $this->addDirToZip($zip, $full, $base);
+            } else {
+                $zip->addFile($full, $base);
+            }
+        }
+
+        if (!$zip->close()) {
+            @unlink($zipPath);
+            throw new RuntimeException('Cannot write zip file. Check folder permissions.');
+        }
+        return $this->relative($zipPath);
+    }
+
+    private function addDirToZip(ZipArchive $zip, $dir, $prefix) {
+        $zip->addEmptyDir($prefix);
+        $entries = @scandir($dir);
+        if (!$entries) return;
+        foreach ($entries as $e) {
+            if ($e === '.' || $e === '..') continue;
+            $full = $dir . DIRECTORY_SEPARATOR . $e;
+            if ($this->isBlocked($full)) continue;
+            if (is_dir($full) && !is_link($full)) {
+                $this->addDirToZip($zip, $full, $prefix . '/' . $e);
+            } else {
+                $zip->addFile($full, $prefix . '/' . $e);
+            }
+        }
+    }
+
+    public function extract($zipPath, $destDir = '.', $subFolder = '') {
+        if (!class_exists('ZipArchive'))
+            throw new RuntimeException('Unzip is not available on this server (PHP zip extension missing).');
+        $full = $this->resolve($zipPath);
+        if (!$full || !is_file($full))
+            throw new RuntimeException('Zip file not found.');
+        if (strtolower(pathinfo($full, PATHINFO_EXTENSION)) !== 'zip')
+            throw new RuntimeException('Select a .zip file to unzip.');
+        $dest = $this->resolve($destDir);
+        if (!$dest || !is_dir($dest))
+            throw new RuntimeException('Destination folder not found.');
+
+        $target = $dest;
+        $sub = trim(str_replace('\\', '/', (string) $subFolder), '/');
+        if ($sub !== '' && $sub !== '.') {
+            if (preg_match('#(^|/)\.\.?(/|$)#', $sub) || preg_match('#(^|/)\.\.#', $sub))
+                throw new RuntimeException('Enter a valid folder name.');
+            $target = $dest . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $sub);
+            if (file_exists($target) && !is_dir($target))
+                throw new RuntimeException('"' . basename($target) . '" is a file. Enter a folder name.');
+            if (!is_dir($target) && !@mkdir($target, 0755, true))
+                throw new RuntimeException('Cannot create the destination folder.');
+        }
+
+        $zip = new ZipArchive();
+        if ($zip->open($full) !== true)
+            throw new RuntimeException('Cannot open zip file. The file may be damaged.');
+
+        $count = 0;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = str_replace('\\', '/', (string) $zip->getNameIndex($i));
+            if ($name === '' || strpos($name, "\0") !== false) continue;
+            $name = ltrim($name, '/');
+            $parts = explode('/', $name);
+            if (in_array('..', $parts, true)) continue;   /* block path traversal */
+
+            $out = $target . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $name);
+            if (substr($name, -1) === '/') {
+                if (!is_dir($out)) @mkdir($out, 0755, true);
+                continue;
+            }
+            $dir = dirname($out);
+            if (!is_dir($dir)) @mkdir($dir, 0755, true);
+            $in = $zip->getStream($name);
+            if (!$in) continue;
+            $fo = @fopen($out, 'wb');
+            if ($fo) {
+                stream_copy_to_stream($in, $fo);
+                fclose($fo);
+                $count++;
+            }
+            fclose($in);
+        }
+        $zip->close();
+
+        return ['path' => $this->relative($target), 'files' => $count];
+    }
+
+    /* ============================================================
        Path helpers
        ============================================================ */
 

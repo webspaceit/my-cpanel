@@ -239,4 +239,36 @@ class FileController extends Controller {
             $this->ok(['results' => $results, 'count' => count($results)]);
         } catch (Throwable $e) { $this->err(400, $e->getMessage()); }
     }
+
+    /* ============================================================
+       Zip — POST /api/files/zip
+       ============================================================ */
+    public function apiZip($params = []) {
+        $this->json();
+        $d = $this->input();
+        try {
+            $rel = $this->fm->compress(
+                (array)($d['paths'] ?? []),
+                $d['name'] ?? '',
+                $d['dir'] ?? '.'
+            );
+            $this->ok(['path' => $rel]);
+        } catch (Throwable $e) { $this->err(400, $e->getMessage()); }
+    }
+
+    /* ============================================================
+       Unzip — POST /api/files/unzip
+       ============================================================ */
+    public function apiUnzip($params = []) {
+        $this->json();
+        $d = $this->input();
+        try {
+            $res = $this->fm->extract(
+                $d['path'] ?? '',
+                $d['dir'] ?? '.',
+                $d['folder'] ?? ''
+            );
+            $this->ok($res);
+        } catch (Throwable $e) { $this->err(400, $e->getMessage()); }
+    }
 }
