@@ -357,6 +357,9 @@ $redirCount  = count($redirects);
 }
 .dom-tile-icon  { font-size: 21px; line-height: 1; height: 26px; display: grid; place-items: center; color: var(--accent, #3b5648); }
 .dom-tile-label { font-size: 11.5px; font-weight: 600; line-height: 1.3; color: #3d473f; }
+.sub-row { display: flex; align-items: stretch; min-width: 0; }
+.sub-row input { flex: 1 1 120px; min-width: 90px; border-radius: 6px 0 0 6px; border-right: none; }
+.sub-row select { flex: 0 1 190px; width: auto; max-width: 55%; min-width: 0; border-radius: 0 6px 6px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
 
 <!-- ============================================================
@@ -479,11 +482,12 @@ function openAddSubdomain() {
         title:  'Create Subdomain',
         fields: [],
         submit: 'Add Domain',
+        wide:   true,
         onSave: addSubdomainSave
     });
 
     document.getElementById('modal-fields').innerHTML = `
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+        <div style="display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:20px;">
 
             <!-- Left column -->
             <div>
@@ -496,13 +500,11 @@ function openAddSubdomain() {
 
                 <div id="sub-prefix-row" style="display:block;">
                     <label for="sub-prefix" style="margin-top:18px;">Subdomain</label>
-                    <div style="display:flex;gap:0;">
+                    <div class="sub-row">
                         <input type="text" id="sub-prefix"
                                placeholder="e.g. blog"
-                               style="border-radius:6px 0 0 6px;border-right:none;flex:1;min-width:0;"
                                oninput="updateSubPath()">
                         <select id="sub-parent"
-                                style="border-radius:0 6px 6px 0;width:auto;flex:0 0 auto;max-width:200px;"
                                 onchange="updateSubPath()">
                             ${parentOpts}
                         </select>

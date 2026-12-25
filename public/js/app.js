@@ -99,6 +99,8 @@ function openModal(opts) {
     }).join('');
 
     const overlay = document.getElementById('modal-overlay');
+    const box = overlay.querySelector('.modal');
+    if (box) box.classList.toggle('modal-wide', !!opts.wide);
     overlay.classList.remove('hidden');
     const first = fields.querySelector('input');
     if (first) first.focus();
