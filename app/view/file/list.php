@@ -523,9 +523,21 @@ const FM_API   = FM_BASE + '/api/files';
 const CSRF_HDR = { 'X-CSRF': (document.querySelector('meta[name="csrf"]') || {}).content || '' };
 
 let fmCurrentDir = <?php echo json_encode($currentDir); ?>;
-let fmClipboard  = { op: null, paths: [] };  /* op: 'copy'|'cut' */
 let fmSortCol    = 'name';
 let fmSortAsc    = true;
+
+/* Clipboard is kept in sessionStorage so Copy/Cut + Paste works after opening another folder */
+const FM_CLIP_KEY = 'fmClipboard';
+function fmClipboardLoad() {
+    try {
+        const c = JSON.parse(sessionStorage.getItem(FM_CLIP_KEY) || 'null');
+        if (c && Array.isArray(c.paths)) return { op: c.op || null, paths: c.paths };
+    } catch (e) {}
+    return { op: null, paths: [] };
+}
+let fmClipboard = fmClipboardLoad();  /* op: 'copy'|'cut' */
+function fmClipboardSave()  { try { sessionStorage.setItem(FM_CLIP_KEY, JSON.stringify(fmClipboard)); } catch (e) {} }
+function fmClipboardClear() { fmClipboard = { op: null, paths: [] }; try { sessionStorage.removeItem(FM_CLIP_KEY); } catch (e) {} }
 
 /* ---- Navigation ---- */
 function fmGoDir(dir) {
@@ -689,22 +701,33 @@ async function fmRename() {
 
 /* ---- Copy / Cut / Paste ---- */
 async function fmCopy() {
-    fmClipboard = { op: 'copy', paths: fmSelectedPaths() };
-    toast('Copied ' + fmClipboard.paths.length + ' item(s) to clipboard');
+    const paths = fmSelectedPaths();
+    if (!paths.length) return;
+    fmClipboard = { op: 'copy', paths };
+    fmClipboardSave();
+    toast('Copied ' + paths.length + ' item(s). Open the target folder and click Paste.');
     setBtn('btn-paste', true);
 }
 async function fmCut() {
-    fmClipboard = { op: 'cut', paths: fmSelectedPaths() };
-    toast('Cut ' + fmClipboard.paths.length + ' item(s)');
+    const paths = fmSelectedPaths();
+    if (!paths.length) return;
+    fmClipboard = { op: 'cut', paths };
+    fmClipboardSave();
+    toast('Cut ' + paths.length + ' item(s). Open the target folder and click Paste.');
     setBtn('btn-paste', true);
 }
 async function fmPaste() {
-    if (!fmClipboard.paths.length) return;
-    const endpoint = fmClipboard.op === 'cut' ? 'move' : 'copy';
+    if (!fmClipboard.paths.length) {
+        toast('Nothing to paste. Select files and click Copy or Cut first.', 'warn');
+        return;
+    }
+    const op       = fmClipboard.op === 'cut' ? 'cut' : 'copy';
+    const endpoint = op === 'cut' ? 'move' : 'copy';
     fmApi(endpoint, { paths: fmClipboard.paths, dest: fmCurrentDir })
         .then(() => {
-            if (fmClipboard.op === 'cut') fmClipboard = { op: null, paths: [] };
-            toast('Pasted successfully'); fmReload();
+            if (op === 'cut') fmClipboardClear();
+            toast(op === 'cut' ? 'Moved successfully' : 'Pasted successfully');
+            fmReload();
         })
         .catch(e => toast(e.message, 'err'));
 }

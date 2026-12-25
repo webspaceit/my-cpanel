@@ -220,6 +220,8 @@ class FileManager {
             throw new RuntimeException('Source not found.');
         if (!$dest || !is_dir($dest))
             throw new RuntimeException('Destination directory not found.');
+        if (is_dir($src) && strpos(rtrim($dest, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR, rtrim($src, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) === 0)
+            throw new RuntimeException('Cannot copy a folder into itself.');
         $name    = basename($src);
         $target  = $dest . DIRECTORY_SEPARATOR . $name;
         $counter = 0;
@@ -243,6 +245,8 @@ class FileManager {
             throw new RuntimeException('Source not found.');
         if (!$dest || !is_dir($dest))
             throw new RuntimeException('Destination directory not found.');
+        if (is_dir($src) && strpos(rtrim($dest, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR, rtrim($src, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR) === 0)
+            throw new RuntimeException('Cannot move a folder into itself.');
         $name   = basename($src);
         $target = $dest . DIRECTORY_SEPARATOR . $name;
         if (file_exists($target))
