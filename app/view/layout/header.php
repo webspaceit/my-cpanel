@@ -242,9 +242,40 @@
                 endforeach;
             ?>
         </div>
-        <a class="<?php echo $sideCls('/mail/accounts'); ?>" href="<?php echo $base; ?>/mail/accounts">
-            <span class="side-icon"><?php echo $sideIco('mail'); ?></span> Email Accounts
-        </a>
+        <button type="button" class="<?php echo $sideCls('/mail'); ?>" data-sub="sideSubEmail" aria-expanded="false">
+            <span class="side-icon"><?php echo $sideIco('mail'); ?></span> Email
+            <span class="side-chev" aria-hidden="true">&#9662;</span>
+        </button>
+        <div class="side-submenu" id="sideSubEmail">
+            <?php
+                $emailSubs = [
+                    ['/mail/accounts', 'Email Accounts'],
+                    ['/mail/queue', 'Email Queue'],
+                    ['/mail/settings', 'Mail settings'],
+                    ['/mail/filter-domains', 'Filter incoming email by domains'],
+                    ['/mail/filter-countries', 'Filter incoming email by country'],
+                    ['/mail/greylisting', 'Greylisting'],
+                    ['/mail/deliverability', 'Email Deliverability'],
+                    ['/mail/troubleshooter', 'Email Troubleshooter'],
+                    ['/mail/spamd', 'Spamd Startup Config'],
+                    ['/mail/stats', 'Email Statistics Summary'],
+                    ['/mail/queue-manager', 'Email Queue Manager'],
+                    ['/mail/disk-usage', 'Email Disk Usage'],
+                    ['/mail/routing', 'Email Routing Config'],
+                    ['/mail/rbls', 'Manage Custom RBLs'],
+                    ['/mail/split-delivery', 'Email Split Delivery'],
+                    ['/mail/delivery-report', 'Email Delivery Report'],
+                    ['/mail/relayers', 'View Relayers'],
+                    ['/mail/sent-summary', 'View Sent Summary'],
+                    ['/mail/remote-smtp', 'Remote SMTP Servers'],
+                    ['/mail/dovecot', 'Mailserver/Dovecot Configuration'],
+                    ['/mail/permissions', 'Repair Mailbox Permissions'],
+                ];
+                foreach ($emailSubs as $sub):
+            ?>
+            <a class="side-sub<?php echo $avPath === $sub[0] ? ' active' : ''; ?>" href="<?php echo $base . $sub[0]; ?>" style="padding-left:12px;font-size:10.5px;"><?php echo htmlspecialchars($sub[1]); ?></a>
+            <?php endforeach; ?>
+        </div>
         <a class="<?php echo $sideCls('/webmail'); ?>" href="<?php echo $base; ?>/webmail">
             <span class="side-icon"><?php echo $sideIco('webmail'); ?></span> Webmail
         </a>
@@ -259,9 +290,6 @@
         </a>
         <a class="<?php echo $sideCls('/security'); ?>" href="<?php echo $base; ?>/security">
             <span class="side-icon"><?php echo $sideIco('shield'); ?></span> Security Center
-        </a>
-        <a class="<?php echo $sideCls('/mail/tools'); ?>" href="<?php echo $base; ?>/mail/tools?tab=queue">
-            <span class="side-icon"><?php echo $sideIco('send'); ?></span> Email Tools
         </a>
         <a class="<?php echo $sideCls('/status'); ?>" href="<?php echo $base; ?>/status">
             <span class="side-icon"><?php echo $sideIco('bolt'); ?></span> System Status

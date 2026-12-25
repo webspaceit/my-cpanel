@@ -59,7 +59,7 @@ if (!defined('DATA_DIR')) {
     define('DATA_DIR', __DIR__ . '/data');
 }
 if (!defined('PANEL_ASSET_VER')) {
-    define('PANEL_ASSET_VER', '20261225a');
+    define('PANEL_ASSET_VER', '20261225b');
 }
 $GLOBALS['panelConfig'] = require __DIR__ . '/app/config/config.php';
 
@@ -153,6 +153,26 @@ $router->addRoute('GET', '/databases/processes', 'DatabaseController', 'processe
 $router->addRoute('GET', '/databases/repair', 'DatabaseController', 'repair');
 $router->addRoute('GET', '/databases/map', 'DatabaseController', 'map');
 $router->addRoute('GET', '/mail/accounts', 'MailController', 'accounts');
+$router->addRoute('GET', '/mail/queue', 'MailController', 'emailQueue');
+$router->addRoute('GET', '/mail/settings', 'MailController', 'mailSettings');
+$router->addRoute('GET', '/mail/filter-domains', 'MailController', 'filterDomains');
+$router->addRoute('GET', '/mail/filter-countries', 'MailController', 'filterCountries');
+$router->addRoute('GET', '/mail/greylisting', 'MailController', 'greylisting');
+$router->addRoute('GET', '/mail/deliverability', 'MailController', 'deliverability');
+$router->addRoute('GET', '/mail/troubleshooter', 'MailController', 'troubleshooter');
+$router->addRoute('GET', '/mail/spamd', 'MailController', 'spamdStartup');
+$router->addRoute('GET', '/mail/stats', 'MailController', 'emailStats');
+$router->addRoute('GET', '/mail/queue-manager', 'MailController', 'queueManager');
+$router->addRoute('GET', '/mail/disk-usage', 'MailController', 'emailDiskUsage');
+$router->addRoute('GET', '/mail/routing', 'MailController', 'routingConfig');
+$router->addRoute('GET', '/mail/rbls', 'MailController', 'manageRbls');
+$router->addRoute('GET', '/mail/split-delivery', 'MailController', 'splitDelivery');
+$router->addRoute('GET', '/mail/delivery-report', 'MailController', 'deliveryReport');
+$router->addRoute('GET', '/mail/relayers', 'MailController', 'viewRelayers');
+$router->addRoute('GET', '/mail/sent-summary', 'MailController', 'viewSentSummary');
+$router->addRoute('GET', '/mail/remote-smtp', 'MailController', 'remoteSmtp');
+$router->addRoute('GET', '/mail/dovecot', 'MailController', 'dovecotSettings');
+$router->addRoute('GET', '/mail/permissions', 'MailController', 'mailboxPermissions');
 
 // Email accounts
 $router->addRoute('POST',   '/api/mailboxes',                     'MailController', 'apiCreate');
@@ -161,6 +181,18 @@ $router->addRoute('POST',   '/api/mailboxes/password',            'MailControlle
 $router->addRoute('POST',   '/api/mailboxes/quota',               'MailController', 'apiSetQuota');
 $router->addRoute('POST',   '/api/mailboxes/enable',              'MailController', 'apiSetEnabled');
 $router->addRoute('GET',    '/api/mail/disk-usage',               'MailController', 'apiDiskUsage');
+$router->addRoute('POST', '/api/mail/settings', 'MailController', 'apiMailSettingsSave');
+$router->addRoute('POST', '/api/mail/filter-domains', 'MailController', 'apiDomainFilterAdd');
+$router->addRoute('DELETE', '/api/mail/filter-domains', 'MailController', 'apiDomainFilterDelete');
+$router->addRoute('POST', '/api/mail/filter-countries', 'MailController', 'apiCountryFilterSave');
+$router->addRoute('POST', '/api/mail/greylisting', 'MailController', 'apiGreylistingSave');
+$router->addRoute('POST', '/api/mail/spamd', 'MailController', 'apiSpamdSave');
+$router->addRoute('POST', '/api/mail/queue-manager', 'MailController', 'apiQueueManagerAction');
+$router->addRoute('POST', '/api/mail/rbls', 'MailController', 'apiRblAdd');
+$router->addRoute('DELETE', '/api/mail/rbls', 'MailController', 'apiRblDelete');
+$router->addRoute('POST', '/api/mail/remote-smtp', 'MailController', 'apiRemoteSmtpSave');
+$router->addRoute('POST', '/api/mail/dovecot', 'MailController', 'apiDovecotSave');
+$router->addRoute('POST', '/api/mail/mailbox-permissions', 'MailController', 'apiMailboxPermsRun');
 
 // Aliases / Forwarders
 $router->addRoute('POST',   '/api/aliases',                       'MailController', 'apiAliasCreate');
