@@ -206,20 +206,42 @@
         <a class="side-sub<?php echo $avPath === '/network/ip-usage' ? ' active' : ''; ?>" href="<?php echo $base; ?>/network/ip-usage" style="padding-left:12px;font-size:10.5px;">Show IP Address Usage</a>
         <a class="side-sub<?php echo $avPath === '/network/reserved-ips' ? ' active' : ''; ?>" href="<?php echo $base; ?>/network/reserved-ips" style="padding-left:12px;font-size:10.5px;">Reserved/Locked IPs</a>
         </div>
-        <a class="<?php echo $sideCls('/databases'); ?>" href="<?php echo $base; ?>/databases">
-            <span class="side-icon"><?php echo $sideIco('db'); ?></span> Databases
-        </a>
-        <?php
-            $pmaCfg = $GLOBALS['panelConfig']['phpmyadmin']['url'] ?? '';
-            if ($pmaCfg !== ''):
-                $pmaUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
-                if (strpos($pmaCfg, '://') !== false) $pmaUrl = $pmaCfg;
-                else $pmaUrl .= $pmaCfg;
-        ?>
-        <a class="side-link" href="<?php echo htmlspecialchars($pmaUrl); ?>" target="_blank" rel="noopener">
-            <span class="side-icon"><?php echo $sideIco('pma'); ?></span> phpMyAdmin
-        </a>
-        <?php endif; ?>
+        <button type="button" class="<?php echo $sideCls('/databases'); ?>" data-sub="sideSubDatabase" aria-expanded="false">
+            <span class="side-icon"><?php echo $sideIco('db'); ?></span> Database Services
+            <span class="side-chev" aria-hidden="true">&#9662;</span>
+        </button>
+        <div class="side-submenu" id="sideSubDatabase">
+            <?php
+                $pmaCfg = $GLOBALS['panelConfig']['phpmyadmin']['url'] ?? '';
+                $pmaUrl = '';
+                if ($pmaCfg !== '') {
+                    $pmaUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
+                    if (strpos($pmaCfg, '://') !== false) $pmaUrl = $pmaCfg;
+                    else $pmaUrl .= $pmaCfg;
+                }
+                $dbSubs = [
+                    ['/databases/settings',       'MySQL Settings'],
+                    ['/databases/root-password',  'MySQL Root Password'],
+                    ['/databases/user-password',  'Change MySQL User Password'],
+                    ['/databases/manage',         'Manage Databases'],
+                    ['/databases/users',          'Manage Database Users'],
+                    ['/databases/access-hosts',   'Additional MySQL Access Hosts'],
+                    ['phpmyadmin',                'phpMyAdmin'],
+                    ['/databases/processes',      'Show MySQL Processes'],
+                    ['/databases/repair',         'Repair MySQL Database'],
+                    ['/databases/map',            'Database Map Tool'],
+                ];
+                foreach ($dbSubs as $sub):
+                    if ($sub[0] === 'phpmyadmin'):
+            ?>
+            <a class="side-sub" href="<?php echo $pmaUrl !== '' ? htmlspecialchars($pmaUrl) : $base . '/databases'; ?>"<?php echo $pmaUrl !== '' ? ' target="_blank" rel="noopener"' : ''; ?> style="padding-left:12px;font-size:10.5px;">phpMyAdmin</a>
+            <?php else: ?>
+            <a class="side-sub<?php echo $avPath === $sub[0] ? ' active' : ''; ?>" href="<?php echo $base . $sub[0]; ?>" style="padding-left:12px;font-size:10.5px;"><?php echo htmlspecialchars($sub[1]); ?></a>
+            <?php
+                    endif;
+                endforeach;
+            ?>
+        </div>
         <a class="<?php echo $sideCls('/mail/accounts'); ?>" href="<?php echo $base; ?>/mail/accounts">
             <span class="side-icon"><?php echo $sideIco('mail'); ?></span> Email Accounts
         </a>
@@ -238,9 +260,6 @@
         <a class="<?php echo $sideCls('/security'); ?>" href="<?php echo $base; ?>/security">
             <span class="side-icon"><?php echo $sideIco('shield'); ?></span> Security Center
         </a>
-        <a class="<?php echo $sideCls('/server/terminal'); ?>" href="<?php echo $base; ?>/server/terminal">
-            <span class="side-icon"><?php echo $sideIco('term'); ?></span> Terminal
-        </a>
         <a class="<?php echo $sideCls('/mail/tools'); ?>" href="<?php echo $base; ?>/mail/tools?tab=queue">
             <span class="side-icon"><?php echo $sideIco('send'); ?></span> Email Tools
         </a>
@@ -253,9 +272,31 @@
         <a class="<?php echo $sideCls('/ssl'); ?>" href="<?php echo $base; ?>/ssl">
             <span class="side-icon"><?php echo $sideIco('lock'); ?></span> SSL / TLS
         </a>
-        <a class="<?php echo $sideCls('/cron'); ?>" href="<?php echo $base; ?>/cron">
-            <span class="side-icon"><?php echo $sideIco('cron'); ?></span> Cron Jobs
-        </a>
+        <?php
+            $serverSubs = [
+                ['/server/terminal', 'Terminal'],
+                ['/server/cpu', 'CPU'],
+                ['/server/ram', 'Ram'],
+                ['/server/disk-info', 'Disk'],
+                ['/server/bandwidth-info', 'Bandwidth'],
+                ['/server/reboot', 'Server Reboot'],
+                ['/cron', 'Cron Job'],
+                ['/server/contact', 'Contact Manager'],
+                ['/server/notices', 'Notices'],
+                ['/server/info', 'Server Information'],
+                ['/server/news', 'News'],
+                ['/server/system-mail', 'System Mail Preferences'],
+            ];
+        ?>
+        <button type="button" class="side-link<?php echo ($sideOn('/server') || $avPath === '/cron') ? ' active' : ''; ?>" data-sub="sideSubServer" aria-expanded="false">
+            <span class="side-icon"><?php echo $sideIco('term'); ?></span> Server Utilities
+            <span class="side-chev" aria-hidden="true">&#9662;</span>
+        </button>
+        <div class="side-submenu" id="sideSubServer">
+            <?php foreach ($serverSubs as $sub): ?>
+            <a class="side-sub<?php echo $avPath === $sub[0] ? ' active' : ''; ?>" href="<?php echo $base . $sub[0]; ?>" style="padding-left:12px;font-size:10.5px;"><?php echo htmlspecialchars($sub[1]); ?></a>
+            <?php endforeach; ?>
+        </div>
         <a class="<?php echo $sideCls('/backups'); ?>" href="<?php echo $base; ?>/backups">
             <span class="side-icon"><?php echo $sideIco('archive'); ?></span> Backups &amp; Restore
         </a>
@@ -310,11 +351,11 @@
         $crumbSections = [
             'panel_users' => [$crumbRole === 'admin' ? 'Panel Users' : 'My Customers', '/panel-users'],
             'domains'     => ['Domains', '/domains'],
-            'databases'   => ['Databases', '/databases'],
+            'databases'   => ['Database Services', '/databases'],
             'mail'        => ['Email', '/mail/accounts'],
             'apps'        => ['Applications', '/apps'],
             'security'    => ['Security', '/security'],
-            'server'      => ['Server', '/server'],
+            'server'      => ['Server Utilities', '/server'],
             'ftp'         => ['FTP', '/ftp'],
             'dns'         => ['DNS', '/dns'],
             'ssl'         => ['SSL', '/ssl'],

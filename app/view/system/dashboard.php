@@ -107,6 +107,20 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
         </div>
     </div>
 
+    <?php
+    $dshNews = (new FeatureStore())->get('news', []);
+    $dshNewsItem = $dshNews['global_enduser'] ?? null;
+    if (empty($dshNewsItem['text']) && !empty($dshNews['owner']['text'])) $dshNewsItem = $dshNews['owner'];
+    if (!empty($dshNewsItem['text'])):
+        $dshAlert = $dshNewsItem['alert'] ?? 'None';
+        $dshBorder = ['Information' => '#3b82c4', 'Warning' => '#e8a13c', 'Danger' => '#c0392b'][$dshAlert] ?? 'var(--accent)';
+    ?>
+    <div style="margin:12px 0 0;padding:12px 16px;border-left:4px solid <?php echo $dshBorder; ?>;background:#fff;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.05);">
+        <?php if ($dshAlert !== 'None'): ?><div style="font-size:11px;font-weight:700;text-transform:uppercase;color:<?php echo $dshBorder; ?>;">News &middot; <?php echo e($dshAlert); ?></div><?php endif; ?>
+        <div style="font-size:13px;white-space:pre-wrap;"><?php echo e($dshNewsItem['text']); ?></div>
+    </div>
+    <?php endif; ?>
+
     <!-- ================= TOP: HERO + STATS ================= -->
     <div class="av-top">
         <div class="av-hero">

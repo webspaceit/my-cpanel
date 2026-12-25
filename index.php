@@ -23,6 +23,7 @@ require_once __DIR__ . '/app/model/CronJob.php';
 require_once __DIR__ . '/app/model/FtpAccount.php';
 require_once __DIR__ . '/app/model/BackupAdmin.php';
 require_once __DIR__ . '/app/model/Host.php';
+require_once __DIR__ . '/app/model/SystemInfo.php';
 require_once __DIR__ . '/app/model/FeatureStore.php';
 require_once __DIR__ . '/app/model/Hosting.php';
 require_once __DIR__ . '/app/model/HostingPlan.php';
@@ -142,6 +143,15 @@ $router->addRoute('GET', '/backups', 'BackupController', 'index');
 $router->addRoute('GET', '/logs', 'LogController', 'index');
 $router->addRoute('GET', '/ftp', 'FtpController', 'index');
 $router->addRoute('GET', '/databases', 'DatabaseController', 'index');
+$router->addRoute('GET', '/databases/settings', 'DatabaseController', 'settings');
+$router->addRoute('GET', '/databases/root-password', 'DatabaseController', 'rootPassword');
+$router->addRoute('GET', '/databases/user-password', 'DatabaseController', 'userPassword');
+$router->addRoute('GET', '/databases/manage', 'DatabaseController', 'manage');
+$router->addRoute('GET', '/databases/users', 'DatabaseController', 'users');
+$router->addRoute('GET', '/databases/access-hosts', 'DatabaseController', 'accessHosts');
+$router->addRoute('GET', '/databases/processes', 'DatabaseController', 'processes');
+$router->addRoute('GET', '/databases/repair', 'DatabaseController', 'repair');
+$router->addRoute('GET', '/databases/map', 'DatabaseController', 'map');
 $router->addRoute('GET', '/mail/accounts', 'MailController', 'accounts');
 
 // Email accounts
@@ -248,6 +258,12 @@ $router->addRoute('POST', '/api/revoke', 'DatabaseController', 'apiRevoke');
 $router->addRoute('GET',  '/api/remote-hosts', 'DatabaseController', 'apiListRemote');
 $router->addRoute('POST', '/api/remote-hosts', 'DatabaseController', 'apiAddRemote');
 $router->addRoute('POST', '/api/remote-hosts/remove', 'DatabaseController', 'apiRemoveRemote');
+$router->addRoute('POST', '/api/database/settings', 'DatabaseController', 'apiSaveSettings');
+$router->addRoute('POST', '/api/database/root-password', 'DatabaseController', 'apiRootPassword');
+$router->addRoute('POST', '/api/database/rename', 'DatabaseController', 'apiRenameDb');
+$router->addRoute('POST', '/api/database/user-update', 'DatabaseController', 'apiUpdateUser');
+$router->addRoute('POST', '/api/database/access-hosts', 'DatabaseController', 'apiSaveAccessHosts');
+$router->addRoute('POST', '/api/database/map', 'DatabaseController', 'apiSaveMap');
 
 // Panel users (logins)
 $router->addRoute('GET', '/panel-users', 'PanelUserController', 'index');
@@ -404,6 +420,24 @@ $router->addRoute('DELETE', '/api/server/webdisk','ServerController', 'apiWebdis
 $router->addRoute('POST', '/api/server/import-upload', 'ServerController', 'apiImportUpload');
 $router->addRoute('POST', '/api/server/import-scan',   'ServerController', 'apiImportScan');
 $router->addRoute('POST', '/api/server/import-run',    'ServerController', 'apiImportRun');
+$router->addRoute('GET',  '/server/cpu',            'ServerController', 'cpu');
+$router->addRoute('GET',  '/server/ram',            'ServerController', 'ram');
+$router->addRoute('GET',  '/server/disk-info',      'ServerController', 'diskInfo');
+$router->addRoute('GET',  '/server/bandwidth-info', 'ServerController', 'bandwidthInfo');
+$router->addRoute('GET',  '/server/reboot',         'ServerController', 'reboot');
+$router->addRoute('GET',  '/server/contact',        'ServerController', 'contact');
+$router->addRoute('GET',  '/server/notices',        'ServerController', 'notices');
+$router->addRoute('GET',  '/server/info',           'ServerController', 'info');
+$router->addRoute('GET',  '/server/news',           'ServerController', 'news');
+$router->addRoute('GET',  '/server/system-mail',    'ServerController', 'systemMail');
+$router->addRoute('POST', '/api/server/reboot',            'ServerController', 'apiServerReboot');
+$router->addRoute('POST', '/api/server/bandwidth',         'ServerController', 'apiServerBandwidth');
+$router->addRoute('POST', '/api/server/contact-comm',      'ServerController', 'apiContactComm');
+$router->addRoute('POST', '/api/server/contact-notif',     'ServerController', 'apiContactNotif');
+$router->addRoute('POST', '/api/server/notices/dismiss',   'ServerController', 'apiNoticeDismiss');
+$router->addRoute('POST', '/api/server/notices/delete',    'ServerController', 'apiNoticeDelete');
+$router->addRoute('POST', '/api/server/news',              'ServerController', 'apiNewsSave');
+$router->addRoute('POST', '/api/server/system-mail',       'ServerController', 'apiSystemMailSave');
 
 // Webmail
 $router->addRoute('GET', '/webmail', 'WebmailController', 'login');

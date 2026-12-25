@@ -1045,6 +1045,36 @@ resolver-set)
     echo "resolver configuration updated"
     ;;
 
+reboot)
+    mode="${1:-graceful}"
+    case "$mode" in
+        graceful) systemctl reboot ;;
+        force) systemctl reboot --force --force ;;
+        *) die "graceful|force expected" ;;
+    esac
+    echo "reboot command sent"
+    ;;
+
+aliases-set)
+    data="$(read_stdin || true)"
+    tmp="$(mktemp)"
+    if [[ -f /etc/aliases ]]; then
+        awk '/^# BEGIN cpanel system mail/{skip=1;next} /^# END cpanel system mail/{skip=0;next} !skip{print}' /etc/aliases > "$tmp"
+    fi
+    {
+        echo "# BEGIN cpanel system mail"
+        printf '%s\n' "$data" | while IFS= read -r line; do
+            [[ "$line" =~ ^[A-Za-z0-9_.-]+:[[:space:]][A-Za-z0-9_@.,[:space:]-]+$ ]] || continue
+            printf '%s\n' "$line"
+        done
+        echo "# END cpanel system mail"
+    } >> "$tmp"
+    cp "$tmp" /etc/aliases
+    rm -f "$tmp"
+    if command -v newaliases >/dev/null 2>&1; then newaliases >/dev/null 2>&1 || true; fi
+    echo "system mail forwarding updated"
+    ;;
+
 *)
     echo "cpanel-helper: unknown command" >&2
     exit 2

@@ -5,11 +5,16 @@ class DbAdmin {
 
     public function __construct() {
         $cfg = $GLOBALS['panelConfig']['database'] ?? ['admin_user' => 'root', 'admin_pass' => '', 'admin_host' => 'localhost'];
-        $host = $cfg['admin_host'] ?? 'localhost';
-        $user = $cfg['admin_user'] ?? 'root';
-        $pass = $cfg['admin_pass'] ?? '';
+        $saved = [];
         try {
-            $this->pdo = new PDO("mysql:host=$host;charset=utf8mb4", $user, $pass, [
+            $saved = (new FeatureStore())->get('mysql_settings', []);
+        } catch (Throwable $e) {}
+        $host = $saved['host'] ?? ($cfg['admin_host'] ?? 'localhost');
+        $port = (int)($saved['port'] ?? ($cfg['admin_port'] ?? 3306));
+        $user = $saved['user'] ?? ($cfg['admin_user'] ?? 'root');
+        $pass = array_key_exists('pass', $saved) ? (string)$saved['pass'] : ($cfg['admin_pass'] ?? '');
+        try {
+            $this->pdo = new PDO("mysql:host=$host;port=$port;charset=utf8mb4", $user, $pass, [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
             ]);
@@ -210,6 +215,125 @@ class DbAdmin {
             }
         }
         return $out;
+    }
+
+    /* ---------------- Database Services ---------------- */
+
+    public function currentAdmin() {
+        $row = $this->pdo->query('SELECT CURRENT_USER() AS cu')->fetch();
+        return (string)($row['cu'] ?? '');
+    }
+
+    public function changeAdminPassword($password) {
+        if (strlen((string)$password) < 8) {
+            throw new RuntimeException('Password must be at least 8 characters.');
+        }
+        $cu = $this->currentAdmin();
+        $pos = strrpos($cu, '@');
+        if ($pos === false) {
+            throw new RuntimeException('Unable to detect the MySQL administrator account.');
+        }
+        $u = trim(substr($cu, 0, $pos), "'`");
+        $h = trim(substr($cu, $pos + 1), "'`");
+        $stmt = $this->pdo->prepare('ALTER USER ?@? IDENTIFIED BY ?');
+        $stmt->execute([$u, $h, $password]);
+        $this->pdo->exec('FLUSH PRIVILEGES');
+        return [$u, $h];
+    }
+
+    public function renameDatabase($old, $new) {
+        if (!preg_match('/^[a-zA-Z0-9_]{1,64}$/', $old) || !preg_match('/^[a-zA-Z0-9_]{1,64}$/', $new)) {
+            throw new RuntimeException('Database names may only contain letters, numbers and underscores.');
+        }
+        if (in_array(strtolower($old), self::$systemDbs) || in_array(strtolower($new), self::$systemDbs)) {
+            throw new RuntimeException('System databases cannot be renamed.');
+        }
+        if ($old === $new) return true;
+        $chk = $this->pdo->prepare('SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name = ?');
+        $chk->execute([$new]);
+        if ((int)$chk->fetchColumn() > 0) {
+            throw new RuntimeException('Database "' . $new . '" already exists.');
+        }
+        $chk->execute([$old]);
+        if ((int)$chk->fetchColumn() === 0) {
+            throw new RuntimeException('Database "' . $old . '" does not exist.');
+        }
+        $users = $this->usersWithAccess();
+        $grants = $users[$old] ?? [];
+        $tables = $this->pdo->query("SHOW TABLES FROM `$old`")->fetchAll(PDO::FETCH_COLUMN);
+        $this->pdo->exec("CREATE DATABASE `$new` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+        $moved = [];
+        try {
+            foreach ($tables as $t) {
+                $this->pdo->exec("RENAME TABLE `$old`.`$t` TO `$new`.`$t`");
+                $moved[] = $t;
+            }
+        } catch (Exception $e) {
+            foreach (array_reverse($moved) as $t) {
+                try { $this->pdo->exec("RENAME TABLE `$new`.`$t` TO `$old`.`$t`"); } catch (Exception $e2) {}
+            }
+            try { $this->pdo->exec("DROP DATABASE IF EXISTS `$new`"); } catch (Exception $e2) {}
+            throw new RuntimeException('Rename failed: ' . $e->getMessage());
+        }
+        $this->pdo->exec("DROP DATABASE `$old`");
+        foreach ($grants as $g) {
+            $gu = str_replace('`', '``', $g['user']);
+            $gh = str_replace('`', '``', $g['host']);
+            try {
+                $this->pdo->exec("GRANT ALL PRIVILEGES ON `$new`.* TO `$gu`@`$gh`");
+                $this->pdo->exec("REVOKE ALL PRIVILEGES ON `$old`.* FROM `$gu`@`$gh`");
+            } catch (Exception $e) {}
+        }
+        $this->pdo->exec('FLUSH PRIVILEGES');
+        return true;
+    }
+
+    public function updateUser($user, $host, $newUser = '', $newPass = '') {
+        if (!preg_match('/^[a-zA-Z0-9_]{1,32}$/', $user)) {
+            throw new RuntimeException('Invalid user name.');
+        }
+        $host = $host === '' ? 'localhost' : $host;
+        $newUser = trim((string)$newUser);
+        if ($newUser === '') $newUser = $user;
+        if (!preg_match('/^[a-zA-Z0-9_]{1,32}$/', $newUser)) {
+            throw new RuntimeException('User names may only contain letters, numbers and underscores.');
+        }
+        $newPass = (string)$newPass;
+        if ($newPass !== '' && strlen($newPass) < 8) {
+            throw new RuntimeException('Password must be at least 8 characters.');
+        }
+        if ($newUser !== $user) {
+            $chk = $this->pdo->prepare('SELECT COUNT(*) FROM mysql.user WHERE User = ? AND Host = ?');
+            $chk->execute([$newUser, $host]);
+            if ((int)$chk->fetchColumn() > 0) {
+                throw new RuntimeException('User "' . $newUser . '@' . $host . '" already exists.');
+            }
+            $stmt = $this->pdo->prepare('RENAME USER ?@? TO ?@?');
+            $stmt->execute([$user, $host, $newUser, $host]);
+        }
+        if ($newPass !== '') {
+            $stmt = $this->pdo->prepare('ALTER USER ?@? IDENTIFIED BY ?');
+            $stmt->execute([$newUser, $host, $newPass]);
+        }
+        $this->pdo->exec('FLUSH PRIVILEGES');
+        return true;
+    }
+
+    public function processList() {
+        $rows = [];
+        foreach ($this->pdo->query('SHOW FULL PROCESSLIST') as $r) {
+            $rows[] = [
+                'id'      => $r['Id'] ?? '',
+                'user'    => $r['User'] ?? '',
+                'host'    => $r['Host'] ?? '',
+                'db'      => $r['db'] ?? '',
+                'command' => $r['Command'] ?? '',
+                'time'    => $r['Time'] ?? '',
+                'state'   => $r['State'] ?? '',
+                'info'    => $r['Info'] ?? '',
+            ];
+        }
+        return $rows;
     }
 
     /* ---------------- Remote MySQL Access ---------------- */

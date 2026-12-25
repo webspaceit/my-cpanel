@@ -118,6 +118,349 @@ class ServerController extends Controller {
         }
     }
 
+    /* ============================================================
+       Server Utilities (Webuzo style)
+       ============================================================ */
+
+    public function cpu($params = []) {
+        $this->render('server/cpu', ['pageTitle' => 'CPU Information', 'activeNav' => 'server', 'cpu' => SystemInfo::cpu()]);
+    }
+
+    public function ram($params = []) {
+        $this->render('server/ram', ['pageTitle' => 'RAM', 'activeNav' => 'server', 'ram' => SystemInfo::ram()]);
+    }
+
+    public function diskInfo($params = []) {
+        $this->render('server/disk_info', ['pageTitle' => 'Disk Information', 'activeNav' => 'server', 'disk' => SystemInfo::diskInfo()]);
+    }
+
+    public function bandwidthInfo($params = []) {
+        $bw = $this->bandwidthData();
+        $days = $bw['days'] ?? [];
+        ksort($days);
+        $used = array_sum($days);
+        $monthStart = date('Y-m-01');
+        $monthUsed = 0;
+        foreach ($days as $day => $bytes) {
+            if ($day >= $monthStart) $monthUsed += $bytes;
+        }
+        $cfg = $this->store->get('server_bandwidth', ['limit_gb' => 0]);
+        $limitGb = max(0, (float)($cfg['limit_gb'] ?? 0));
+        $limitBytes = $limitGb * 1073741824;
+        $util = $limitBytes > 0 ? min(100, round($used / $limitBytes * 100, 1)) : 0;
+        $this->render('server/bandwidth_info', [
+            'pageTitle' => 'Bandwidth Usage',
+            'activeNav' => 'server',
+            'bw'        => $bw,
+            'chartDays' => $days,
+            'used'      => $used,
+            'monthUsed' => $monthUsed,
+            'limitGb'   => $limitGb,
+            'limitBytes'=> $limitBytes,
+            'util'      => $util,
+        ]);
+    }
+
+    public function reboot($params = []) {
+        $this->render('server/reboot', [
+            'pageTitle' => 'Server Reboot',
+            'activeNav' => 'server',
+            'available' => Host::hasHelper(),
+            'load'      => SystemInfo::loadAvg(),
+        ]);
+    }
+
+    public function contact($params = []) {
+        $cfg = $this->store->get('contact_manager', [
+            'communication_type' => 'Email',
+            'receives'           => 'None',
+            'destinations'       => '',
+            'alerts'             => [],
+        ]);
+        $alerts = $this->contactAlerts();
+        $savedAlerts = $cfg['alerts'] ?? [];
+        foreach ($alerts as $key => &$a) {
+            $s = $savedAlerts[$key] ?? [];
+            $a['importance'] = $s['importance'] ?? $a['importance'];
+            $a['enabled'] = !empty($s['enabled']);
+        }
+        unset($a);
+        $this->render('server/contact', [
+            'pageTitle' => 'Contact Manager',
+            'activeNav' => 'server',
+            'contact'   => $cfg,
+            'alerts'    => $alerts,
+        ]);
+    }
+
+    public function notices($params = []) {
+        $all = $this->noticesData();
+        $type = trim((string)($_GET['type'] ?? 'All'));
+        $q = trim((string)($_GET['q'] ?? ''));
+        $per = (int)($_GET['per'] ?? 20);
+        if (!in_array($per, [10, 20, 50, 100], true)) $per = 20;
+        $filtered = array_values(array_filter($all, function ($n) use ($type, $q) {
+            if ($type !== '' && $type !== 'All' && ($n['type'] ?? '') !== $type) return false;
+            if ($q !== '') {
+                $hay = ($n['key'] ?? '') . ' ' . ($n['title'] ?? '') . ' ' . ($n['text'] ?? '');
+                if (stripos($hay, $q) === false) return false;
+            }
+            return true;
+        }));
+        $total = count($filtered);
+        $pages = max(1, (int)ceil($total / $per));
+        $page = max(1, min($pages, (int)($_GET['page'] ?? 1)));
+        $slice = array_slice($filtered, ($page - 1) * $per, $per);
+        $this->render('server/notices', [
+            'pageTitle' => 'Notices',
+            'activeNav' => 'server',
+            'notices'   => $slice,
+            'type'      => $type,
+            'q'         => $q,
+            'per'       => $per,
+            'page'      => $page,
+            'pages'     => $pages,
+            'total'     => $total,
+        ]);
+    }
+
+    public function info($params = []) {
+        $this->render('server/info', [
+            'pageTitle' => 'Server Information',
+            'activeNav' => 'server',
+            'cpu'       => SystemInfo::cpu(),
+            'memTable'  => SystemInfo::memoryTable(),
+            'system'    => SystemInfo::systemInfo(),
+            'disks'     => SystemInfo::physicalDisks(),
+            'diskRows'  => SystemInfo::diskRows(),
+        ]);
+    }
+
+    public function news($params = []) {
+        $news = $this->store->get('news', []);
+        foreach (['global_enduser', 'global_reseller', 'reseller_customer', 'owner'] as $tab) {
+            if (!isset($news[$tab])) $news[$tab] = ['text' => '', 'alert' => 'None', 'updated' => ''];
+        }
+        $this->render('server/news', [
+            'pageTitle' => 'News',
+            'activeNav' => 'server',
+            'news'      => $news,
+        ]);
+    }
+
+    public function systemMail($params = []) {
+        $cfg = $this->store->get('system_mail', []);
+        $this->render('server/system_mail', [
+            'pageTitle' => 'System Mail Preferences',
+            'activeNav' => 'server',
+            'prefs'     => $cfg,
+            'users'     => $this->systemMailUsers(),
+        ]);
+    }
+
+    /* ------------------------------------------------------------ APIs */
+
+    private function jsonOut($data, $code = 200) {
+        http_response_code($code);
+        header('Content-Type: application/json');
+        echo json_encode($data);
+    }
+
+    public function apiServerReboot($params = []) {
+        $d = $this->input();
+        $mode = $d['mode'] ?? '';
+        if (!in_array($mode, ['graceful', 'force'], true)) {
+            return $this->jsonOut(['success' => false, 'error' => 'Invalid reboot mode'], 400);
+        }
+        if (!Host::hasHelper()) {
+            return $this->jsonOut(['success' => false, 'error' => 'Server reboot needs the Linux helper on the VPS'], 400);
+        }
+        $out = Host::priv(['reboot', $mode]);
+        $this->addNotice('reboot_' . date('YmdHis'), 'Server Reboot Requested', 'A ' . $mode . ' server reboot was requested from the panel.', 'system');
+        $this->jsonOut(['success' => (bool)$out['ok'], 'message' => $out['ok'] ? 'Reboot command sent' : 'Reboot failed', 'error' => $out['ok'] ? null : $out['output']]);
+    }
+
+    public function apiServerBandwidth($params = []) {
+        $d = $this->input();
+        $limit = max(0, min(1000000, (float)($d['limit_gb'] ?? 0)));
+        $this->store->put('server_bandwidth', ['limit_gb' => $limit]);
+        $this->jsonOut(['success' => true, 'message' => 'Bandwidth settings saved']);
+    }
+
+    public function apiContactComm($params = []) {
+        $d = $this->input();
+        $cfg = $this->store->get('contact_manager', []);
+        $cfg['communication_type'] = in_array($d['communication_type'] ?? '', ['Email'], true) ? $d['communication_type'] : 'Email';
+        $cfg['receives'] = in_array($d['receives'] ?? '', ['None', 'Admin', 'Reseller', 'All Users'], true) ? $d['receives'] : 'None';
+        $cfg['destinations'] = trim((string)($d['destinations'] ?? ''));
+        $this->store->put('contact_manager', $cfg);
+        $this->jsonOut(['success' => true, 'message' => 'Contact details saved']);
+    }
+
+    public function apiContactNotif($params = []) {
+        $d = $this->input();
+        $alerts = $this->contactAlerts();
+        $in = is_array($d['alerts'] ?? null) ? $d['alerts'] : [];
+        $saved = [];
+        foreach ($alerts as $key => $def) {
+            $row = is_array($in[$key] ?? null) ? $in[$key] : [];
+            $imp = $row['importance'] ?? $def['importance'];
+            if (!in_array($imp, ['Disabled', 'Low', 'Medium', 'High'], true)) $imp = 'Disabled';
+            $saved[$key] = ['importance' => $imp, 'enabled' => !empty($row['enabled'])];
+        }
+        $cfg = $this->store->get('contact_manager', []);
+        $cfg['alerts'] = $saved;
+        $this->store->put('contact_manager', $cfg);
+        $this->jsonOut(['success' => true, 'message' => 'Notification settings saved']);
+    }
+
+    public function apiNoticeDismiss($params = []) {
+        $d = $this->input();
+        $id = (int)($d['id'] ?? 0);
+        $list = $this->store->get('server_notices', []);
+        $found = false;
+        foreach ($list as &$n) {
+            if ((int)$n['id'] === $id) {
+                $n['dismissed'] = !empty($d['dismissed']);
+                $n['updated'] = date('c');
+                $found = true;
+                break;
+            }
+        }
+        unset($n);
+        if ($found) $this->store->put('server_notices', $list);
+        $this->jsonOut(['success' => $found, 'error' => $found ? null : 'Notice not found']);
+    }
+
+    public function apiNoticeDelete($params = []) {
+        $d = $this->input();
+        $ids = array_map('intval', (array)($d['ids'] ?? []));
+        $list = $this->store->get('server_notices', []);
+        $deleted = $this->store->get('server_notices_deleted', []);
+        $keep = [];
+        $removed = 0;
+        foreach ($list as $n) {
+            if (in_array((int)$n['id'], $ids, true)) {
+                $deleted[] = $n['key'];
+                $removed++;
+            } else {
+                $keep[] = $n;
+            }
+        }
+        $this->store->put('server_notices', $keep);
+        $this->store->put('server_notices_deleted', array_values(array_unique($deleted)));
+        $this->jsonOut(['success' => true, 'removed' => $removed, 'message' => $removed . ' notice(s) deleted']);
+    }
+
+    public function apiNewsSave($params = []) {
+        $d = $this->input();
+        $tabs = ['global_enduser', 'global_reseller', 'reseller_customer', 'owner'];
+        $tab = $d['tab'] ?? '';
+        if (!in_array($tab, $tabs, true)) return $this->jsonOut(['success' => false, 'error' => 'Invalid news tab'], 400);
+        $alert = in_array($d['alert'] ?? '', ['None', 'Information', 'Warning', 'Danger'], true) ? $d['alert'] : 'None';
+        $text = trim((string)($d['text'] ?? ''));
+        if (strlen($text) > 5000) $text = substr($text, 0, 5000);
+        $news = $this->store->get('news', []);
+        $news[$tab] = ['text' => $text, 'alert' => $alert, 'updated' => date('c')];
+        $this->store->put('news', $news);
+        $this->jsonOut(['success' => true, 'message' => 'News saved']);
+    }
+
+    public function apiSystemMailSave($params = []) {
+        $d = $this->input();
+        $user = strtolower(trim((string)($d['user'] ?? '')));
+        $users = $this->systemMailUsers();
+        if (!in_array($user, array_map('strtolower', $users), true)) {
+            return $this->jsonOut(['success' => false, 'error' => 'Unknown system user'], 400);
+        }
+        $raw = preg_split('/[\s,;]+/', trim((string)($d['forward'] ?? '')), -1, PREG_SPLIT_NO_EMPTY);
+        $emails = [];
+        foreach ($raw as $item) {
+            if (filter_var($item, FILTER_VALIDATE_EMAIL)) $emails[] = $item;
+            else return $this->jsonOut(['success' => false, 'error' => 'Invalid email address: ' . $item], 400);
+        }
+        $cfg = $this->store->get('system_mail', []);
+        $cfg[$user] = implode(', ', $emails);
+        $this->store->put('system_mail', $cfg);
+        $lines = [];
+        foreach ($users as $u) {
+            $dest = trim((string)($cfg[strtolower($u)] ?? ''));
+            if ($dest !== '') $lines[] = strtolower($u) . ': ' . $dest;
+        }
+        $msg = 'System mail preference saved';
+        if (Host::hasHelper()) {
+            $out = Host::priv(['aliases-set'], $lines ? implode("\n", $lines) : '# no forwarding');
+            if (!$out['ok']) return $this->jsonOut(['success' => false, 'error' => $out['output'] ?: 'Unable to update system aliases'], 500);
+            $msg .= ' and applied';
+        }
+        $this->jsonOut(['success' => true, 'message' => $msg]);
+    }
+
+    /* ------------------------------------------------------------ helpers */
+
+    private function systemMailUsers() {
+        return ['Webuzo', 'nobody', 'Root', 'smmsp', 'smmta', 'www-data'];
+    }
+
+    private function contactAlerts() {
+        return [
+            'account_creation'     => ['label' => 'Account Creation', 'desc' => '', 'importance' => 'Disabled'],
+            'account_deletion'     => ['label' => 'Account Deletion', 'desc' => '', 'importance' => 'Disabled'],
+            'account_suspensions'  => ['label' => 'Account Suspensions', 'desc' => '', 'importance' => 'Disabled'],
+            'account_unsuspensions'=> ['label' => 'Account Unsuspensions', 'desc' => '', 'importance' => 'Disabled'],
+            'user_password'        => ['label' => 'User Account Password', 'desc' => 'This option indicates if Enduser Password changed.', 'importance' => 'Disabled'],
+            'service_stopped'      => ['label' => 'Service Stopped !', 'desc' => 'This option indicates the service status, if its not running.', 'importance' => 'Disabled'],
+            'backup_success'       => ['label' => 'Backup Success', 'desc' => 'This option indicates the Backup is successful.', 'importance' => 'High'],
+            'backup_failed'        => ['label' => 'Backup Failed To Finish', 'desc' => 'This option indicates the Backup is failed.', 'importance' => 'High'],
+            'disk_usage'           => ['label' => 'Disk Usage Warning', 'desc' => 'This option indicates the disk usage is above the warning limit.', 'importance' => 'Disabled'],
+            'ssl_expiry'           => ['label' => 'SSL Expiry', 'desc' => 'This option indicates a certificate is near expiry.', 'importance' => 'Disabled'],
+            'mail_queue'           => ['label' => 'Mail Queue High', 'desc' => 'This option indicates the mail queue is large.', 'importance' => 'Disabled'],
+        ];
+    }
+
+    private function makeNotice(array &$list, $key, $title, $text, $type, $created = null) {
+        $max = 0;
+        foreach ($list as $n) $max = max($max, (int)$n['id']);
+        $ts = $created ? date('c', strtotime($created) ?: time()) : date('c');
+        return ['id' => $max + 1, 'key' => $key, 'type' => $type, 'title' => $title, 'text' => $text, 'dismissed' => false, 'created' => $ts, 'updated' => $ts];
+    }
+
+    private function addNotice($key, $title, $text, $type = 'system', $created = null) {
+        $list = $this->store->get('server_notices', []);
+        $deleted = $this->store->get('server_notices_deleted', []);
+        if (in_array($key, $deleted, true)) return;
+        foreach ($list as $n) if (($n['key'] ?? '') === $key) return;
+        $list[] = $this->makeNotice($list, $key, $title, $text, $type, $created);
+        $this->store->put('server_notices', $list);
+    }
+
+    private function noticesData() {
+        $list = $this->store->get('server_notices', []);
+        $deleted = $this->store->get('server_notices_deleted', []);
+        $changed = false;
+        try {
+            $jobs = (new CronJob())->all();
+            foreach ($jobs as $j) {
+                $status = (string)($j['last_status'] ?? '');
+                if ($status === '' || $status === 'OK') continue;
+                $key = 'cron_fail_' . $j['id'] . '_' . substr(md5($status . ($j['last_run_at'] ?? '')), 0, 8);
+                if (in_array($key, $deleted, true)) continue;
+                $exists = false;
+                foreach ($list as $n) if (($n['key'] ?? '') === $key) { $exists = true; break; }
+                if ($exists) continue;
+                $list[] = $this->makeNotice($list, $key, 'Cron job failed: ' . $j['name'], 'Cron job "' . $j['name'] . '" returned ' . $status . ' at ' . ($j['last_run_at'] ?? 'unknown time') . '.', 'cron', $j['last_run_at'] ?? null);
+                $changed = true;
+            }
+        } catch (Throwable $e) { /* cron table may not exist yet */ }
+        if (!$list && !in_array('panel_welcome', $deleted, true)) {
+            $list[] = $this->makeNotice($list, 'panel_welcome', 'Control panel is ready', 'Server notices appear here when the panel records service, backup or security events.', 'system');
+            $changed = true;
+        }
+        if ($changed) $this->store->put('server_notices', $list);
+        usort($list, fn($a, $b) => (int)$b['id'] <=> (int)$a['id']);
+        return $list;
+    }
+
     private function renderTools($tab, array $data = []) {
         $defaults = [
             'selected'  => '',

@@ -506,7 +506,7 @@ function openAddSubdomain() {
                     <span>
                         <strong style="font-size:13px;">Issue SSL Certificate</strong><br>
                         <span style="color:var(--muted,#7a8590);font-size:12px;font-weight:400;">
-                            Generate a self-signed SSL certificate for the new subdomain
+                            Issue a free Let's Encrypt SSL certificate. Point the DNS to this server first.
                         </span>
                     </span>
                 </label>
@@ -638,24 +638,15 @@ async function addSubdomainSave() {
         }
     }
 
-    /* 1. Create the domain. The folder uses the full subdomain name. */
+    /* Create the domain. The folder uses the full subdomain name.
+       auto_ssl asks the server for a trusted Let's Encrypt certificate. */
     await apiRequest('/domains', 'POST', {
         name:          fullName,
         type:          type,
         document_root: pathPfx + pathSfx,
+        auto_ssl:      ssl ? 1 : 0,
         enabled:       1
     });
-
-    /* 2. Optionally generate a self-signed SSL cert */
-    if (ssl) {
-        try {
-            await apiRequest('/ssl', 'POST', { domain: fullName });
-        } catch (e) {
-            /* Non-fatal — domain was created successfully */
-            toast('Domain created. SSL cert failed: ' + e.message, 'err');
-            return 'close';
-        }
-    }
     /* let genericSubmit handle the success toast + reload */
 }
 
