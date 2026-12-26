@@ -17,8 +17,32 @@ class DatabaseController extends Controller {
         } catch (Exception $e) {
             $error = $e->getMessage();
         }
+        $pwdMeta = [];
+        try { $pwdMeta = $this->store()->get('db_password_meta', []); } catch (Throwable $e) {}
+        if (!is_array($pwdMeta)) $pwdMeta = [];
         $this->render('database/index', [
-            'pageTitle' => 'MySQL Databases',
+            'pageTitle'  => 'MySQL Databases',
+            'activeNav'  => 'databases',
+            'databases'  => $databases,
+            'users'      => $users,
+            'error'      => $error,
+            'serverName' => $this->mysqlHostName(),
+            'pwdMeta'    => $pwdMeta,
+        ]);
+    }
+
+    public function advanced($params = []) {
+        $databases = [];
+        $users = [];
+        $error = null;
+        try {
+            $databases = $this->admin->listDatabases();
+            $users = $this->admin->listUsers();
+        } catch (Exception $e) {
+            $error = $e->getMessage();
+        }
+        $this->render('database/advanced', [
+            'pageTitle' => 'Database Tools',
             'activeNav' => 'databases',
             'databases' => $databases,
             'users' => $users,
@@ -28,11 +52,55 @@ class DatabaseController extends Controller {
 
     public function apiCreateDb($params = []) {
         $this->json();
-        $data = json_decode(file_get_contents('php://input'), true);
-        $name = $data['name'] ?? '';
+        $data = json_decode(file_get_contents('php://input'), true) ?? [];
+        $name = trim((string)($data['name'] ?? ''));
         try {
-            $this->admin->createDatabase($name);
-            echo json_encode(['success' => true, 'name' => $name]);
+            $res = $this->admin->createDatabaseWithUser($name);
+            echo json_encode(['success' => true] + $res);
+        } catch (Exception $e) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+        }
+    }
+
+    public function apiDbPassword($params = []) {
+        $this->json();
+        $d = json_decode(file_get_contents('php://input'), true) ?? [];
+        $db = trim((string)($d['db'] ?? ''));
+        $user = trim((string)($d['user'] ?? ''));
+        $host = trim((string)($d['host'] ?? 'localhost'));
+        if ($host === '') $host = 'localhost';
+        $pass = (string)($d['password'] ?? '');
+        if ($db === '') {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'Database is required.']);
+            return;
+        }
+        if ($user === '') {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'This database has no user to change.']);
+            return;
+        }
+        if (strlen($pass) < 8) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'Password must be at least 8 characters.']);
+            return;
+        }
+        try {
+            $exists = false;
+            foreach ($this->admin->listDatabases() as $dbRow) {
+                if (($dbRow['name'] ?? '') === $db) { $exists = true; break; }
+            }
+            if (!$exists) throw new RuntimeException('Database "' . $db . '" was not found.');
+            if (!$this->admin->hasAccess($db, $user, $host)) {
+                throw new RuntimeException('User "' . $user . '" is not attached to this database.');
+            }
+            $this->admin->changeUserPassword($user, $host, $pass);
+            $meta = $this->store()->get('db_password_meta', []);
+            if (!is_array($meta)) $meta = [];
+            $meta[$db] = ['user' => $user, 'host' => $host, 'changed' => time()];
+            $this->store()->put('db_password_meta', $meta);
+            echo json_encode(['success' => true, 'changed_label' => gmdate('d/m/Y', time() + 6 * 3600)]);
         } catch (Exception $e) {
             http_response_code(400);
             echo json_encode(['success' => false, 'error' => $e->getMessage()]);
@@ -125,6 +193,16 @@ class DatabaseController extends Controller {
         }
         try {
             $this->admin->changeUserPassword($user, $host, $pass);
+            try {
+                $meta = $this->store()->get('db_password_meta', []);
+                if (!is_array($meta)) $meta = [];
+                foreach ($this->admin->listDatabases() as $dbRow) {
+                    if ($this->admin->hasAccess($dbRow['name'], $user, $host)) {
+                        $meta[$dbRow['name']] = ['user' => $user, 'host' => $host, 'changed' => time()];
+                    }
+                }
+                $this->store()->put('db_password_meta', $meta);
+            } catch (Throwable $e) {}
             echo json_encode(['success' => true]);
         } catch (Exception $e) {
             http_response_code(400);
@@ -819,6 +897,17 @@ class DatabaseController extends Controller {
             'pass'             => array_key_exists('pass', $saved) ? (string)$saved['pass'] : (string)($cfg['admin_pass'] ?? ''),
             'additional_hosts' => $hosts,
         ];
+    }
+
+    private function mysqlHostName() {
+        $s = $this->mysqlSettings();
+        $hostName = trim((string)$s['host']);
+        if (in_array(strtolower($hostName), ['localhost', '127.0.0.1', '::1'], true)) {
+            $panelCfg = [];
+            try { $panelCfg = $this->store()->get('panel_config', []); } catch (Throwable $e) {}
+            $hostName = trim((string)($panelCfg['hostname'] ?? '')) ?: (gethostname() ?: 'localhost');
+        }
+        return $hostName;
     }
 
     private function panelUsernames() {

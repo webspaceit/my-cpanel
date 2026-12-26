@@ -56,6 +56,56 @@ class DbAdmin {
         return true;
     }
 
+    /**
+     * Create a database and a matching user (same name) with a random password.
+     * If the user already exists, grant it access to the new database.
+     */
+    public function createDatabaseWithUser($name) {
+        $name = trim((string)$name);
+        if (!preg_match('/^[a-zA-Z0-9_]{1,64}$/', $name)) {
+            throw new RuntimeException('Database names may only contain letters, numbers and underscores.');
+        }
+        if (in_array(strtolower($name), self::$systemDbs, true)) {
+            throw new RuntimeException('This name is reserved.');
+        }
+        $chk = $this->pdo->prepare('SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name = ?');
+        $chk->execute([$name]);
+        if ((int)$chk->fetchColumn() > 0) {
+            throw new RuntimeException('Database "' . $name . '" already exists.');
+        }
+        $user = preg_match('/^[a-zA-Z0-9_]{1,32}$/', $name) ? $name : '';
+        $exists = $user !== '' && $this->checkUserExists($user, 'localhost');
+        $pass = '';
+        $userCreated = false;
+        $this->createDatabase($name);
+        try {
+            if ($user !== '') {
+                if (!$exists) {
+                    $chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+                    for ($i = 0; $i < 16; $i++) {
+                        $pass .= $chars[random_int(0, strlen($chars) - 1)];
+                    }
+                    $this->createUser($user, 'localhost', $pass);
+                    $userCreated = true;
+                }
+                $this->grantAll($name, $user, 'localhost');
+            }
+        } catch (Exception $e) {
+            if ($userCreated) {
+                try { $this->dropUser($user, 'localhost'); } catch (Exception $e2) {}
+            }
+            try { $this->pdo->exec("DROP DATABASE IF EXISTS `$name`"); } catch (Exception $e2) {}
+            throw new RuntimeException('Could not create the database user: ' . $e->getMessage());
+        }
+        return [
+            'name'         => $name,
+            'user'         => $user,
+            'password'     => $pass,
+            'user_created' => $userCreated,
+            'user_exists'  => $exists,
+        ];
+    }
+
     public function dropDatabase($name) {
         if (!preg_match('/^[a-zA-Z0-9_]{1,64}$/', $name)) {
             throw new RuntimeException('Invalid database name');

@@ -163,6 +163,7 @@ $router->addRoute('DELETE', '/api/tasks/{id}', 'TaskController', 'apiDelete');
 $router->addRoute('GET', '/api/tasks/{id}/log', 'TaskController', 'apiLog');
 $router->addRoute('GET', '/ftp', 'FtpController', 'index');
 $router->addRoute('GET', '/databases', 'DatabaseController', 'index');
+$router->addRoute('GET', '/databases/advanced', 'DatabaseController', 'advanced');
 $router->addRoute('GET', '/databases/settings', 'DatabaseController', 'settings');
 $router->addRoute('GET', '/databases/root-password', 'DatabaseController', 'rootPassword');
 $router->addRoute('GET', '/databases/user-password', 'DatabaseController', 'userPassword');
@@ -323,6 +324,7 @@ $router->addRoute('POST', '/api/remote-hosts', 'DatabaseController', 'apiAddRemo
 $router->addRoute('POST', '/api/remote-hosts/remove', 'DatabaseController', 'apiRemoveRemote');
 $router->addRoute('POST', '/api/database/settings', 'DatabaseController', 'apiSaveSettings');
 $router->addRoute('POST', '/api/database/root-password', 'DatabaseController', 'apiRootPassword');
+$router->addRoute('POST', '/api/database/db-password', 'DatabaseController', 'apiDbPassword');
 $router->addRoute('POST', '/api/database/rename', 'DatabaseController', 'apiRenameDb');
 $router->addRoute('POST', '/api/database/user-update', 'DatabaseController', 'apiUpdateUser');
 $router->addRoute('POST', '/api/database/access-hosts', 'DatabaseController', 'apiSaveAccessHosts');

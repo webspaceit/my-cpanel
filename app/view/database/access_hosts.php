@@ -17,7 +17,7 @@ include __DIR__ . '/_service.php';
         <p class="dbs-note">
             <strong>NOTE:</strong> Use one host name, IP address, or <code>%</code> per line.
             Do not add a host that you do not trust. To give a MySQL user remote access from a
-            specific host, use <a href="<?php echo $base; ?>/databases#remote">Remote MySQL Access</a>
+            specific host, use <a href="<?php echo $base; ?>/databases/advanced#remote">Remote MySQL Access</a>
             on the Databases page.
         </p>
 

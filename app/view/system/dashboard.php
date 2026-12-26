@@ -267,15 +267,15 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
             <div class="dtiles">
                 <?php
                 $dbTiles = [
-                    ['&#10024;',  'Database Wizard',       '/databases#tab-create'],
-                    ['&#128269;', 'Manage Databases',       '/databases#tab-databases'],
-                    ['&#43;',     'Add Database',           '/databases#tab-create'],
-                    ['&#128101;', 'Add Database User',      '/databases#tab-users'],
-                    ['&#128101;', 'Add User To Database',   '/databases#tab-assign'],
-                    ['&#128203;', 'Current Databases',      '/databases#tab-databases'],
-                    ['&#128101;', 'Current Database Users', '/databases#tab-users'],
+                    ['&#10024;',  'Database Wizard',       '/databases'],
+                    ['&#128269;', 'Manage Databases',       '/databases'],
+                    ['&#43;',     'Add Database',           '/databases'],
+                    ['&#128101;', 'Add Database User',      '/databases/advanced#tab-users'],
+                    ['&#128101;', 'Add User To Database',   '/databases/advanced#tab-assign'],
+                    ['&#128203;', 'Current Databases',      '/databases'],
+                    ['&#128101;', 'Current Database Users', '/databases/users'],
                     ['&#128121;', 'phpMyAdmin',             '/databases/phpmyadmin'],
-                    ['&#127760;', 'Remote MySQL Access',    '/databases#remote'],
+                    ['&#127760;', 'Remote MySQL Access',    '/databases/advanced#remote'],
                 ];
                 foreach ($dbTiles as [$i, $l, $h]) dshTile($i, $l, $h, $base);
                 ?>

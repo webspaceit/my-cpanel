@@ -30,15 +30,15 @@ Legend:
 
 | Feature | Route | Status | What it does |
 |---|---|---|---|
-| Database Wizard | `/databases#tab-create` | Native | Guided create-database flow (same engine as Add Database). |
-| Manage Databases | `/databases#tab-databases` | Native | Lists databases with size, users, repair/drop actions. |
-| Add Database | `/databases#tab-create` | Native | Creates a MySQL database through the panel admin account. |
-| Add Database User | `/databases#tab-users` | Native | Creates a MySQL user with a generated password. |
-| Add User To Database | `/databases#tab-assign` | Native | Grants a user privileges on a database. |
-| Current Databases | `/databases#tab-databases` | Native | Live inventory from MySQL. |
-| Current Database Users | `/databases#tab-users` | Native | Live MySQL user list and grants. |
+| Database Wizard | `/databases` | Native | Guided create-database flow (same engine as Add Database). |
+| Manage Databases | `/databases` | Native | Lists databases with server, user, password change, usage, sign in and options. |
+| Add Database | `/databases` | Native | Creates a MySQL database and a matching user with a generated password. |
+| Add Database User | `/databases/advanced#tab-users` | Native | Creates a MySQL user with a generated password. |
+| Add User To Database | `/databases/advanced#tab-assign` | Native | Grants a user privileges on a database. |
+| Current Databases | `/databases` | Native | Live inventory from MySQL. |
+| Current Database Users | `/databases/users` | Native | Live MySQL user list and grants. |
 | phpMyAdmin | `/phpmyadmin` | Integrated | The Ubuntu `phpmyadmin` package is installed and served by the panel vhost. |
-| Remote MySQL Access | `/databases#remote` | Integrated | Adds `user@host` grants and UFW rules for remote hosts. |
+| Remote MySQL Access | `/databases/advanced#remote` | Integrated | Adds `user@host` grants and UFW rules for remote hosts. |
 
 ## SSL
 
