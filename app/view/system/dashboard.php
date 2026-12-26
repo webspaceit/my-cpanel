@@ -121,6 +121,48 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
     </div>
     <?php endif; ?>
 
+    <!-- ================= LIVE STATISTICS ================= -->
+    <?php
+    $stFallback = [
+        'cpu'  => ['available' => false, 'pct' => 0, 'cores' => 0],
+        'ram'  => ['available' => false, 'pct' => 0, 'used' => 0, 'total' => 0],
+        'disk' => ['available' => $diskTotal > 0, 'pct' => $diskPercent, 'used' => $diskUsed, 'total' => $diskTotal],
+        'rows' => [],
+        'time' => date('Y-m-d H:i:s T'),
+    ];
+    $st = array_replace($stFallback, $statistics ?? []);
+    $stGauges = ['cpu' => 'CPU', 'ram' => 'RAM', 'disk' => 'Disk'];
+    $stPct = fn($v) => rtrim(rtrim(number_format((float)$v, 1, '.', ''), '0'), '.') . '%';
+    ?>
+    <section class="livestats" id="livestats" data-url="<?php echo e($base); ?>/api/statistics">
+        <div class="livestats-head">
+            <div class="livestats-title">Statistics</div>
+            <div class="livestats-live">
+                <span class="livestats-dot" id="ls-dot"></span>
+                <span id="ls-time">Updated <?php echo e($st['time']); ?></span>
+                <button type="button" class="livestats-refresh" onclick="lsRefresh()">Refresh</button>
+            </div>
+        </div>
+        <div class="livestats-gauges">
+            <?php foreach ($stGauges as $key => $label): $g = $st[$key]; $pct = max(0, min(100, (float)$g['pct'])); ?>
+            <div class="livestat">
+                <div class="stg-ring" id="ls-ring-<?php echo $key; ?>" style="--pct:<?php echo $pct; ?>;">
+                    <div class="stg-inner">
+                        <span class="stg-val" id="ls-val-<?php echo $key; ?>"><?php echo !empty($g['available']) ? e($stPct($pct)) : '&mdash;'; ?></span>
+                        <span class="stg-sub" id="ls-sub-<?php echo $key; ?>"><?php echo !empty($g['available']) ? 'Used' : 'N/A'; ?></span>
+                    </div>
+                </div>
+                <div class="stg-label"><?php echo e($label); ?></div>
+            </div>
+            <?php endforeach; ?>
+        </div>
+        <div class="livestats-rows" id="ls-rows">
+            <?php foreach (($st['rows'] ?? []) as $label => $val): ?>
+            <div class="ls-row"><span class="ls-k"><?php echo e($label); ?></span><span class="ls-v"><?php echo e($val); ?></span></div>
+            <?php endforeach; ?>
+        </div>
+    </section>
+
     <!-- ================= TOP: HERO + STATS ================= -->
     <div class="av-top">
         <div class="av-hero">
@@ -738,6 +780,37 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
 .av-theme-custom label { display:flex; align-items:center; gap:6px; font-size:11.5px; font-weight:600; color:#5f6b5a; }
 .av-theme-custom input[type=color] { width:30px; height:24px; padding:0; border:1px solid #e3e6da; border-radius:6px; background:#fff; cursor:pointer; }
 @media (max-width:640px) { .av-theme-custom { gap:10px; } }
+/* ---------- live statistics (Webuzo-style) ---------- */
+.livestats { background:#fff; border:1px solid #e3e6da; border-radius:20px; padding:0 0 8px; margin:0 0 18px; box-shadow:0 4px 14px color-mix(in srgb, var(--accent-dark) 5%, transparent); overflow:hidden; }
+.livestats-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:16px 22px 12px; border-bottom:1px solid #eef0e6; }
+.livestats-title { font-size:19px; font-weight:800; color:#24382e; padding-left:12px; border-left:3px solid var(--accent, #3b5648); line-height:1.1; }
+.livestats-live { display:flex; align-items:center; gap:8px; font-size:12px; color:#7c857d; flex-wrap:wrap; }
+.livestats-dot { width:8px; height:8px; border-radius:50%; background:#3fae6a; box-shadow:0 0 0 3px rgba(63,174,106,.2); }
+.livestats-dot.is-stale { background:#c0392b; box-shadow:0 0 0 3px rgba(192,57,43,.18); }
+.livestats-refresh { border:1px solid #d9ded2; background:#f7f8f2; color:#2b332e; border-radius:8px; padding:5px 12px; font-size:12px; font-weight:700; cursor:pointer; font-family:inherit; }
+.livestats-refresh:hover { border-color: var(--accent, #3b5648); }
+.livestats-gauges { display:flex; justify-content:space-around; align-items:flex-start; gap:16px; flex-wrap:wrap; padding:24px 18px 18px; border-bottom:1px solid #eef0e6; }
+.livestat { display:flex; flex-direction:column; align-items:center; gap:10px; min-width:130px; }
+.stg-ring { --pct: 0; width:116px; height:116px; border-radius:50%; background:conic-gradient(var(--accent, #3b5648) calc(var(--pct) * 1%), #e8ecf3 0); display:flex; align-items:center; justify-content:center; }
+.stg-inner { width:90px; height:90px; border-radius:50%; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.stg-val { font-size:21px; font-weight:800; color:#1f2933; line-height:1.1; }
+.stg-sub { font-size:10.5px; color:#7c857d; margin-top:3px; }
+.stg-label { font-size:14px; font-weight:700; color:#24382e; }
+.livestats-rows { padding:6px 22px 4px; }
+.ls-row { display:flex; align-items:center; gap:14px; padding:9px 0; border-bottom:1px solid #f0f2ea; font-size:13px; }
+.ls-row:last-child { border-bottom:none; }
+.ls-k { flex:0 0 38%; max-width:320px; font-weight:700; color:#24382e; }
+.ls-v { flex:1 1 auto; color:#3a423c; word-break:break-word; }
+@media (max-width:520px) {
+    .livestats-head { padding:14px 16px 10px; }
+    .livestats-gauges { padding:18px 8px 14px; gap:10px; }
+    .stg-ring { width:98px; height:98px; }
+    .stg-inner { width:76px; height:76px; }
+    .stg-val { font-size:18px; }
+    .livestats-rows { padding:4px 16px 4px; }
+    .ls-row { flex-direction:column; align-items:flex-start; gap:2px; }
+    .ls-k { flex:none; max-width:none; }
+}
 </style>
 
 <script>
@@ -874,4 +947,50 @@ document.addEventListener('DOMContentLoaded', () => {
         dshRunSearch();
     });
 });
+
+/* ---------------- live statistics ---------------- */
+(function () {
+    const box = document.getElementById('livestats');
+    if (!box) return;
+    const url = box.getAttribute('data-url');
+    let busy = false;
+    const clampPct = v => Math.max(0, Math.min(100, parseFloat(v) || 0));
+    function paintStats(d) {
+        ['cpu', 'ram', 'disk'].forEach(k => {
+            const g = d[k] || {};
+            const ring = document.getElementById('ls-ring-' + k);
+            const val  = document.getElementById('ls-val-' + k);
+            const sub  = document.getElementById('ls-sub-' + k);
+            if (ring) ring.style.setProperty('--pct', clampPct(g.pct));
+            if (val)  val.textContent = g.available ? (Math.round(clampPct(g.pct) * 10) / 10) + '%' : '\u2014';
+            if (sub)  sub.textContent = g.available ? 'Used' : 'N/A';
+        });
+        const rows = document.getElementById('ls-rows');
+        if (rows && d.rows) {
+            rows.innerHTML = '';
+            Object.keys(d.rows).forEach(label => {
+                const row = document.createElement('div');
+                row.className = 'ls-row';
+                const a = document.createElement('span'); a.className = 'ls-k'; a.textContent = label;
+                const b = document.createElement('span'); b.className = 'ls-v'; b.textContent = d.rows[label];
+                row.appendChild(a); row.appendChild(b);
+                rows.appendChild(row);
+            });
+        }
+        const t = document.getElementById('ls-time');
+        if (t) t.textContent = 'Updated ' + (d.time || '');
+        const dot = document.getElementById('ls-dot');
+        if (dot) dot.classList.remove('is-stale');
+    }
+    window.lsRefresh = function () {
+        if (busy) return;
+        busy = true;
+        fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Requested-With': 'fetch' } })
+            .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+            .then(paintStats)
+            .catch(() => { const dot = document.getElementById('ls-dot'); if (dot) dot.classList.add('is-stale'); })
+            .finally(() => { busy = false; });
+    };
+    setInterval(() => { if (!document.hidden) window.lsRefresh(); }, 5000);
+})();
 </script>

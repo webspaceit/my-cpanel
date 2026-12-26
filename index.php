@@ -61,7 +61,10 @@ if (!defined('DATA_DIR')) {
     define('DATA_DIR', __DIR__ . '/data');
 }
 if (!defined('PANEL_ASSET_VER')) {
-    define('PANEL_ASSET_VER', '20261225c');
+    define('PANEL_ASSET_VER', '20261226a');
+}
+if (!defined('PANEL_VERSION')) {
+    define('PANEL_VERSION', '1.0.0');
 }
 $GLOBALS['panelConfig'] = require __DIR__ . '/app/config/config.php';
 
@@ -100,6 +103,7 @@ $router->addRoute('GET', '/dashboard', 'SystemController', 'dashboard');
 $router->addRoute('GET', '/files', 'FileController', 'list');
 $router->addRoute('GET', '/files/view', 'FileController', 'viewFile');
 $router->addRoute('GET', '/status', 'SystemController', 'status');
+$router->addRoute('GET', '/api/statistics', 'SystemController', 'apiStatistics');
 $router->addRoute('GET', '/config/api-keys',       'SystemController', 'apiKeys');
 $router->addRoute('GET', '/config/mcp',            'SystemController', 'mcp');
 $router->addRoute('POST', '/api/config/mcp/tokens','SystemController', 'apiMcpTokenCreate');

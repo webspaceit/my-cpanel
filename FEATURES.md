@@ -136,6 +136,7 @@ Legend:
 | Visitors | `/server/visitors` | Native | Access-log visitor report (IPs, pages, user agents). |
 | Git Version Control | `/server/git` | Native | Creates bare repositories under `/var/www/git`, shows branches, recent commits and working-tree status. |
 | Git Deployment | `/git-deploy` | Native | Clones or updates a Git repository into a website folder under `/var/www`, runs as `www-data` through the helper, and keeps the last deploy log. |
+| Statistics (live) | `/` | Native | Dashboard block with CPU, RAM and disk ring gauges and server details. It reads `/api/statistics` every 5 seconds, or when you press Refresh. |
 | Web Disk | `/server/webdisk` | Native | WebDAV accounts and endpoint `/webdav/`. |
 | Backups & Restore | `/backups` | Native | Creates archives, restores databases/mail, downloads backups. |
 

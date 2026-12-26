@@ -69,7 +69,66 @@ class SystemController extends Controller {
             'serverIp'       => $serverIp,
             'homeDir'        => str_replace('\\', '/', dirname(__DIR__, 2)),
             'bandwidth'      => $bandwidth,
+            'statistics'     => $this->statisticsData(),
         ]);
+    }
+
+    /* ============================================================
+       Live statistics (CPU, RAM, disk and server details)
+       ============================================================ */
+
+    private function statisticsData() {
+        $cpu = SystemInfo::cpu();
+        $ram = SystemInfo::ram();
+
+        $root      = dirname(__DIR__);
+        $diskTotal = @disk_total_space($root) ?: 0;
+        $diskFree  = @disk_free_space($root) ?: 0;
+        $diskUsed  = max(0, $diskTotal - $diskFree);
+
+        $mysqlVersion = 'N/A';
+        try {
+            $dbPdo = Database::getInstance()->getConnection();
+            $mysqlVersion = $dbPdo ? (string)$dbPdo->query('SELECT VERSION()')->fetchColumn() : 'N/A';
+        } catch (Throwable $e) {}
+
+        $serverIp = $_SERVER['SERVER_ADDR'] ?? (@gethostbyname(gethostname()) ?: '127.0.0.1');
+
+        return [
+            'cpu' => [
+                'available' => !empty($cpu['available']),
+                'pct'       => round((float)($cpu['util'] ?? 0), 1),
+                'cores'     => (int)($cpu['count'] ?? 0),
+            ],
+            'ram' => [
+                'available' => !empty($ram['available']),
+                'pct'       => round((float)($ram['util'] ?? 0), 1),
+                'used'      => (int)($ram['used'] ?? 0) * 1024,
+                'total'     => (int)($ram['total'] ?? 0) * 1024,
+            ],
+            'disk' => [
+                'available' => $diskTotal > 0,
+                'pct'       => $diskTotal > 0 ? round($diskUsed / $diskTotal * 100, 1) : 0.0,
+                'used'      => (int)$diskUsed,
+                'total'     => (int)$diskTotal,
+            ],
+            'rows' => [
+                'Panel'            => 'Web Control Panel',
+                'Panel Version'    => defined('PANEL_VERSION') ? PANEL_VERSION : '1.0.0',
+                'Server IP'        => $serverIp,
+                'Operating System' => php_uname('s') . ' ' . php_uname('r'),
+                'PHP Version'      => phpversion(),
+                'MySQL Version'    => explode('-', $mysqlVersion)[0],
+                'Server Uptime'    => $this->serverUptime(),
+            ],
+            'time'    => date('Y-m-d H:i:s T'),
+            'updated' => time(),
+        ];
+    }
+
+    public function apiStatistics($params = []) {
+        header('Content-Type: application/json');
+        echo json_encode($this->statisticsData());
     }
 
     private function estimateBandwidth() {
