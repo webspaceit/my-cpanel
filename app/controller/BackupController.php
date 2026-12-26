@@ -31,8 +31,10 @@ class BackupController extends Controller {
                 !empty($d['with_dbs']),
                 !empty($d['with_files'])
             );
+            task_add('Backup created: ' . $name, ['status' => 'Completed', 'progress' => 100, 'log' => 'Backup file: ' . $name]);
             echo json_encode(['success' => true, 'name' => $name, 'size_h' => $this->backups->humansize(filesize($this->backups->dir() . '/' . $name))]);
         } catch (Throwable $e) {
+            task_add('Backup failed', ['status' => 'Failed', 'progress' => 0, 'log' => $e->getMessage()]);
             http_response_code(400);
             echo json_encode(['success' => false, 'error' => $e->getMessage()]);
         }

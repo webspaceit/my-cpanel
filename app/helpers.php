@@ -25,4 +25,15 @@ if (!function_exists('panel_baseurl')) {
     function panel_time() {
         return gmdate('Y-m-d H:i:s', time() + 6 * 3600) . ' UTC+6.00';
     }
+
+    // Record a panel task (Webuzo-style task log).
+    function task_add($action, $opts = []) {
+        try {
+            if (!class_exists('Task')) return null;
+            $t = new Task();
+            return $t->add($action, $opts);
+        } catch (Throwable $e) {
+            return null;
+        }
+    }
 }

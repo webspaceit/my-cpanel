@@ -45,6 +45,7 @@
             <a href="<?php echo $base; ?>/cron" class="<?php echo $activeNav === 'cron' ? 'active' : ''; ?>">Crons</a>
             <a href="<?php echo $base; ?>/backups" class="<?php echo $activeNav === 'backups' ? 'active' : ''; ?>">Backups</a>
             <a href="<?php echo $base; ?>/logs" class="<?php echo $activeNav === 'logs' ? 'active' : ''; ?>">Logs</a>
+            <a href="<?php echo $base; ?>/tasks" class="<?php echo $activeNav === 'tasks' ? 'active' : ''; ?>">Tasks</a>
             <a href="<?php echo $base; ?>/status" class="<?php echo $activeNav === 'status' ? 'active' : ''; ?>">Status</a>
         </nav>
         <div class="topbar-right">

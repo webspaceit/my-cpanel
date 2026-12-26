@@ -144,6 +144,7 @@ class PanelUserController extends Controller {
             echo json_encode(['success' => false, 'error' => 'Could not create user']);
             return;
         }
+        task_add('Create panel user: ' . $username, ['status' => 'Completed', 'progress' => 100, 'log' => 'User ID: ' . $id . ' Role: ' . $role]);
         echo json_encode(['success' => true, 'id' => $id]);
     }
 
