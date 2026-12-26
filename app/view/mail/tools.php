@@ -186,42 +186,241 @@ $qSize = $qKb >= 1024 ? number_format($qKb / 1024, 1) . ' MB' : number_format($q
 <details class="raw-box mt"><summary>Raw postqueue output</summary><pre class="codebox mt"><?php echo e($queue['raw']); ?></pre></details>
 
 <?php elseif ($tab === 'deliverability'): ?>
-<div class="panel" style="margin-bottom:18px;">
-    <div class="panel-head">&#9989; Email Deliverability</div>
-    <div class="panel-body">
-        <form method="get" action="<?php echo $base; ?>/mail/tools" style="display:flex;gap:10px;align-items:end;margin-bottom:16px;">
-            <input type="hidden" name="tab" value="deliverability">
-            <div><label style="margin-top:0;">Domain</label>
-                <select name="domain" onchange="this.form.submit()">
-                    <?php foreach ($domains as $d): ?>
-                        <option value="<?php echo e($d['name']); ?>" <?php echo $selected === $d['name'] ? 'selected' : ''; ?>><?php echo e($d['name']); ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <button class="btn btn-secondary">Check</button>
-        </form>
-        <?php if ($report): ?>
-        <table class="data table-compact">
-            <tbody>
-                <tr><th style="width:170px;">SPF</th><td><?php echo $report['spf'] ? '<span class="badge badge-ok">Found</span><div class="mono mt">'.e($report['spf']).'</div>' : '<span class="badge badge-warn">Missing</span>'; ?></td></tr>
-                <tr><th>DMARC</th><td><?php echo $report['dmarc'] ? '<span class="badge badge-ok">Found</span><div class="mono mt">'.e($report['dmarc']).'</div>' : '<span class="badge badge-warn">Missing</span>'; ?></td></tr>
-                <tr><th>DKIM (mail selector)</th><td><?php echo $report['dkim'] ? '<span class="badge badge-ok">Found</span><div class="codebox mt">'.e($report['dkim']).'</div>' : '<span class="badge badge-warn">Not generated</span>'; ?></td></tr>
-                <tr><th>MX records</th><td><?php if (!$report['mx']): ?><span class="badge badge-warn">None</span><?php else: foreach ($report['mx'] as $mx): ?><div class="mono"><?php echo (int)($mx['pri'] ?? 0); ?> <?php echo e($mx['target'] ?? ''); ?></div><?php endforeach; endif; ?></td></tr>
-            </tbody>
-        </table>
-        <?php if ($report['recommendations']): ?>
-            <h3 style="font-size:14px;margin:18px 0 8px;">Recommended DNS records</h3>
-            <?php foreach ($report['recommendations'] as $r): ?>
-                <div class="codebox" style="margin-bottom:8px;"><strong><?php echo e($r['purpose']); ?></strong> &nbsp; <?php echo e($r['type']); ?> &nbsp; <?php echo e($r['name']); ?><br><?php echo e($r['value']); ?></div>
-            <?php endforeach; ?>
-        <?php endif; ?>
-        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-primary" onclick="enableDkim('<?php echo e($selected); ?>',this)">Generate DKIM key</button>
-            <a class="btn btn-secondary" target="_blank" rel="noopener" href="https://dns.google/query?name=<?php echo urlencode($selected); ?>&type=TXT">Check public DNS</a>
-        </div>
-        <?php endif; ?>
+<?php
+    $dv = $deliver;
+    $dvHost = $dv['domain'];
+    $dvNs = $dv['nameserver_text'];
+?>
+<style>
+.dv-page { max-width: 1180px; }
+.dv-title { display:flex; align-items:center; gap:10px; font-size:20px; font-weight:700; color:#2b332e; margin:2px 0 6px; }
+.dv-title svg { width:26px; height:26px; color: var(--accent, #3b5648); }
+.dv-sub { font-size:12.5px; color:var(--muted); margin:0 0 16px; }
+.dv-sub code { color: var(--accent-dark, #2f5e3d); font-weight:700; }
+.dv-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:start; }
+.dv-card { background:#fff; border:1px solid var(--border, #dfe3d6); border-radius:10px; overflow:hidden; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+.dv-head { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:11px 16px; background:var(--topbar-bg, #2c4235); color:#fff; font-size:13px; font-weight:700; }
+.dv-state { font-size:12px; font-weight:700; white-space:nowrap; }
+.dv-state.ok { color:#8cf0b4; }
+.dv-state.bad { color:#ffd166; }
+.dv-body { padding:14px 16px 16px; }
+.dv-note { text-align:center; font-size:12.5px; font-weight:700; margin:2px 0 12px; }
+.dv-note.bad { color:#c0392b; }
+.dv-note.ok { color:#1e7d34; }
+.dv-warn { background:#fdf3d8; border:1px solid #f0dcae; color:#5c4a1f; border-radius:6px; padding:9px 11px; font-size:11.5px; line-height:1.55; margin:0 0 12px; }
+.dv-h { font-size:12px; font-weight:700; color:#333; margin:12px 0 6px; }
+.dv-row { display:flex; align-items:stretch; border:1px solid #d9dee3; border-radius:6px; overflow:hidden; margin-bottom:6px; background:#f4f6f8; }
+.dv-label { flex:0 0 72px; background:#e9edf1; color:#555; font-size:11.5px; padding:7px 9px; display:flex; align-items:center; }
+.dv-val { flex:1 1 auto; min-width:0; padding:7px 9px; font-family:Consolas, "Courier New", monospace; font-size:11.5px; color:#2b332e; word-break:break-all; }
+.dv-val.muted { font-family:inherit; color:var(--muted); font-style:italic; }
+.dv-copy { flex:0 0 auto; border:0; border-left:1px solid #d9dee3; background:#fff; color:var(--accent-dark, #2f5e3d); font-weight:700; font-size:11px; padding:0 12px; cursor:pointer; }
+.dv-copy:hover { background:#f0f3ef; }
+.dv-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+.dv-btn { background:var(--accent, #3b5648); color:#fff; border:1px solid var(--accent, #3b5648); border-radius:6px; padding:8px 14px; font-weight:700; font-size:12px; cursor:pointer; }
+.dv-btn:hover { background:var(--accent-dark, #2f5e3d); border-color:var(--accent-dark, #2f5e3d); }
+.dv-btn:disabled { opacity:.6; cursor:default; }
+.dv-btn.alt { background:#eef1f5; color:#2b332e; border-color:#ccd3da; }
+.dv-btn.alt:hover { background:#e2e7ee; }
+.dv-info { background:#fdf3d8; border:1px solid #f0dcae; color:#5c4a1f; border-radius:6px; padding:8px 10px; font-size:11.5px; line-height:1.5; margin:12px 0 4px; }
+.dv-opt { margin-top:11px; }
+.dv-opt-head { display:flex; align-items:center; gap:8px; font-size:11.5px; font-weight:700; color:#333; }
+.dv-plus { width:22px; height:22px; border-radius:50%; border:0; background:var(--accent, #3b5648); color:#fff; font-size:15px; line-height:1; cursor:pointer; padding:0; }
+.dv-plus:hover { background:var(--accent-dark, #2f5e3d); }
+.dv-opt-row { display:flex; gap:6px; margin-top:5px; }
+.dv-opt-row input { flex:1 1 auto; min-width:0; padding:6px 8px; font-size:11.5px; border:1px solid #d9dee3; border-radius:6px; background:#fff; }
+.dv-rm { flex:0 0 auto; border:1px solid #e3c7c7; background:#fdf0f0; color:#b33; border-radius:6px; width:28px; cursor:pointer; font-size:15px; line-height:1; }
+.dv-check { display:flex; align-items:center; gap:7px; font-size:11.5px; font-weight:600; color:#333; margin:12px 0 2px; }
+.dv-check input { width:auto; }
+@media (max-width: 980px) { .dv-grid { grid-template-columns:1fr; } }
+</style>
+<div class="dv-page" id="dvWrap" data-host="<?php echo e($dvHost); ?>">
+    <div class="dv-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        Email Deliverability
     </div>
+    <p class="dv-sub">Hostname: <code><?php echo e($dvHost); ?></code> &nbsp;&middot;&nbsp; Server IP: <code><?php echo e($dv['server_ip']); ?></code></p>
+
+    <div class="dv-grid">
+        <!-- DKIM -->
+        <div class="dv-card">
+            <div class="dv-head">
+                <span>DKIM Record</span>
+                <span class="dv-state <?php echo $dv['dkim']['status'] ? 'ok' : 'bad'; ?>"><?php echo $dv['dkim']['status'] ? '&#10004; Valid' : '&#9888; Problem exist'; ?></span>
+            </div>
+            <div class="dv-body">
+                <p class="dv-note <?php echo $dv['dkim']['status'] ? 'ok' : 'bad'; ?>"><?php echo $dv['dkim']['status'] ? 'DKIM Record is properly configured.' : 'Currently DKIM Record is not configured.'; ?></p>
+                <?php if (!$dv['controls_dns']): ?>
+                <div class="dv-warn">This system does not control DNS for the <strong><?php echo e($dvHost); ?></strong> domain. You can add the suggested dkim record locally. However, this server is not the authoritative nameserver. If you add this record, this change will not be effective. Contact the person responsible for the <strong><?php echo e($dvNs); ?></strong> nameservers and request that they update the dkim record with the following dkim.</div>
+                <?php endif; ?>
+                <div class="dv-h">Suggested DKIM Record (TXT)</div>
+                <div class="dv-row"><span class="dv-label">Name</span><span class="dv-val" id="dv-dkim-name"><?php echo e($dv['dkim']['name']); ?></span><button type="button" class="dv-copy" onclick="dvCopy('dv-dkim-name')">copy</button></div>
+                <div class="dv-row"><span class="dv-label">Record</span><?php if ($dv['dkim']['value'] !== ''): ?><span class="dv-val" id="dv-dkim-value"><?php echo e($dv['dkim']['value']); ?></span><button type="button" class="dv-copy" onclick="dvCopy('dv-dkim-value')">copy</button><?php else: ?><span class="dv-val muted">Key not generated yet. Press Add DKIM Record to generate it.</span><?php endif; ?></div>
+                <div class="dv-actions">
+                    <button type="button" class="dv-btn" onclick="dvAdd('dkim', this)">Add DKIM Record</button>
+                    <button type="button" class="dv-btn alt" onclick="dvViewDkim()">View DKIM Key</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- DMARC -->
+        <div class="dv-card">
+            <div class="dv-head">
+                <span>DMARC Record</span>
+                <span class="dv-state <?php echo $dv['dmarc']['status'] ? 'ok' : 'bad'; ?>"><?php echo $dv['dmarc']['status'] ? '&#10004; Valid' : '&#9888; Problem exist'; ?></span>
+            </div>
+            <div class="dv-body">
+                <p class="dv-note <?php echo $dv['dmarc']['status'] ? 'ok' : 'bad'; ?>"><?php echo $dv['dmarc']['status'] ? 'DMARC Record is properly configured.' : 'Currently DMARC Record is not configured.'; ?></p>
+                <?php if (!$dv['controls_dns']): ?>
+                <div class="dv-warn">This system does not control DNS for the <strong><?php echo e($dvHost); ?></strong> domain. You can add the suggested dmarc record locally. However, this server is not the authoritative nameserver. If you add this record, this change will not be effective. Contact the person responsible for the <strong><?php echo e($dvNs); ?></strong> nameservers and request that they update the dmarc record with the following dmarc.</div>
+                <?php endif; ?>
+                <div class="dv-h">Suggested DMARC Record (TXT)</div>
+                <div class="dv-row"><span class="dv-label">Name</span><span class="dv-val" id="dv-dmarc-name"><?php echo e($dv['dmarc']['name']); ?></span><button type="button" class="dv-copy" onclick="dvCopy('dv-dmarc-name')">copy</button></div>
+                <div class="dv-row"><span class="dv-label">Record</span><span class="dv-val" id="dv-dmarc-value"><?php echo e($dv['dmarc']['value']); ?></span><button type="button" class="dv-copy" onclick="dvCopy('dv-dmarc-value')">copy</button></div>
+                <div class="dv-actions">
+                    <button type="button" class="dv-btn" onclick="dvAdd('dmarc', this)">Add DMARC Record</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SPF -->
+        <div class="dv-card">
+            <div class="dv-head">
+                <span>SPF Record</span>
+                <span class="dv-state <?php echo $dv['spf']['status'] ? 'ok' : 'bad'; ?>"><?php echo $dv['spf']['status'] ? '&#10004; Valid' : '&#9888; Problem exist'; ?></span>
+            </div>
+            <div class="dv-body">
+                <p class="dv-note <?php echo $dv['spf']['status'] ? 'ok' : 'bad'; ?>"><?php echo $dv['spf']['status'] ? 'SPF Record is properly configured.' : 'Currently SPF Record is not configured.'; ?></p>
+                <?php if (!$dv['controls_dns']): ?>
+                <div class="dv-warn">This system does not control DNS for the <strong><?php echo e($dvHost); ?></strong> domain. You can add the suggested spf record locally. However, this server is not the authoritative nameserver. If you add this record, this change will not be effective. Contact the person responsible for the <strong><?php echo e($dvNs); ?></strong> nameservers and request that they update the spf record with the following spf.</div>
+                <?php endif; ?>
+                <div class="dv-h">Suggested SPF Record (TXT)</div>
+                <div class="dv-row"><span class="dv-label">Name</span><span class="dv-val" id="dv-spf-name"><?php echo e($dv['spf']['name']); ?></span><button type="button" class="dv-copy" onclick="dvCopy('dv-spf-name')">copy</button></div>
+                <div class="dv-row"><span class="dv-label">Record</span><span class="dv-val" id="dv-spf-value"><?php echo e($dv['spf']['value']); ?></span><button type="button" class="dv-copy" onclick="dvCopy('dv-spf-value')">copy</button></div>
+                <div class="dv-info">&#9432; You can add 'CUSTOMIZED SPF' for this domain. Before submitting, please make sure that all entries are valid.</div>
+                <?php
+                    $spfOpts = [
+                        'hosts'    => ['Additional Hosts (+a):', 'host.example.com'],
+                        'mxs'      => ['Additional MX Servers (+mx):', 'mx.example.com'],
+                        'ip4s'     => ['Additional IP Address (+ip4):', '203.0.113.10'],
+                        'ip6s'     => ['Additional IP Address (IPv6) (+ip6):', '2001:db8::1'],
+                        'includes' => ['Include List (+include):', 'example.com'],
+                    ];
+                ?>
+                <?php foreach ($spfOpts as $kind => $meta): ?>
+                <div class="dv-opt">
+                    <div class="dv-opt-head"><span><?php echo e($meta[0]); ?></span><button type="button" class="dv-plus" aria-label="Add <?php echo e($meta[0]); ?>" onclick="dvAddRow('<?php echo $kind; ?>', '<?php echo e($meta[1]); ?>')">+</button></div>
+                    <div id="dv-opts-<?php echo $kind; ?>"></div>
+                </div>
+                <?php endforeach; ?>
+                <label class="dv-check"><input type="checkbox" id="dv-spf-exclude"> Exclude All</label>
+                <div class="dv-actions">
+                    <button type="button" class="dv-btn" onclick="dvAdd('spf', this)">Add SPF Record</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PTR -->
+        <div class="dv-card">
+            <div class="dv-head">
+                <span>Reverse DNS (PTR) Record</span>
+                <span class="dv-state <?php echo $dv['ptr']['status'] ? 'ok' : 'bad'; ?>"><?php echo $dv['ptr']['status'] ? '&#10004; Valid' : '&#9888; Problem exist'; ?></span>
+            </div>
+            <div class="dv-body">
+                <?php if ($dv['ptr']['status']): ?>
+                <p class="dv-note ok">Reverse DNS (PTR) Record is properly configured</p>
+                <div class="dv-h">Current Reverse DNS (PTR) Record (PTR)</div>
+                <div class="dv-row"><span class="dv-label">Name</span><span class="dv-val" id="dv-ptr-name"><?php echo e($dv['ptr']['name']); ?></span><button type="button" class="dv-copy" onclick="dvCopy('dv-ptr-name')">copy</button></div>
+                <div class="dv-row"><span class="dv-label">Record</span><span class="dv-val" id="dv-ptr-value"><?php echo e($dv['ptr']['current']); ?></span><button type="button" class="dv-copy" onclick="dvCopy('dv-ptr-value')">copy</button></div>
+                <?php elseif ($dv['ptr']['current'] !== ''): ?>
+                <p class="dv-note bad">Reverse DNS (PTR) Record does not point to <?php echo e($dvHost); ?>.</p>
+                <div class="dv-h">Current Reverse DNS (PTR) Record (PTR)</div>
+                <div class="dv-row"><span class="dv-label">Name</span><span class="dv-val" id="dv-ptr-name"><?php echo e($dv['ptr']['name']); ?></span><button type="button" class="dv-copy" onclick="dvCopy('dv-ptr-name')">copy</button></div>
+                <div class="dv-row"><span class="dv-label">Record</span><span class="dv-val" id="dv-ptr-value"><?php echo e($dv['ptr']['current']); ?></span><button type="button" class="dv-copy" onclick="dvCopy('dv-ptr-value')">copy</button></div>
+                <div class="dv-info">&#9432; Ask the company that owns IP <?php echo e($dv['server_ip']); ?> to change the PTR record to <strong><?php echo e($dv['ptr']['value']); ?></strong>.</div>
+                <?php else: ?>
+                <p class="dv-note bad">Currently Reverse DNS (PTR) Record is not configured.</p>
+                <div class="dv-h">Suggested Reverse DNS (PTR) Record (PTR)</div>
+                <div class="dv-row"><span class="dv-label">Name</span><span class="dv-val" id="dv-ptr-name"><?php echo e($dv['ptr']['name']); ?></span><button type="button" class="dv-copy" onclick="dvCopy('dv-ptr-name')">copy</button></div>
+                <div class="dv-row"><span class="dv-label">Record</span><span class="dv-val" id="dv-ptr-value"><?php echo e($dv['ptr']['value']); ?></span><button type="button" class="dv-copy" onclick="dvCopy('dv-ptr-value')">copy</button></div>
+                <div class="dv-info">&#9432; PTR records are managed by the company that owns IP <?php echo e($dv['server_ip']); ?>. Ask them to set this PTR record.</div>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+    <pre id="dvDkimRaw" style="display:none;"><?php echo e($dv['dkim']['raw']); ?></pre>
 </div>
+<script>
+function dvCopy(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var text = el.textContent.trim();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { toast('Copied'); }).catch(function () { toast('Copy failed', 'err'); });
+    } else {
+        toast('Copy failed', 'err');
+    }
+}
+function dvAddRow(kind, placeholder) {
+    var box = document.getElementById('dv-opts-' + kind);
+    if (!box) return;
+    var row = document.createElement('div');
+    row.className = 'dv-opt-row';
+    var inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'dv-opt';
+    inp.setAttribute('data-kind', kind);
+    inp.placeholder = placeholder;
+    var rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'dv-rm';
+    rm.textContent = '\u00d7';
+    rm.setAttribute('aria-label', 'Remove');
+    rm.onclick = function () { row.remove(); };
+    row.appendChild(inp);
+    row.appendChild(rm);
+    box.appendChild(row);
+    inp.focus();
+}
+function dvViewDkim() {
+    var rawEl = document.getElementById('dvDkimRaw');
+    var raw = rawEl ? rawEl.textContent.trim() : '';
+    openModal({ title: 'DKIM Key', fields: [], submit: 'Close', onSave: function () { return 'close'; } });
+    var box = document.getElementById('modal-fields');
+    box.innerHTML = '';
+    var pre = document.createElement('pre');
+    pre.className = 'codebox';
+    pre.style.whiteSpace = 'pre-wrap';
+    pre.style.wordBreak = 'break-all';
+    pre.textContent = raw || 'No DKIM key is generated for this hostname yet. Press "Add DKIM Record" to generate one.';
+    box.appendChild(pre);
+}
+async function dvAdd(type, btn) {
+    if (btn) btn.disabled = true;
+    var wrap = document.getElementById('dvWrap');
+    var payload = { domain: wrap ? wrap.getAttribute('data-host') : '', type: type };
+    if (type === 'spf') {
+        var opts = {};
+        document.querySelectorAll('.dv-opt').forEach(function (inp) {
+            var k = inp.getAttribute('data-kind');
+            var v = inp.value.trim();
+            if (!v) return;
+            if (!opts[k]) opts[k] = [];
+            opts[k].push(v);
+        });
+        var ex = document.getElementById('dv-spf-exclude');
+        if (ex && ex.checked) opts.exclude_all = true;
+        payload.options = opts;
+    }
+    try {
+        var r = await postJson('/api/mail/deliverability', 'POST', payload);
+        toast(r.message || 'Record saved');
+        setTimeout(function () { location.reload(); }, 800);
+    } catch (e) {
+        toast(e.message || 'Save failed', 'err');
+        if (btn) btn.disabled = false;
+    }
+}
+</script>
 
 <?php elseif ($tab === 'importer'): ?>
 <div class="tool-grid">

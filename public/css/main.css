@@ -1976,6 +1976,7 @@ body.pl-body {
 
 .side-sub {
     display: block;
+    position: relative;
     color: #cfe0cc;
     padding: 6px 12px;
     border-radius: 8px;
@@ -1988,7 +1989,22 @@ body.pl-body {
     white-space: nowrap;
 }
 .side-sub:hover { background: rgba(255,255,255,0.08); color: #fff; }
-.side-sub.active { color: #f0c264; font-weight: 700; }
+.side-sub.active,
+.side-sub.active:hover {
+    background: color-mix(in srgb, var(--gold) 24%, transparent);
+    color: #fff;
+    font-weight: 700;
+}
+.side-sub.active::before {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 5px;
+    bottom: 5px;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--gold);
+}
 
 .side-submenu { display: none; margin-bottom: 4px; }
 .side-link.open + .side-submenu,

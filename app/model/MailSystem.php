@@ -223,31 +223,262 @@ class MailSystem {
 
     /* --------------------------------------------------------- deliverability */
 
-    public function deliverability($domain) {
-        $domain = strtolower($domain);
-        $result = ['domain' => $domain, 'spf' => null, 'dmarc' => null, 'dkim' => null, 'mx' => []];
-        foreach (@dns_get_record($domain, DNS_TXT) ?: [] as $r) {
+    private function validDomain($name) {
+        $name = strtolower(trim((string)$name));
+        return preg_match('/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/', $name) ? $name : '';
+    }
+
+    private function panelConfig() {
+        try {
+            $cfg = $this->store->get('panel_config', []);
+            return is_array($cfg) ? $cfg : [];
+        } catch (Throwable $e) {
+            return [];
+        }
+    }
+
+    /** Hostname used by the Admin Email Deliverability wizard. */
+    public function deliverabilityHost() {
+        $cfg = $this->panelConfig();
+        $host = $this->validDomain($cfg['hostname'] ?? '');
+        if ($host === '') {
+            $httpHost = parse_url('http://' . ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST) ?: '';
+            $host = $this->validDomain($httpHost);
+        }
+        if ($host === '') $host = $this->validDomain(gethostname() ?: '');
+        if ($host === '') {
+            $domains = (new Domain())->getAll();
+            $host = $this->validDomain($domains[0]['name'] ?? '');
+        }
+        return $host ?: 'localhost.localdomain';
+    }
+
+    private function serverIp4($host) {
+        $cfg = $this->panelConfig();
+        $candidates = [
+            $cfg['primary_ip'] ?? '',
+            getenv('PANEL_PUBLIC_IP') ?: '',
+            $_SERVER['SERVER_ADDR'] ?? '',
+            gethostbyname($host),
+            gethostbyname(gethostname() ?: 'localhost'),
+        ];
+        foreach ($candidates as $ip) {
+            $ip = trim((string)$ip);
+            if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) && $ip !== '127.0.0.1') return $ip;
+        }
+        return '127.0.0.1';
+    }
+
+    private function txtAt($name) {
+        $out = [];
+        foreach (@dns_get_record($name, DNS_TXT) ?: [] as $r) {
             $txt = $r['txt'] ?? '';
             if ($txt === '' && !empty($r['entries'])) $txt = implode('', $r['entries']);
-            if (stripos($txt, 'v=spf1') === 0) { $result['spf'] = $txt; break; }
+            if ($txt !== '') $out[] = $txt;
         }
-        foreach (@dns_get_record('_dmarc.' . $domain, DNS_TXT) ?: [] as $r) {
-            $txt = $r['txt'] ?? '';
-            if ($txt === '' && !empty($r['entries'])) $txt = implode('', $r['entries']);
-            if (stripos($txt, 'v=DMARC1') === 0) { $result['dmarc'] = $txt; break; }
+        return $out;
+    }
+
+    private function parseDkimTxt($raw) {
+        if (preg_match_all('/"([^"]*)"/', (string)$raw, $m)) {
+            return trim(implode('', $m[1]));
         }
-        $out = Host::priv(['dkim-show', $domain]);
-        if ($out['ok']) {
-            $result['dkim'] = trim($out['output']);
+        return '';
+    }
+
+    private function dkimValue($domain) {
+        $out = Host::priv(['dkim-show', strtolower($domain)]);
+        return $out['ok'] ? $this->parseDkimTxt($out['output']) : '';
+    }
+
+    private function nameserversFor($host) {
+        $ns = [];
+        foreach (@dns_get_record($host, DNS_NS) ?: [] as $r) {
+            $t = rtrim(strtolower((string)($r['target'] ?? '')), '.');
+            if ($t !== '') $ns[] = $t;
         }
-        $mxs = @dns_get_record($domain, DNS_MX) ?: [];
-        usort($mxs, fn($a, $b) => ($a['pri'] ?? 0) - ($b['pri'] ?? 0));
-        $result['mx'] = $mxs;
-        $result['recommendations'] = [];
-        if (!$result['spf']) $result['recommendations'][] = ['type' => 'TXT', 'name' => $domain, 'value' => 'v=spf1 mx ~all', 'purpose' => 'SPF'];
-        if (!$result['dmarc']) $result['recommendations'][] = ['type' => 'TXT', 'name' => '_dmarc.' . $domain, 'value' => 'v=DMARC1; p=quarantine; rua=mailto:postmaster@' . $domain, 'purpose' => 'DMARC'];
-        $result['expected_mx'] = 'mail.' . $domain;
-        return $result;
+        if (!$ns) {
+            $cfg = $this->panelConfig();
+            foreach (['ns1', 'ns2', 'ns3', 'ns4'] as $k) {
+                $v = rtrim(strtolower(trim((string)($cfg[$k] ?? ''))), '.');
+                if ($this->validDomain($v)) $ns[] = $v;
+            }
+        }
+        return array_values(array_unique($ns));
+    }
+
+    /**
+     * Webuzo-style Email Deliverability report for the server hostname.
+     * Checks public DNS (SPF, DMARC, DKIM, PTR) and builds suggested records.
+     */
+    public function deliverability($domain = null) {
+        $host = $domain ? ($this->validDomain($domain) ?: $this->deliverabilityHost()) : $this->deliverabilityHost();
+        $ip = $this->serverIp4($host);
+        $ns = $this->nameserversFor($host);
+        $serverIps = array_values(array_filter(array_unique([$ip, (string)($_SERVER['SERVER_ADDR'] ?? '')]), fn($x) => filter_var($x, FILTER_VALIDATE_IP)));
+        $controls = false;
+        foreach ($ns as $n) {
+            if (in_array(gethostbyname($n), $serverIps, true)) { $controls = true; break; }
+        }
+
+        $spfActual = '';
+        foreach ($this->txtAt($host) as $txt) {
+            if (stripos($txt, 'v=spf1') === 0) { $spfActual = $txt; break; }
+        }
+        $dmarcActual = '';
+        foreach ($this->txtAt('_dmarc.' . $host) as $txt) {
+            if (stripos($txt, 'v=DMARC1') === 0) { $dmarcActual = $txt; break; }
+        }
+        $dkimName = 'mail._domainkey';
+        $dkimDns = '';
+        foreach ($this->txtAt($dkimName . '.' . $host) as $txt) {
+            if (stripos($txt, 'v=DKIM1') === 0) { $dkimDns = $txt; break; }
+        }
+        $dkimRawOut = Host::priv(['dkim-show', $host]);
+        $dkimRaw = $dkimRawOut['ok'] ? trim($dkimRawOut['output']) : '';
+        $dkimValue = $dkimRaw !== '' ? $this->parseDkimTxt($dkimRaw) : '';
+
+        $revName = implode('.', array_reverse(explode('.', $ip))) . '.in-addr.arpa';
+        $ptr = '';
+        foreach (@dns_get_record($revName, DNS_PTR) ?: [] as $r) {
+            $ptr = rtrim(strtolower((string)($r['target'] ?? '')), '.');
+            if ($ptr !== '') break;
+        }
+        if ($ptr === '') {
+            $g = @gethostbyaddr($ip);
+            if ($g && $g !== $ip) $ptr = rtrim(strtolower($g), '.');
+        }
+        $ptrOk = $ptr !== '' && ($ptr === strtolower($host) || strpos($ptr, strtolower($host) . '.') === 0);
+
+        return [
+            'domain'          => $host,
+            'server_ip'       => $ip,
+            'controls_dns'    => $controls,
+            'nameservers'     => $ns,
+            'nameserver_text' => $ns ? implode(', ', $ns) : 'your DNS provider',
+            'dkim'  => [
+                'status' => $dkimDns !== '',
+                'name'   => $dkimName,
+                'value'  => $dkimValue,
+                'dns'    => $dkimDns,
+                'raw'    => $dkimRaw,
+            ],
+            'dmarc' => [
+                'status' => $dmarcActual !== '',
+                'name'   => '_dmarc',
+                'value'  => 'v=DMARC1; p=none;',
+                'dns'    => $dmarcActual,
+            ],
+            'spf'   => [
+                'status' => $spfActual !== '',
+                'name'   => '@',
+                'value'  => 'v=spf1 a mx ip4:' . $ip . ' ~all',
+                'dns'    => $spfActual,
+            ],
+            'ptr'   => [
+                'status'  => $ptrOk,
+                'name'    => $revName,
+                'value'   => strtolower($host),
+                'current' => $ptr,
+            ],
+        ];
+    }
+
+    /** Add DKIM, DMARC or a customized SPF record to the local DNS zone. */
+    public function addDeliverabilityRecord($domain, $type, $options = []) {
+        $host = $this->validDomain($domain) ?: $this->deliverabilityHost();
+        $type = strtolower(trim((string)$type));
+        if (!in_array($type, ['dkim', 'dmarc', 'spf'], true)) {
+            return ['ok' => false, 'message' => 'Invalid record type'];
+        }
+        $label = ['dkim' => 'DKIM', 'dmarc' => 'DMARC', 'spf' => 'SPF'][$type];
+        if ($type === 'dkim') {
+            $name = 'mail._domainkey';
+            $value = $this->dkimValue($host);
+            if ($value === '') {
+                $gen = $this->dkimEnable($host);
+                $value = $this->dkimValue($host);
+                if ($value === '') {
+                    return ['ok' => false, 'message' => $gen['message'] ?: 'Could not generate the DKIM key on this host'];
+                }
+            }
+            $prefix = 'v=DKIM1';
+        } elseif ($type === 'dmarc') {
+            $name = '_dmarc';
+            $value = 'v=DMARC1; p=none;';
+            $prefix = 'v=DMARC1';
+        } else {
+            $name = '@';
+            $value = $this->buildSpfValue($this->serverIp4($host), $options);
+            if ($value === '') return ['ok' => false, 'message' => 'Enter valid SPF values'];
+            $prefix = 'v=spf1';
+        }
+        if (strlen($value) > 500 || preg_match('/[\r\n"]/', $value)) {
+            return ['ok' => false, 'message' => 'Record value is not valid'];
+        }
+        $dnsZone = new DnsZone();
+        $zone = $dnsZone->getZoneByDomain($host);
+        if (!$zone) {
+            return ['ok' => false, 'message' => 'No local DNS zone exists for ' . $host . '. Add this TXT record at your DNS provider: ' . $name . ' = ' . $value];
+        }
+        $existing = null;
+        foreach ($dnsZone->getRecords($zone['id']) as $r) {
+            if (strtoupper($r['type']) !== 'TXT') continue;
+            if (strtolower($r['name']) === strtolower($name) && stripos($r['value'], $prefix) === 0) { $existing = $r; break; }
+        }
+        try {
+            if ($existing) {
+                if ($existing['value'] === $value) {
+                    return ['ok' => true, 'message' => $label . ' record already exists'];
+                }
+                $dnsZone->updateRecord($existing['id'], ['type' => 'TXT', 'name' => $name, 'value' => $value, 'ttl' => (int)$existing['ttl']]);
+            } else {
+                $dnsZone->addRecord(['zone_id' => $zone['id'], 'type' => 'TXT', 'name' => $name, 'value' => $value, 'ttl' => 3600]);
+            }
+        } catch (Throwable $e) {
+            return ['ok' => false, 'message' => $e->getMessage()];
+        }
+        $sync = (new Hosting())->syncDns($host);
+        $msg = $label . ' record saved in the local DNS zone for ' . $host;
+        if (Host::hasHelper() && empty($sync['ok'])) {
+            $msg .= '. BIND sync failed: ' . ($sync['message'] ?? 'unknown error');
+        }
+        return ['ok' => true, 'message' => $msg];
+    }
+
+    private function buildSpfValue($ip, $options) {
+        $parts = ['v=spf1', 'a', 'mx', 'ip4:' . $ip];
+        $opt = is_array($options) ? $options : [];
+        $list = function ($key) use ($opt) {
+            $v = $opt[$key] ?? [];
+            if (!is_array($v)) $v = preg_split('/[\s,;]+/', (string)$v, -1, PREG_SPLIT_NO_EMPTY);
+            return array_values(array_filter(array_map(fn($x) => trim((string)$x), $v), fn($x) => $x !== ''));
+        };
+        $hostRe = '/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i';
+        foreach ($list('hosts') as $h) {
+            if (!preg_match($hostRe, $h)) return '';
+            $parts[] = 'a:' . strtolower($h);
+        }
+        foreach ($list('mxs') as $h) {
+            if (!preg_match($hostRe, $h)) return '';
+            $parts[] = 'mx:' . strtolower($h);
+        }
+        foreach ($list('ip4s') as $x) {
+            if (!filter_var($x, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) return '';
+            $parts[] = 'ip4:' . $x;
+        }
+        foreach ($list('ip6s') as $x) {
+            if (!filter_var($x, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) return '';
+            $parts[] = 'ip6:' . $x;
+        }
+        foreach ($list('includes') as $h) {
+            if (!preg_match($hostRe, $h)) return '';
+            $parts[] = 'include:' . strtolower($h);
+        }
+        $head = array_shift($parts);
+        $parts = array_values(array_unique($parts));
+        $parts[] = !empty($opt['exclude_all']) ? '-all' : '~all';
+        return implode(' ', array_merge([$head], $parts));
     }
 
     public function dkimEnable($domain) {

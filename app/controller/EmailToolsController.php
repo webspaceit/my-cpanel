@@ -33,9 +33,7 @@ class EmailToolsController extends Controller {
         } elseif ($tab === 'queue') {
             $data['queue'] = $this->mailSystem->queue();
         } elseif ($tab === 'deliverability') {
-            $selected = strtolower(trim($_GET['domain'] ?? ($data['domains'][0]['name'] ?? '')));
-            $data['selected'] = $selected;
-            $data['report'] = $selected !== '' ? $this->mailSystem->deliverability($selected) : null;
+            $data['deliver'] = $this->mailSystem->deliverability();
         } elseif ($tab === 'relayers') {
             $data['relay'] = $this->mailSystem->routes()['relay'] ?? ['enabled' => false, 'host' => '', 'port' => 587, 'user' => ''];
         } elseif ($tab === 'sent') {
@@ -115,6 +113,13 @@ class EmailToolsController extends Controller {
         header('Content-Type: application/json');
         $d = $this->input();
         $out = $this->mailSystem->dkimEnable($d['domain'] ?? '');
+        echo json_encode(['success' => $out['ok'], 'message' => $out['message'], 'error' => $out['ok'] ? null : $out['message']]);
+    }
+
+    public function apiDeliverabilityAdd($params = []) {
+        header('Content-Type: application/json');
+        $d = $this->input();
+        $out = $this->mailSystem->addDeliverabilityRecord($d['domain'] ?? '', $d['type'] ?? '', $d['options'] ?? []);
         echo json_encode(['success' => $out['ok'], 'message' => $out['message'], 'error' => $out['ok'] ? null : $out['message']]);
     }
 

@@ -61,7 +61,7 @@ if (!defined('DATA_DIR')) {
     define('DATA_DIR', __DIR__ . '/data');
 }
 if (!defined('PANEL_ASSET_VER')) {
-    define('PANEL_ASSET_VER', '20261226a');
+    define('PANEL_ASSET_VER', '20261226c');
 }
 if (!defined('PANEL_VERSION')) {
     define('PANEL_VERSION', '1.0.0');
@@ -407,6 +407,7 @@ $router->addRoute('POST', '/api/mail/split',           'EmailToolsController', '
 $router->addRoute('DELETE', '/api/mail/split',         'EmailToolsController', 'apiSplitDelete');
 $router->addRoute('POST', '/api/mail/queue',           'EmailToolsController', 'apiQueueAction');
 $router->addRoute('POST', '/api/mail/dkim',            'EmailToolsController', 'apiDkimEnable');
+$router->addRoute('POST', '/api/mail/deliverability',  'EmailToolsController', 'apiDeliverabilityAdd');
 $router->addRoute('POST', '/api/mail/relay',           'EmailToolsController', 'apiRelaySave');
 $router->addRoute('POST', '/api/mail/boxtrapper',      'EmailToolsController', 'apiBoxtrapperSave');
 $router->addRoute('POST', '/api/mail/import-addresses','EmailToolsController', 'apiImportAddresses');
