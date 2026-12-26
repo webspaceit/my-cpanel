@@ -44,14 +44,6 @@ function dshSpark(string $variant = 'a', string $color = 'var(--accent, #3b5648)
 
 $diskPct  = min(100, (float) $diskPercent);
 $diskCls  = $diskPct >= 90 ? 'is-danger' : ($diskPct >= 70 ? 'is-warn' : 'is-ok');
-$pmaCfg   = $GLOBALS['panelConfig']['phpmyadmin']['url'] ?? '';
-$pmaUrl   = '';
-if ($pmaCfg !== '') {
-    $pmaUrl = strpos($pmaCfg, '://') !== false
-        ? $pmaCfg
-        : ((isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http')
-            . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . $pmaCfg);
-}
 $userName = $_SESSION['panel_user']['full_name'] ?? $_SESSION['panel_user']['username'] ?? 'admin';
 $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
 ?>
@@ -282,7 +274,7 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
                     ['&#128101;', 'Add User To Database',   '/databases#tab-assign'],
                     ['&#128203;', 'Current Databases',      '/databases#tab-databases'],
                     ['&#128101;', 'Current Database Users', '/databases#tab-users'],
-                    ['&#128121;', 'phpMyAdmin',             $pmaUrl ?: '/databases'],
+                    ['&#128121;', 'phpMyAdmin',             '/databases/phpmyadmin'],
                     ['&#127760;', 'Remote MySQL Access',    '/databases#remote'],
                 ];
                 foreach ($dbTiles as [$i, $l, $h]) dshTile($i, $l, $h, $base);

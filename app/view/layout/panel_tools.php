@@ -44,7 +44,7 @@ return [
     ['Database', 'Add User To Database', '/databases#tab-assign'],
     ['Database', 'Current Databases', '/databases#tab-databases'],
     ['Database', 'Current Database Users', '/databases#tab-users'],
-    ['Database', 'phpMyAdmin', '/databases'],
+    ['Database', 'phpMyAdmin', '/databases/phpmyadmin'],
     ['Database', 'Remote MySQL Access', '/databases#remote'],
     ['Database Services', 'MySQL Settings', '/databases/settings'],
     ['Database Services', 'MySQL Root Password', '/databases/root-password'],

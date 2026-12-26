@@ -165,6 +165,8 @@ $router->addRoute('GET', '/databases/access-hosts', 'DatabaseController', 'acces
 $router->addRoute('GET', '/databases/processes', 'DatabaseController', 'processes');
 $router->addRoute('GET', '/databases/repair', 'DatabaseController', 'repair');
 $router->addRoute('GET', '/databases/map', 'DatabaseController', 'map');
+$router->addRoute('GET', '/databases/phpmyadmin', 'DatabaseController', 'phpMyAdmin');
+$router->addRoute('GET', '/databases/phpmyadmin/signin', 'DatabaseController', 'phpMyAdminSignin');
 $router->addRoute('GET', '/mail/accounts', 'MailController', 'accounts');
 $router->addRoute('GET', '/mail/queue', 'MailController', 'emailQueue');
 $router->addRoute('GET', '/mail/settings', 'MailController', 'mailSettings');

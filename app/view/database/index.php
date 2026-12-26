@@ -1,22 +1,12 @@
 <?php
-$pmaCfg = $GLOBALS['panelConfig']['phpmyadmin']['url'] ?? '';
-$pmaUrl = '';
-if ($pmaCfg !== '') {
-    $pmaUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http')
-            . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
-    if (strpos($pmaCfg, '://') !== false) $pmaUrl = $pmaCfg;
-    else $pmaUrl .= $pmaCfg;
-}
 $totalBytes = array_sum(array_column($databases, 'size'));
 ?>
 
 <div class="page-head">
     <h1>&#128451; Database</h1>
-    <?php if ($pmaUrl !== ''): ?>
-    <a class="btn btn-secondary" href="<?php echo htmlspecialchars($pmaUrl); ?>" target="_blank" rel="noopener">
+    <a class="btn btn-secondary" href="<?php echo $base; ?>/databases/phpmyadmin">
         &#128121;&nbsp; phpMyAdmin
     </a>
-    <?php endif; ?>
 </div>
 
 <?php if (isset($error) && $error): ?>

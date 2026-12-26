@@ -344,6 +344,199 @@ class DatabaseController extends Controller {
         ]);
     }
 
+    /* ============================================================
+       phpMyAdmin (MySQL Host Selection + direct sign-in)
+       ============================================================ */
+
+    public function phpMyAdmin($params = []) {
+        $this->renderPhpMyAdmin();
+    }
+
+    public function phpMyAdminSignin($params = []) {
+        $db = trim((string)($_GET['db'] ?? ''));
+        if ($db !== '' && !preg_match('/^[A-Za-z0-9_.$\-]{1,64}$/', $db)) $db = '';
+
+        $cfg = trim((string)($GLOBALS['panelConfig']['phpmyadmin']['url'] ?? ''));
+        if ($cfg === '') {
+            $this->renderPhpMyAdmin('phpMyAdmin URL is not configured.');
+            return;
+        }
+        $abs = $this->pmaAbsolute($cfg);
+        $browser = strpos($cfg, '://') !== false ? rtrim($cfg, '/') : '/' . trim($cfg, '/');
+
+        // phpMyAdmin on another domain cannot share cookies. Open its login page.
+        $targetHost = strtolower((string)parse_url($abs, PHP_URL_HOST));
+        $thisHost = strtolower(preg_replace('/:\d+$/', '', (string)($_SERVER['HTTP_HOST'] ?? '')));
+        if ($targetHost !== '' && $thisHost !== '' && $targetHost !== $thisHost) {
+            $this->redirect($browser . '/index.php' . ($db !== '' ? '?db=' . rawurlencode($db) : ''));
+        }
+
+        if (!function_exists('curl_init')) {
+            $this->renderPhpMyAdmin('The PHP cURL extension is required for phpMyAdmin sign-in.');
+            return;
+        }
+
+        $s = $this->mysqlSettings();
+        $res = $this->pmaLogin($abs, $s['user'], $s['pass']);
+        if (empty($res['ok'])) {
+            $this->renderPhpMyAdmin($res['error'] ?? 'phpMyAdmin sign-in failed.');
+            return;
+        }
+
+        $pmaPath = '/' . trim((string)(parse_url($abs, PHP_URL_PATH) ?: ''), '/');
+        $cookiePath = rtrim($pmaPath, '/') . '/';
+        $secure = parse_url($abs, PHP_URL_SCHEME) === 'https';
+        foreach ($res['cookies'] as $c) {
+            $h = 'Set-Cookie: ' . $c['name'] . '=' . $c['value']
+               . '; path=' . $cookiePath
+               . (!empty($c['expires']) ? '; expires=' . gmdate('D, d M Y H:i:s', (int)$c['expires']) . ' GMT' : '')
+               . ($secure ? '; secure' : '')
+               . '; HttpOnly; SameSite=Strict';
+            header($h, false);
+        }
+        $this->redirect($browser . '/index.php' . ($db !== '' ? '?route=/database/structure&db=' . rawurlencode($db) : ''));
+    }
+
+    private function renderPhpMyAdmin($error = null) {
+        $databases = [];
+        $dbError = null;
+        try {
+            foreach ($this->admin->listDatabases() as $d) $databases[] = $d['name'];
+        } catch (Exception $e) {
+            $dbError = $e->getMessage();
+        }
+        $s = $this->mysqlSettings();
+        $hostName = trim((string)$s['host']);
+        if (in_array(strtolower($hostName), ['localhost', '127.0.0.1', '::1'], true)) {
+            $panelCfg = [];
+            try { $panelCfg = (new FeatureStore())->get('panel_config', []); } catch (Throwable $e) {}
+            $hostName = trim((string)($panelCfg['hostname'] ?? '')) ?: (gethostname() ?: 'localhost');
+        }
+        $cfg = trim((string)($GLOBALS['panelConfig']['phpmyadmin']['url'] ?? ''));
+        $pmaLoginUrl = '';
+        if ($cfg !== '') {
+            $pmaLoginUrl = strpos($cfg, '://') !== false ? rtrim($cfg, '/') . '/index.php' : '/' . trim($cfg, '/') . '/index.php';
+        }
+        $this->render('database/phpmyadmin', [
+            'pageTitle' => 'MySQL Host Selection',
+            'activeNav' => 'databases',
+            'hostName' => $hostName,
+            'databases' => $databases,
+            'error' => $error ?: $dbError,
+            'pmaLoginUrl' => $pmaLoginUrl,
+        ]);
+    }
+
+    private function pmaAbsolute($cfg) {
+        if (strpos($cfg, '://') !== false) return rtrim($cfg, '/');
+        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+        $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        return ($https ? 'https' : 'http') . '://' . $host . '/' . trim($cfg, '/');
+    }
+
+    private function pmaLogin($abs, $user, $pass) {
+        $jar = tempnam(sys_get_temp_dir(), 'pmajar');
+        if ($jar === false) {
+            return ['ok' => false, 'error' => 'Could not create a temporary file for phpMyAdmin sign-in.'];
+        }
+
+        $ch = curl_init();
+        $verify = true;
+        $req = function ($url, $post = null) use (&$ch, $jar, &$verify) {
+            $opts = [
+                CURLOPT_URL => $url,
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_MAXREDIRS => 5,
+                CURLOPT_COOKIEJAR => $jar,
+                CURLOPT_COOKIEFILE => $jar,
+                CURLOPT_TIMEOUT => 20,
+                CURLOPT_CONNECTTIMEOUT => 10,
+                CURLOPT_USERAGENT => 'ControlPanel phpMyAdmin SSO',
+                CURLOPT_SSL_VERIFYPEER => $verify,
+                CURLOPT_SSL_VERIFYHOST => $verify ? 2 : 0,
+            ];
+            if ($post === null) {
+                $opts[CURLOPT_HTTPGET] = true;
+            } else {
+                $opts[CURLOPT_POST] = true;
+                $opts[CURLOPT_POSTFIELDS] = http_build_query($post);
+            }
+            curl_setopt_array($ch, $opts);
+            $body = curl_exec($ch);
+            $errno = curl_errno($ch);
+            $error = curl_error($ch);
+            // Retry once without certificate checks on a local TLS problem.
+            if ($body === false && $verify && in_array($errno, [35, 51, 53, 54, 58, 59, 60, 64, 66, 77, 80, 82, 83, 90, 91], true)) {
+                $verify = false;
+                curl_setopt_array($ch, [CURLOPT_SSL_VERIFYPEER => false, CURLOPT_SSL_VERIFYHOST => 0]);
+                $body = curl_exec($ch);
+                $errno = curl_errno($ch);
+                $error = curl_error($ch);
+            }
+            return [$body, $error];
+        };
+
+        try {
+            [$html, $err] = $req($abs . '/index.php');
+            if ($html === false) {
+                return ['ok' => false, 'error' => 'Could not reach phpMyAdmin: ' . $err];
+            }
+            $token = preg_match('/name="token"\s+value="([^"]+)"/', $html, $m) ? html_entity_decode($m[1], ENT_QUOTES) : '';
+            $setSession = preg_match('/name="set_session"\s+value="([^"]+)"/', $html, $m) ? html_entity_decode($m[1], ENT_QUOTES) : '';
+            $server = preg_match('/<select[^>]*name="server".*?<option[^>]*value="([^"]+)"/s', $html, $m) ? $m[1] : '1';
+            if ($token === '') {
+                return ['ok' => false, 'error' => 'phpMyAdmin did not return a login form. Check the phpMyAdmin URL.'];
+            }
+
+            $post = [
+                'pma_username' => $user,
+                'pma_password' => $pass,
+                'server' => $server,
+                'lang' => 'en',
+                'token' => $token,
+            ];
+            if ($setSession !== '') $post['set_session'] = $setSession;
+            [$after, $err] = $req($abs . '/index.php?route=/', $post);
+            if ($after === false) {
+                return ['ok' => false, 'error' => 'Could not reach phpMyAdmin: ' . $err];
+            }
+
+            [$check, $err] = $req($abs . '/index.php?route=/');
+            if ($check === false) {
+                return ['ok' => false, 'error' => 'Could not reach phpMyAdmin: ' . $err];
+            }
+            if (strpos($check, 'id="login_form"') !== false || strpos($check, 'name="pma_username"') !== false) {
+                return ['ok' => false, 'error' => 'phpMyAdmin sign-in failed. Check the MySQL admin user and password under Database Services > MySQL Settings.'];
+            }
+
+            unset($req);
+            $ch = null; // closes the handle and writes the cookie jar
+            $cookies = [];
+            $lines = @file($jar, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+            foreach ($lines as $ln) {
+                if ($ln === '') continue;
+                if ($ln[0] === '#') {
+                    if (strpos($ln, '#HttpOnly_') !== 0) continue;
+                    $ln = substr($ln, strlen('#HttpOnly_'));
+                }
+                $parts = explode("\t", $ln);
+                if (count($parts) < 7) continue;
+                $name = $parts[5];
+                if (!preg_match('/^(phpMyAdmin|pma)/', $name)) continue;
+                $cookies[] = ['name' => $name, 'value' => $parts[6], 'expires' => (int)$parts[4]];
+            }
+            if (empty($cookies)) {
+                return ['ok' => false, 'error' => 'phpMyAdmin did not start a session.'];
+            }
+            return ['ok' => true, 'cookies' => $cookies];
+        } finally {
+            $req = null;
+            $ch = null;
+            @unlink($jar);
+        }
+    }
+
     /* ---- Database Services API ---- */
 
     public function apiSaveSettings($params = []) {

@@ -214,13 +214,6 @@
         </button>
         <div class="side-submenu" id="sideSubDatabase">
             <?php
-                $pmaCfg = $GLOBALS['panelConfig']['phpmyadmin']['url'] ?? '';
-                $pmaUrl = '';
-                if ($pmaCfg !== '') {
-                    $pmaUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
-                    if (strpos($pmaCfg, '://') !== false) $pmaUrl = $pmaCfg;
-                    else $pmaUrl .= $pmaCfg;
-                }
                 $dbSubs = [
                     ['/databases/settings',       'MySQL Settings'],
                     ['/databases/root-password',  'MySQL Root Password'],
@@ -236,7 +229,7 @@
                 foreach ($dbSubs as $sub):
                     if ($sub[0] === 'phpmyadmin'):
             ?>
-            <a class="side-sub" href="<?php echo $pmaUrl !== '' ? htmlspecialchars($pmaUrl) : $base . '/databases'; ?>"<?php echo $pmaUrl !== '' ? ' target="_blank" rel="noopener"' : ''; ?> style="padding-left:12px;font-size:10.5px;">phpMyAdmin</a>
+            <a class="side-sub<?php echo $avPath === '/databases/phpmyadmin' ? ' active' : ''; ?>" href="<?php echo $base; ?>/databases/phpmyadmin" style="padding-left:12px;font-size:10.5px;">phpMyAdmin</a>
             <?php else: ?>
             <a class="side-sub<?php echo $avPath === $sub[0] ? ' active' : ''; ?>" href="<?php echo $base . $sub[0]; ?>" style="padding-left:12px;font-size:10.5px;"><?php echo htmlspecialchars($sub[1]); ?></a>
             <?php
