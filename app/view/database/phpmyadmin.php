@@ -38,7 +38,7 @@ $pmaLoginUrl = $pmaLoginUrl ?? '';
     border-bottom: 1px solid var(--border, #e3e6ea);
 }
 .pma-table td {
-    padding: 15px 18px;
+    padding: 14px 18px;
     font-size: 14px;
     color: #2f3a45;
     vertical-align: middle;
@@ -49,11 +49,7 @@ $pmaLoginUrl = $pmaLoginUrl ?? '';
 .pma-table th:last-child,
 .pma-table td:last-child { text-align: right; white-space: nowrap; width: 130px; }
 .pma-host { color: #2b3440; }
-.pma-db-name {
-    color: var(--accent, #2f7f8f);
-    text-decoration: none;
-}
-.pma-db-name:hover { text-decoration: underline; }
+.pma-db-name { color: #2b3440; font-weight: 600; }
 .pma-none { color: var(--muted, #7a8590); font-size: 13px; }
 .pma-signin {
     display: inline-flex;
@@ -92,33 +88,23 @@ $pmaLoginUrl = $pmaLoginUrl ?? '';
 <div class="pma-card">
     <p class="pma-hint">
         To provide the best possible performance for your website, your databases are hosted on the MySQL
-        server below. Please select the hostname of the server you wish to sign in to, and the panel
-        automatically redirects you to phpMyAdmin with access to the databases on that server.
+        server below. Please select the database you wish to sign in to, and the panel automatically
+        redirects you to phpMyAdmin with access to that database.
     </p>
 
     <table class="pma-table">
         <thead>
             <tr>
                 <th>Hostname</th>
-                <th>Databases</th>
+                <th>Database</th>
                 <th>Actions</th>
             </tr>
         </thead>
         <tbody>
+            <?php if (empty($databases)): ?>
             <tr>
                 <td class="pma-host"><?php echo e($hostName); ?></td>
-                <td>
-                    <?php if (empty($databases)): ?>
-                        <span class="pma-none">No databases</span>
-                    <?php else: ?>
-                        <?php foreach ($databases as $i => $db): ?>
-                            <?php if ($i > 0): ?>, <?php endif; ?>
-                            <a class="pma-db-name"
-                               href="<?php echo e($base); ?>/databases/phpmyadmin/signin?db=<?php echo rawurlencode($db); ?>"
-                               title="Sign in to phpMyAdmin and open <?php echo e($db); ?>"><?php echo e($db); ?></a>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </td>
+                <td><span class="pma-none">No databases</span></td>
                 <td>
                     <a class="pma-signin" href="<?php echo e($base); ?>/databases/phpmyadmin/signin">
                         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -130,6 +116,26 @@ $pmaLoginUrl = $pmaLoginUrl ?? '';
                     </a>
                 </td>
             </tr>
+            <?php else: ?>
+                <?php foreach ($databases as $db): ?>
+                <tr>
+                    <td class="pma-host"><?php echo e($hostName); ?></td>
+                    <td class="pma-db-name"><?php echo e($db); ?></td>
+                    <td>
+                        <a class="pma-signin"
+                           href="<?php echo e($base); ?>/databases/phpmyadmin/signin?db=<?php echo rawurlencode($db); ?>"
+                           title="Sign in to phpMyAdmin and open <?php echo e($db); ?>">
+                            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+                                <path d="M10 17l5-5-5-5"/>
+                                <path d="M15 12H3"/>
+                            </svg>
+                            Sign in
+                        </a>
+                    </td>
+                </tr>
+                <?php endforeach; ?>
+            <?php endif; ?>
         </tbody>
     </table>
 </div>

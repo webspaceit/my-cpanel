@@ -523,7 +523,7 @@ class DatabaseController extends Controller {
                 $parts = explode("\t", $ln);
                 if (count($parts) < 7) continue;
                 $name = $parts[5];
-                if (!preg_match('/^(phpMyAdmin|pma)/', $name)) continue;
+                if (!preg_match('/^(?:__Secure-|__Host-)?(phpMyAdmin|pma)/', $name)) continue;
                 $cookies[] = ['name' => $name, 'value' => $parts[6], 'expires' => (int)$parts[4]];
             }
             if (empty($cookies)) {
