@@ -43,7 +43,7 @@
             <a href="<?php echo $base; ?>/dns" class="<?php echo $activeNav === 'dns' ? 'active' : ''; ?>">DNS</a>
             <a href="<?php echo $base; ?>/ssl" class="<?php echo $activeNav === 'ssl' ? 'active' : ''; ?>">SSL</a>
             <a href="<?php echo $base; ?>/cron" class="<?php echo $activeNav === 'cron' ? 'active' : ''; ?>">Crons</a>
-            <a href="<?php echo $base; ?>/backups" class="<?php echo $activeNav === 'backups' ? 'active' : ''; ?>">Backups</a>
+            <a href="<?php echo $base; ?>/backups/restore" class="<?php echo $activeNav === 'backups' ? 'active' : ''; ?>">Backups</a>
             <a href="<?php echo $base; ?>/logs" class="<?php echo $activeNav === 'logs' ? 'active' : ''; ?>">Logs</a>
             <a href="<?php echo $base; ?>/tasks" class="<?php echo $activeNav === 'tasks' ? 'active' : ''; ?>">Tasks</a>
             <a href="<?php echo $base; ?>/status" class="<?php echo $activeNav === 'status' ? 'active' : ''; ?>">Status</a>
@@ -323,9 +323,30 @@
             <a class="side-sub<?php echo $avPath === $sub[0] ? ' active' : ''; ?>" href="<?php echo $base . $sub[0]; ?>" style="padding-left:12px;font-size:10.5px;"><?php echo htmlspecialchars($sub[1]); ?></a>
             <?php endforeach; ?>
         </div>
-        <a class="<?php echo $sideCls('/backups'); ?>" href="<?php echo $base; ?>/backups">
-            <span class="side-icon"><?php echo $sideIco('archive'); ?></span> Backups &amp; Restore
-        </a>
+        <?php
+            $backupSubs = (($_SESSION['panel_user']['role'] ?? '') === 'admin') ? [
+                ['/backups/jobs', 'List Backup Jobs'],
+                ['/backups/jobs/add', 'Add Backup Jobs'],
+                ['/backups/restore', 'Restore and Download'],
+                ['/backups/servers', 'List Backup Servers'],
+                ['/backups/servers/add', 'Add Backup Servers'],
+                ['/backups/settings', 'Backuply Settings'],
+                ['/backups/enduser-settings', 'Enduser Backup Settings'],
+            ] : [
+                ['/backups/restore', 'Restore and Download'],
+            ];
+        ?>
+        <button type="button" class="<?php echo $sideCls('/backups'); ?>" data-sub="sideSubBackups" aria-expanded="false">
+            <span class="side-icon"><?php echo $sideIco('archive'); ?></span> Backup and Restore
+            <span class="side-chev" aria-hidden="true">&#9662;</span>
+        </button>
+        <div class="side-submenu" id="sideSubBackups">
+        <?php foreach ($backupSubs as $sub):
+            $bkActive = ($avPath === $sub[0]) || ($sub[0] === '/backups/restore' && $avPath === '/backups');
+        ?>
+        <a class="side-sub<?php echo $bkActive ? ' active' : ''; ?>" href="<?php echo $base . $sub[0]; ?>" style="padding-left:12px;font-size:10.5px;"><?php echo htmlspecialchars($sub[1]); ?></a>
+        <?php endforeach; ?>
+        </div>
         <a class="<?php echo $sideCls('/logs'); ?>" href="<?php echo $base; ?>/logs">
             <span class="side-icon"><?php echo $sideIco('logs'); ?></span> Logs &amp; Metrics
         </a>

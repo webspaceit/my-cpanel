@@ -178,5 +178,12 @@ return [
     ['Server Utilities', 'Git Version Control', '/server/git'],
     ['Server Utilities', 'Git Deployment', '/git-deploy'],
     ['Server Utilities', 'Web Disk', '/server/webdisk'],
-    ['Server Utilities', 'Backups & Restore', '/backups'],
+    ['Backup and Restore', 'List Backup Jobs', '/backups/jobs'],
+    ['Backup and Restore', 'Add Backup Jobs', '/backups/jobs/add'],
+    ['Backup and Restore', 'Restore and Download', '/backups/restore'],
+    ['Backup and Restore', 'List Backup Servers', '/backups/servers'],
+    ['Backup and Restore', 'Add Backup Servers', '/backups/servers/add'],
+    ['Backup and Restore', 'Backuply Settings', '/backups/settings'],
+    ['Backup and Restore', 'Enduser Backup Settings', '/backups/enduser-settings'],
+    ['Server Utilities', 'Backups & Restore', '/backups/restore'],
 ];
