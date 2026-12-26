@@ -377,7 +377,30 @@ class DatabaseController extends Controller {
         }
 
         $s = $this->mysqlSettings();
-        $res = $this->pmaLogin($abs, $s['user'], $s['pass']);
+        $pmaUser = $s['user'];
+        $pmaPass = $s['pass'];
+        if ($db !== '') {
+            // Sign in with a restricted MySQL user so phpMyAdmin shows only this database.
+            $exists = false;
+            try {
+                foreach ($this->admin->listDatabases() as $d) {
+                    if (($d['name'] ?? '') === $db) { $exists = true; break; }
+                }
+            } catch (Exception $e) {}
+            if (!$exists) {
+                $this->renderPhpMyAdmin('Database not found: ' . $db);
+                return;
+            }
+            try {
+                $cred = $this->pmaRestrictedCredentials($db, $s);
+                $pmaUser = $cred['user'];
+                $pmaPass = $cred['pass'];
+            } catch (Throwable $e) {
+                $this->renderPhpMyAdmin('Could not prepare phpMyAdmin access for this database: ' . $e->getMessage());
+                return;
+            }
+        }
+        $res = $this->pmaLogin($abs, $pmaUser, $pmaPass);
         if (empty($res['ok'])) {
             $this->renderPhpMyAdmin($res['error'] ?? 'phpMyAdmin sign-in failed.');
             return;
@@ -432,6 +455,26 @@ class DatabaseController extends Controller {
         $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
         $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
         return ($https ? 'https' : 'http') . '://' . $host . '/' . trim($cfg, '/');
+    }
+
+    private function pmaRestrictedCredentials($db, array $s) {
+        $user = 'pma_' . substr(sha1($db), 0, 12);
+        $pass = bin2hex(random_bytes(16));
+        $dsn = 'mysql:host=' . $s['host'] . ';port=' . (int)$s['port'] . ';charset=utf8mb4';
+        $pdo = new PDO($dsn, $s['user'], $s['pass'], [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        ]);
+        $hosts = in_array(strtolower((string)$s['host']), ['localhost', '127.0.0.1', '::1'], true)
+            ? ['localhost', '127.0.0.1'] : ['%'];
+        $dbSafe = str_replace('`', '', $db);
+        foreach ($hosts as $h) {
+            $pdo->exec("CREATE USER IF NOT EXISTS `$user`@`$h` IDENTIFIED BY '$pass'");
+            $pdo->exec("ALTER USER `$user`@`$h` IDENTIFIED BY '$pass'");
+            try { $pdo->exec("REVOKE ALL PRIVILEGES, GRANT OPTION FROM `$user`@`$h`"); } catch (Throwable $e) {}
+            $pdo->exec("GRANT ALL PRIVILEGES ON `$dbSafe`.* TO `$user`@`$h`");
+        }
+        $pdo->exec('FLUSH PRIVILEGES');
+        return ['user' => $user, 'pass' => $pass];
     }
 
     private function pmaLogin($abs, $user, $pass) {
