@@ -106,7 +106,7 @@ $pmaLoginUrl = $pmaLoginUrl ?? '';
                 <td class="pma-host"><?php echo e($hostName); ?></td>
                 <td><span class="pma-none">No databases</span></td>
                 <td>
-                    <a class="pma-signin" href="<?php echo e($base); ?>/databases/phpmyadmin/signin">
+                    <a class="pma-signin" href="<?php echo e($base); ?>/databases/phpmyadmin/signin" target="_blank" rel="noopener">
                         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
                             <path d="M10 17l5-5-5-5"/>
@@ -124,7 +124,8 @@ $pmaLoginUrl = $pmaLoginUrl ?? '';
                     <td>
                         <a class="pma-signin"
                            href="<?php echo e($base); ?>/databases/phpmyadmin/signin?db=<?php echo rawurlencode($db); ?>"
-                           title="Sign in to phpMyAdmin and open <?php echo e($db); ?>">
+                           target="_blank" rel="noopener"
+                           title="Sign in to phpMyAdmin and open <?php echo e($db); ?> in a new tab">
                             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
                                 <path d="M10 17l5-5-5-5"/>
