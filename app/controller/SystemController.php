@@ -65,7 +65,7 @@ class SystemController extends Controller {
             'diskUsed'       => $diskUsed,
             'diskPercent'    => $diskPercent,
             'memoryLimit'    => ini_get('memory_limit'),
-            'currentTime'    => date('Y-m-d H:i:s T'),
+            'currentTime'    => panel_time(),
             'serverIp'       => $serverIp,
             'homeDir'        => str_replace('\\', '/', dirname(__DIR__, 2)),
             'bandwidth'      => $bandwidth,
@@ -121,7 +121,7 @@ class SystemController extends Controller {
                 'MySQL Version'    => explode('-', $mysqlVersion)[0],
                 'Server Uptime'    => $this->serverUptime(),
             ],
-            'time'    => date('Y-m-d H:i:s T'),
+            'time'    => panel_time(),
             'updated' => time(),
         ];
     }

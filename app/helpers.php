@@ -20,4 +20,9 @@ if (!function_exists('panel_baseurl')) {
     function e($s) {
         return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
     }
+
+    // Current time in UTC+6.00 for panel displays.
+    function panel_time() {
+        return gmdate('Y-m-d H:i:s', time() + 6 * 3600) . ' UTC+6.00';
+    }
 }

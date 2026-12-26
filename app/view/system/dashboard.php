@@ -128,7 +128,7 @@ $webServer = explode(' ', $_SERVER['SERVER_SOFTWARE'] ?? 'Server')[0];
         'ram'  => ['available' => false, 'pct' => 0, 'used' => 0, 'total' => 0],
         'disk' => ['available' => $diskTotal > 0, 'pct' => $diskPercent, 'used' => $diskUsed, 'total' => $diskTotal],
         'rows' => [],
-        'time' => date('Y-m-d H:i:s T'),
+        'time' => panel_time(),
     ];
     $st = array_replace($stFallback, $statistics ?? []);
     $stGauges = ['cpu' => 'CPU', 'ram' => 'RAM', 'disk' => 'Disk'];
