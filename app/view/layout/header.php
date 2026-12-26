@@ -215,6 +215,7 @@
         <div class="side-submenu" id="sideSubDatabase">
             <?php
                 $dbSubs = [
+                    ['/databases',                'MySQL Databases'],
                     ['/databases/settings',       'MySQL Settings'],
                     ['/databases/root-password',  'MySQL Root Password'],
                     ['/databases/user-password',  'Change MySQL User Password'],
@@ -225,6 +226,7 @@
                     ['/databases/processes',      'Show MySQL Processes'],
                     ['/databases/repair',         'Repair MySQL Database'],
                     ['/databases/map',            'Database Map Tool'],
+                    ['/databases/advanced',       'Database Tools'],
                 ];
                 foreach ($dbSubs as $sub):
                     if ($sub[0] === 'phpmyadmin'):
