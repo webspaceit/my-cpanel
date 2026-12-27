@@ -52,7 +52,7 @@ class BackupController extends Controller {
         if ($this->enduserEnabled()) return;
         http_response_code(403);
         $this->render('backup/disabled', [
-            'pageTitle' => 'Backup and Restore',
+            'pageTitle' => 'Backup & Restore',
             'activeNav' => 'backups',
         ]);
         exit;

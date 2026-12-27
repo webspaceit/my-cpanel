@@ -339,7 +339,7 @@
             ];
         ?>
         <button type="button" class="<?php echo $sideCls('/backups'); ?>" data-sub="sideSubBackups" aria-expanded="false">
-            <span class="side-icon"><?php echo $sideIco('archive'); ?></span> Backup and Restore
+            <span class="side-icon"><?php echo $sideIco('archive'); ?></span> Backup &amp; Restore
             <span class="side-chev" aria-hidden="true">&#9662;</span>
         </button>
         <div class="side-submenu" id="sideSubBackups">
