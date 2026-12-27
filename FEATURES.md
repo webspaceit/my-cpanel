@@ -105,6 +105,12 @@ Legend:
 | PHP PEAR Packages | `/config/pear` | Integrated | Lists installed PEAR packages (`php-pear`). |
 | PHP Extensions | `/config/extensions` | Native | Enables/disables `mods-available` extensions and reloads PHP-FPM. |
 
+## Networking
+
+| Feature | Route | Status | What it does |
+|---|---|---|---|
+| WireGuard VPN | `/network/wireguard` | Integrated | Shows the WireGuard tunnel status and peers; adds or removes PC peers, turns the tunnel on/off, and shows or downloads the client config. Manages `/etc/wireguard` through the helper. |
+
 ## Security
 
 | Feature | Route | Status | What it does |

@@ -31,6 +31,7 @@ require_once __DIR__ . '/app/model/HostingPlan.php';
 require_once __DIR__ . '/app/model/MailSystem.php';
 require_once __DIR__ . '/app/model/Security.php';
 require_once __DIR__ . '/app/model/Network.php';
+require_once __DIR__ . '/app/model/WireGuard.php';
 require_once __DIR__ . '/app/model/ImportManager.php';
 require_once __DIR__ . '/app/model/GitDeploy.php';
 require_once __DIR__ . '/app/controller/BaseController.php';
@@ -57,6 +58,7 @@ require_once __DIR__ . '/app/controller/McpController.php';
 require_once __DIR__ . '/app/controller/PlanController.php';
 require_once __DIR__ . '/app/controller/ResellerController.php';
 require_once __DIR__ . '/app/controller/NetworkController.php';
+require_once __DIR__ . '/app/controller/WireGuardController.php';
 require_once __DIR__ . '/app/controller/GitDeployController.php';
 
 if (!defined('DATA_DIR')) {
@@ -143,6 +145,11 @@ $router->addRoute('DELETE', '/api/network/ips/{id}',         'NetworkController'
 $router->addRoute('POST',   '/api/network/rebuild-pool',     'NetworkController', 'apiRebuildPool');
 $router->addRoute('POST',   '/api/network/resolver',         'NetworkController', 'apiResolver');
 $router->addRoute('POST',   '/api/network/ip-migration',     'NetworkController', 'apiIpMigration');
+$router->addRoute('GET',    '/network/wireguard',                  'WireGuardController', 'index');
+$router->addRoute('POST',   '/api/network/wireguard/peers',        'WireGuardController', 'apiAdd');
+$router->addRoute('DELETE', '/api/network/wireguard/peers/{name}', 'WireGuardController', 'apiDelete');
+$router->addRoute('POST',   '/api/network/wireguard/config',       'WireGuardController', 'apiConfig');
+$router->addRoute('POST',   '/api/network/wireguard/toggle',       'WireGuardController', 'apiToggle');
 $router->addRoute('GET', '/dns', 'DnsController', 'index');
 $router->addRoute('GET', '/dns/zone', 'DnsController', 'zone');
 $router->addRoute('GET', '/ssl', 'SslController', 'index');

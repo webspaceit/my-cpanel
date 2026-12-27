@@ -207,6 +207,7 @@
         <a class="side-sub<?php echo $avPath === '/network/ip-migration' ? ' active' : ''; ?>" href="<?php echo $base; ?>/network/ip-migration" style="padding-left:12px;font-size:10.5px;">IP Migration</a>
         <a class="side-sub<?php echo $avPath === '/network/ip-usage' ? ' active' : ''; ?>" href="<?php echo $base; ?>/network/ip-usage" style="padding-left:12px;font-size:10.5px;">Show IP Address Usage</a>
         <a class="side-sub<?php echo $avPath === '/network/reserved-ips' ? ' active' : ''; ?>" href="<?php echo $base; ?>/network/reserved-ips" style="padding-left:12px;font-size:10.5px;">Reserved/Locked IPs</a>
+        <a class="side-sub<?php echo $avPath === '/network/wireguard' ? ' active' : ''; ?>" href="<?php echo $base; ?>/network/wireguard" style="padding-left:12px;font-size:10.5px;">WireGuard VPN</a>
         </div>
         <button type="button" class="<?php echo $sideCls('/databases'); ?>" data-sub="sideSubDatabase" aria-expanded="false">
             <span class="side-icon"><?php echo $sideIco('db'); ?></span> Database Services
@@ -404,6 +405,7 @@
             'mail'        => ['Email', '/mail/accounts'],
             'apps'        => ['Applications', '/apps'],
             'security'    => ['Security', '/security'],
+            'network'     => ['Networking', '/network/ips'],
             'server'      => ['Server Utilities', '/server'],
             'ftp'         => ['FTP', '/ftp'],
             'dns'         => ['DNS', '/dns'],

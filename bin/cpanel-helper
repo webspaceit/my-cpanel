@@ -802,6 +802,235 @@ fail2ban)
     esac
     ;;
 
+wireguard)
+    WG_DIR=/etc/wireguard
+    WG_IF=wg0
+    WG_CONF="$WG_DIR/${WG_IF}.conf"
+    action="${1:-status}"
+    wg_name() {
+        local n="${1:-}"
+        [[ "$n" =~ ^[a-z0-9][a-z0-9_-]{0,31}$ ]] || die "invalid peer name"
+        printf '%s' "$n"
+    }
+    wg_sync() {
+        if systemctl is-active --quiet "wg-quick@${WG_IF}" 2>/dev/null; then
+            wg syncconf "$WG_IF" <(wg-quick strip "$WG_IF")
+        fi
+    }
+    case "$action" in
+        status)
+            if ! command -v wg >/dev/null 2>&1 || [[ ! -f "$WG_CONF" ]]; then
+                printf '{"installed":false,"active":false,"peers":[]}\n'
+                exit 0
+            fi
+            python3 - "$WG_DIR" "$WG_IF" <<'PY'
+import glob, json, os, shutil, subprocess, sys
+wg_dir, iface = sys.argv[1], sys.argv[2]
+conf_path = os.path.join(wg_dir, iface + '.conf')
+out = {'installed': True, 'active': False, 'iface': iface, 'port': 51820,
+       'address': '', 'public_key': '', 'peers': []}
+
+conf = open(conf_path).read() if os.path.isfile(conf_path) else ''
+section = None
+server = {}
+peers = []
+cur = None
+for ln in conf.splitlines():
+    s = ln.strip()
+    if s.startswith('['):
+        section = s.strip('[]').lower()
+        if section == 'peer':
+            cur = {'name': '', 'public_key': '', 'allowed_ips': ''}
+            peers.append(cur)
+        else:
+            cur = None
+        continue
+    if not s:
+        continue
+    if s.startswith('#'):
+        if cur is not None and not cur['name'] and not cur['public_key']:
+            cur['name'] = s.lstrip('#').strip()
+        continue
+    if '=' not in s:
+        continue
+    k, v = [x.strip() for x in s.split('=', 1)]
+    kl = k.lower()
+    if section == 'interface':
+        server[kl] = v
+    elif section == 'peer' and cur is not None:
+        if kl == 'publickey': cur['public_key'] = v
+        elif kl == 'allowedips': cur['allowed_ips'] = v
+
+out['address'] = server.get('address', '')
+try:
+    out['port'] = int(server.get('listenport', '51820'))
+except Exception:
+    out['port'] = 51820
+priv = server.get('privatekey', '')
+if priv and shutil.which('wg'):
+    r = subprocess.run(['wg', 'pubkey'], input=priv, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    out['public_key'] = r.stdout.strip()
+
+live = {}
+if shutil.which('wg'):
+    r = subprocess.run(['wg', 'show', iface, 'dump'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    if r.returncode == 0 and r.stdout.strip():
+        out['active'] = True
+        for row in r.stdout.strip().splitlines()[1:]:
+            p = row.split('\t')
+            if len(p) >= 8:
+                live[p[0]] = {'endpoint': p[2], 'latest_handshake': p[4], 'rx': p[6], 'tx': p[7]}
+if not out['active'] and shutil.which('systemctl'):
+    r = subprocess.run(['systemctl', 'is-active', 'wg-quick@' + iface], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    out['service'] = r.stdout.strip()
+
+clients = os.path.join(wg_dir, 'clients')
+for peer in peers:
+    if not peer['name'] and peer['public_key']:
+        for cf in sorted(glob.glob(os.path.join(clients, '*.conf'))):
+            try:
+                if peer['public_key'] in open(cf).read():
+                    peer['name'] = os.path.basename(cf)[:-5]
+                    break
+            except Exception:
+                pass
+    l = live.get(peer['public_key'], {})
+    peer['endpoint'] = l.get('endpoint', '')
+    peer['latest_handshake'] = l.get('latest_handshake', '0')
+    peer['rx'] = l.get('rx', '0')
+    peer['tx'] = l.get('tx', '0')
+    peer['has_config'] = bool(peer['name']) and os.path.isfile(os.path.join(clients, peer['name'] + '.conf'))
+out['peers'] = peers
+print(json.dumps(out))
+PY
+            ;;
+        client-config)
+            name="$(wg_name "${2:-}")"
+            cf="$WG_DIR/clients/$name.conf"
+            [[ -f "$cf" ]] || die "client config not found: $name"
+            cat "$cf"
+            ;;
+        add)
+            need wg
+            name="$(wg_name "${2:-}")"
+            client_allowed="${3:-0.0.0.0/0}"
+            dns="${4:-}"
+            endpoint_ip="${5:-}"
+            [[ -f "$WG_CONF" ]] || die "WireGuard server config not found"
+            [[ ! -f "$WG_DIR/clients/$name.conf" ]] || die "peer already exists: $name"
+            ! grep -qE "^#[[:space:]]*${name}[[:space:]]*$" "$WG_CONF" || die "peer already exists: $name"
+
+            [[ "$client_allowed" =~ ^[0-9.,/[[:space:]]+$ ]] || die "invalid allowed IPs"
+            clean=()
+            IFS=',' read -ra tokens <<< "$client_allowed"
+            for t in "${tokens[@]}"; do
+                t="$(printf '%s' "$t" | tr -d '[:space:]')"
+                [[ -n "$t" ]] || continue
+                if [[ "$t" != "0.0.0.0/0" ]]; then
+                    [[ "$t" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}(/[0-9]{1,2})?$ ]] || die "invalid allowed IP: $t"
+                fi
+                clean+=("$t")
+            done
+            [[ ${#clean[@]} -ge 1 && ${#clean[@]} -le 16 ]] || die "invalid allowed IPs"
+            client_allowed=""
+            for t in "${clean[@]}"; do
+                client_allowed="${client_allowed:+$client_allowed, }$t"
+            done
+            if [[ -n "$dns" ]]; then
+                [[ "$dns" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || die "invalid DNS address"
+            fi
+            if [[ -z "$endpoint_ip" ]]; then
+                endpoint_ip="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}' || true)"
+            fi
+            [[ -n "$endpoint_ip" ]] || die "cannot detect the server IP address"
+            [[ "$endpoint_ip" =~ ^[0-9a-fA-F:.]+$ ]] || die "invalid endpoint address"
+            port="$(awk -F= '/^[[:space:]]*ListenPort[[:space:]]*=/{gsub(/[[:space:]]/,"",$2); print $2; exit}' "$WG_CONF")"
+            port="${port:-51820}"
+
+            used="$(awk -F= '/^[[:space:]]*AllowedIPs[[:space:]]*=/{print $2}' "$WG_CONF")"
+            n=2
+            while printf '%s\n' "$used" | grep -qE "10\.8\.0\.${n}(/32)?([,[:space:]]|$)"; do
+                n=$((n+1))
+                [[ $n -lt 255 ]] || die "no free VPN address left"
+            done
+            addr="10.8.0.${n}"
+
+            server_priv="$(awk -F= '/^[[:space:]]*PrivateKey[[:space:]]*=/{sub(/^[^=]*=[[:space:]]*/,""); sub(/[[:space:]]*$/,""); print; exit}' "$WG_CONF")"
+            [[ -n "$server_priv" ]] || die "server private key not found"
+            server_pub="$(printf '%s' "$server_priv" | wg pubkey)"
+
+            umask 077
+            priv="$(wg genkey)"
+            pub="$(printf '%s' "$priv" | wg pubkey)"
+            psk="$(wg genpsk)"
+
+            mkdir -p "$WG_DIR/clients"
+            chmod 700 "$WG_DIR/clients"
+            printf '\n[Peer]\n# %s\nPublicKey = %s\nPresharedKey = %s\nAllowedIPs = %s/32\n' "$name" "$pub" "$psk" "$addr" >> "$WG_CONF"
+            wg_sync
+
+            ep="$endpoint_ip"
+            if [[ "$ep" == *:* ]]; then ep="[$ep]"; fi
+            {
+                printf '[Interface]\nPrivateKey = %s\nAddress = %s/32\n' "$priv" "$addr"
+                if [[ -n "$dns" ]]; then printf 'DNS = %s\n' "$dns"; fi
+                printf '\n[Peer]\nPublicKey = %s\nPresharedKey = %s\nEndpoint = %s:%s\nAllowedIPs = %s\nPersistentKeepalive = 25\n' "$server_pub" "$psk" "$ep" "$port" "$client_allowed"
+            } > "$WG_DIR/clients/$name.conf"
+            chmod 600 "$WG_DIR/clients/$name.conf"
+            echo "peer added: $name ($addr)"
+            ;;
+        delete)
+            need wg
+            name="$(wg_name "${2:-}")"
+            [[ -f "$WG_CONF" ]] || die "WireGuard server config not found"
+            cf="$WG_DIR/clients/$name.conf"
+            pub=""
+            if [[ -f "$cf" ]]; then
+                cpriv="$(awk -F= '/^[[:space:]]*PrivateKey[[:space:]]*=/{sub(/^[^=]*=[[:space:]]*/,""); sub(/[[:space:]]*$/,""); print; exit}' "$cf")"
+                if [[ -n "$cpriv" ]]; then pub="$(printf '%s' "$cpriv" | wg pubkey)"; fi
+            fi
+            if ! grep -qE "^#[[:space:]]*${name}[[:space:]]*$" "$WG_CONF" && [[ ! -f "$cf" ]]; then
+                die "peer not found: $name"
+            fi
+            python3 - "$WG_CONF" "$name" "$pub" >/dev/null <<'PY'
+import re, sys
+path, name, pub = sys.argv[1], sys.argv[2], sys.argv[3]
+lines = open(path).read().splitlines(True)
+out = []
+i = 0
+name_re = re.compile(r'(?m)^\s*#\s*' + re.escape(name) + r'\s*$')
+while i < len(lines):
+    if lines[i].strip().lower() == '[peer]':
+        j = i + 1
+        while j < len(lines) and not lines[j].strip().startswith('['):
+            j += 1
+        block = ''.join(lines[i:j])
+        if not (name_re.search(block) or (pub and ('PublicKey = ' + pub) in block)):
+            out.append(block)
+        i = j
+        continue
+    out.append(lines[i])
+    i += 1
+open(path, 'w').write(''.join(out).rstrip('\n') + '\n')
+PY
+            wg_sync
+            rm -f "$cf"
+            echo "peer deleted: $name"
+            ;;
+        start)
+            need wg
+            systemctl start "wg-quick@${WG_IF}"
+            echo "WireGuard started"
+            ;;
+        stop)
+            need wg
+            systemctl stop "wg-quick@${WG_IF}"
+            echo "WireGuard stopped"
+            ;;
+        *) die "unknown wireguard action" ;;
+    esac
+    ;;
+
 ssh-get)
     port="$(sshd -T 2>/dev/null | awk '/^port /{print $2; exit}')"
     pass="$(sshd -T 2>/dev/null | awk '/^passwordauthentication /{print $2; exit}')"

@@ -37,6 +37,11 @@ return [
     ['Domain', 'Network Tools', '/domains#sec-network'],
     ['Domain', 'Manage DNSSEC', '/dns/dnssec'],
 
+    ['Networking', 'IP List', '/network/ips'],
+    ['Networking', 'Add IP', '/network/add-ip'],
+    ['Networking', 'Resolver Configuration', '/network/resolver'],
+    ['Networking', 'WireGuard VPN', '/network/wireguard'],
+
     ['Database', 'Database Wizard', '/databases'],
     ['Database', 'Manage Databases', '/databases'],
     ['Database', 'Add Database', '/databases'],
