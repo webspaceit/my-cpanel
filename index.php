@@ -247,6 +247,7 @@ $router->addRoute('POST',   '/api/domains',         'DomainController', 'apiCrea
 $router->addRoute('PUT',    '/api/domains/{id}',    'DomainController', 'apiUpdate');
 $router->addRoute('DELETE', '/api/domains/{id}',    'DomainController', 'apiDelete');
 $router->addRoute('POST',   '/api/domains/{id}/provision', 'DomainController', 'apiProvision');
+$router->addRoute('POST',   '/api/domains/{id}/primary',   'DomainController', 'apiSetPrimary');
 $router->addRoute('POST',   '/api/redirects',       'DomainController', 'apiRedirectCreate');
 $router->addRoute('DELETE', '/api/redirects/{id}',  'DomainController', 'apiRedirectDelete');
 $router->addRoute('GET',    '/api/network-tool',    'DomainController', 'apiNetworkTool');

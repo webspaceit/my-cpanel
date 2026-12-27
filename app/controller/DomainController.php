@@ -215,6 +215,19 @@ class DomainController extends Controller {
         echo json_encode(['success' => true]);
     }
 
+    /** Make a domain the primary (main) domain. */
+    public function apiSetPrimary($params = []) {
+        $this->json();
+        $id = $params['id'] ?? null;
+        if (!$id) return $this->err(400, 'Domain ID required');
+        $node = $this->domain->getById($id);
+        if (!$node) return $this->err(404, 'Domain not found');
+        if (!$this->domain->setPrimary($id)) {
+            return $this->err(500, 'Could not change the primary domain');
+        }
+        echo json_encode(['success' => true, 'message' => $node['name'] . ' is now the primary domain']);
+    }
+
     /** Provision (or re-provision) an existing domain on the VPS. */
     public function apiProvision($params = []) {
         $this->json();

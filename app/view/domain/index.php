@@ -141,6 +141,7 @@ $redirCount  = count($redirects);
                     <td><span class="badge <?php echo $d['enabled'] ? 'badge-ok' : 'badge-warn'; ?>"><?php echo $d['enabled'] ? 'Active' : 'Disabled'; ?></span></td>
                     <td style="text-align:right;white-space:nowrap;">
                         <?php if ($d['type'] !== 'main'): ?>
+                            <button class="btn btn-success btn-sm" onclick="makePrimaryDomain(this)">Make Primary</button>
                             <button class="btn btn-secondary btn-sm" onclick="openEditDomain(this)">Edit</button>
                             <button class="btn btn-secondary btn-sm" onclick="toggleDomain(this,<?php echo $d['enabled'] ? 0 : 1; ?>)"><?php echo $d['enabled'] ? 'Disable' : 'Enable'; ?></button>
                             <button class="btn btn-danger btn-sm" onclick="deleteDomain(this)">Delete</button>
@@ -701,6 +702,16 @@ async function openEditDocRoot(btn) {
             document_root: document.getElementById('edr-root').value.trim()
         })
     });
+}
+
+/* ---- Make Primary ---- */
+async function makePrimaryDomain(btn) {
+    const tr   = btn.closest('tr');
+    const name = tr.dataset.name;
+    if (!(await confirmDialog('Make "' + name + '" the primary domain? The current primary domain becomes an addon domain.'))) return;
+    apiRequest('/domains/' + tr.dataset.id + '/primary', 'POST', {})
+        .then(() => { toast('Primary domain changed'); setTimeout(() => location.reload(), 350); })
+        .catch(e => toast(e.message, 'err'));
 }
 
 /* ---- Toggle / Delete domain ---- */

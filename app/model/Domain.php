@@ -124,6 +124,24 @@ class Domain {
         return $stmt->rowCount();
     }
 
+    /** Make this domain the primary (main) domain. The old primary becomes an addon domain. */
+    public function setPrimary($id) {
+        $node = $this->getById($id);
+        if (!$node) return false;
+        if ($node['type'] === 'main') return true;
+        $this->pdo->beginTransaction();
+        try {
+            $this->pdo->exec("UPDATE domains SET type = 'addon' WHERE type = 'main'");
+            $stmt = $this->pdo->prepare("UPDATE domains SET type = 'main' WHERE id = ?");
+            $stmt->execute([$id]);
+            $this->pdo->commit();
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            return false;
+        }
+        return true;
+    }
+
     /* ==================== Redirects ==================== */
 
     public function getRedirects() {
