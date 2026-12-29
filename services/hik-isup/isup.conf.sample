@@ -1,4 +1,4 @@
-# Hikvision ISUP 5.0 CMS server config
+# Hikvision ISUP 5.0 CMS + alarm server config
 # Location on the server: /etc/hik-isup/isup.conf
 
 listen_ip = 0.0.0.0
@@ -11,9 +11,19 @@ public_ip = 204.12.233.110
 isup_key = CHANGE_ME
 
 # Ports the server sends to the device for alarms and pictures.
+# Alarm listen (MQTT) uses alarm_tcp_port. Open alarm_tcp_port in the firewall.
 alarm_tcp_port = 7663
 alarm_udp_port = 7662
 pic_port = 6011
+
+# Push access events to the school system attendance sync (agent endpoint).
+# Leave sms_agent_url empty to only log events.
+# sms_agent_url     = https://sms.example.edu/api
+# sms_agent_key     = the HIKVISION_AGENT_KEY value from the school system .env
+# sms_branch_id     = 1
+# sms_device_key    = sha256 of the lowercase HIKVISION_ISAPI_BASE_URL used by the school system
+# tz_offset_seconds = 21600   # Asia/Dhaka (UTC+6)
+# runtime_dir       = /run/hik-isup
 
 lib_dir = /opt/hik-isup/lib
 log_dir = /opt/hik-isup/logs
