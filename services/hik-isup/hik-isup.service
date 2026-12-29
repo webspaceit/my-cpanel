@@ -1,0 +1,14 @@
+[Unit]
+Description=Hikvision ISUP 5.0 CMS registration server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/opt/hik-isup/bin/isup-cms /etc/hik-isup/isup.conf
+Restart=always
+RestartSec=5
+WorkingDirectory=/opt/hik-isup
+
+[Install]
+WantedBy=multi-user.target

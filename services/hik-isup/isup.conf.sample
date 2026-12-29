@@ -1,0 +1,19 @@
+# Hikvision ISUP 5.0 CMS server config
+# Location on the server: /etc/hik-isup/isup.conf
+
+listen_ip = 0.0.0.0
+listen_port = 7660
+
+# Public IP of the VPS. The terminal must use this IP as the ISUP server address.
+public_ip = 204.12.233.110
+
+# ISUP 5.0 encryption key. Set the same key on the terminal.
+isup_key = CHANGE_ME
+
+# Ports the server sends to the device for alarms and pictures.
+alarm_tcp_port = 7663
+alarm_udp_port = 7662
+pic_port = 6011
+
+lib_dir = /opt/hik-isup/lib
+log_dir = /opt/hik-isup/logs
